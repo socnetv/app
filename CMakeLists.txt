@@ -47,6 +47,7 @@ cmake_minimum_required(VERSION 3.16) # 3.21 or 3.22 for better features and comp
 
 option(BUILD_CLI "Build headless regression CLI" ON)
 option(BUILD_MATRIX_BENCH "Build standalone APSP storage benchmark tool (WS5 A2.0)" OFF)
+option(USE_SYSTEM_MINIZ "Link the system miniz zip library instead of the bundled copy (WS20)" OFF)
 
 # ==============================================================================
 # 1. Project Setup
@@ -59,7 +60,7 @@ project(SocNetV
     VERSION 3.9
     DESCRIPTION "SocNetV: Open-source social network analysis application based on Qt."
     HOMEPAGE_URL "https://socnetv.org"
-    LANGUAGES CXX
+    LANGUAGES CXX C
 )
 
 # Set the C++ standard
@@ -342,6 +343,39 @@ if (NOT Qt6_FOUND)
 endif()
 
 
+# ------------------------------------------------------------------------------
+# miniz: zip archive reader (WS20, GDELT data files are .zip only).
+# Exposes the interface target SocNetV::miniz, either from the bundled copy in
+# src/3rdparty/miniz or from the system library (-DUSE_SYSTEM_MINIZ=ON).
+# ------------------------------------------------------------------------------
+if(USE_SYSTEM_MINIZ)
+    find_package(miniz CONFIG QUIET)
+    if(TARGET miniz::miniz)
+        add_library(socnetv_miniz INTERFACE)
+        target_link_libraries(socnetv_miniz INTERFACE miniz::miniz)
+    else()
+        find_package(PkgConfig REQUIRED)
+        pkg_check_modules(MINIZ REQUIRED IMPORTED_TARGET miniz)
+        add_library(socnetv_miniz INTERFACE)
+        target_link_libraries(socnetv_miniz INTERFACE PkgConfig::MINIZ)
+    endif()
+    message(STATUS "miniz: using the system library")
+else()
+    add_library(socnetv_miniz STATIC src/3rdparty/miniz/miniz.c)
+    target_include_directories(socnetv_miniz SYSTEM PUBLIC "${CMAKE_SOURCE_DIR}/src/3rdparty/miniz")
+    # These macros change struct layouts in miniz.h, so every consumer needs them (PUBLIC).
+    target_compile_definitions(socnetv_miniz PUBLIC
+        MINIZ_NO_STDIO
+        MINIZ_NO_TIME
+        MINIZ_NO_DEFLATE_APIS)   # also implies MINIZ_NO_ARCHIVE_WRITING_APIS
+    set_target_properties(socnetv_miniz PROPERTIES
+        C_STANDARD 99
+        POSITION_INDEPENDENT_CODE ON)
+    message(STATUS "miniz: using the bundled copy (src/3rdparty/miniz)")
+endif()
+add_library(SocNetV::miniz ALIAS socnetv_miniz)
+
+
 set(SOCNETV_TS
     ${CMAKE_SOURCE_DIR}/translations/socnetv_de.ts
     ${CMAKE_SOURCE_DIR}/translations/socnetv_es.ts
@@ -414,6 +448,7 @@ target_link_libraries(${TARGET_NAME} PRIVATE
     Qt6::Svg
     Qt6::Xml
     Qt6::Concurrent
+    SocNetV::miniz
 )
 
 
@@ -476,6 +511,16 @@ elseif(APPLE AND NOT IOS)
     endforeach()
     target_sources(${TARGET_NAME} PRIVATE ${SOCNETV_QM})
 
+    # Ship the bundled miniz license (MIT) inside the app bundle
+    if(NOT USE_SYSTEM_MINIZ)
+        configure_file(${CMAKE_SOURCE_DIR}/src/3rdparty/miniz/LICENSE
+                       ${CMAKE_BINARY_DIR}/LICENSE.miniz COPYONLY)
+        set_source_files_properties(${CMAKE_BINARY_DIR}/LICENSE.miniz PROPERTIES
+            MACOSX_PACKAGE_LOCATION "Resources"
+        )
+        target_sources(${TARGET_NAME} PRIVATE ${CMAKE_BINARY_DIR}/LICENSE.miniz)
+    endif()
+
 elseif(UNIX AND NOT APPLE)
 
     # Set the installation paths and files
@@ -519,6 +564,14 @@ elseif(UNIX AND NOT APPLE)
     install(FILES COPYING
         DESTINATION "${CMAKE_INSTALL_DATADIR}/doc/socnetv"
     )
+
+    # Install the bundled miniz license (MIT) alongside ours
+    if(NOT USE_SYSTEM_MINIZ)
+        install(FILES src/3rdparty/miniz/LICENSE
+            DESTINATION "${CMAKE_INSTALL_DATADIR}/doc/socnetv"
+            RENAME LICENSE.miniz
+        )
+    endif()
 
     # Install upstream changelog with Debian-friendly name
     install(FILES CHANGELOG.md
@@ -581,6 +634,7 @@ if(BUILD_CLI)
         Qt6::Gui
         Qt6::Charts
         Qt6::Concurrent
+        SocNetV::miniz
     )
 
     set_target_properties(${CLI_TARGET} PROPERTIES

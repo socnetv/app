@@ -31,6 +31,11 @@ QT += concurrent
 
 INCLUDEPATH  += ./src
 
+# Bundled zip reader (WS20). These macros change struct layouts in miniz.h, so they apply
+# to every translation unit.
+INCLUDEPATH  += ./src/3rdparty/miniz
+DEFINES      += MINIZ_NO_STDIO MINIZ_NO_TIME MINIZ_NO_DEFLATE_APIS
+
 FORMS += src/forms/dialogfilteredgesbyweight.ui \
     src/forms/dialogfilternodesbycentrality.ui \
     src/forms/dialogsettings.ui \
@@ -94,6 +99,7 @@ HEADERS += src/mainwindow.h \
     src/graph/io/graph_parse_sink_graph.h \
     src/graph/io/table_export.h \
     src/graph/io/table_import.h \
+    src/3rdparty/miniz/miniz.h \
     src/forms/dialogimportattributes.h \
     src/forms/dialogfilteredgesbyweight.h \
     src/forms/dialogfilternodesbycentrality.h \
@@ -169,6 +175,7 @@ SOURCES += src/main.cpp \
     src/graph/io/graph_parse_sink_graph.cpp \
     src/graph/io/table_export.cpp \
     src/graph/io/table_import.cpp \
+    src/3rdparty/miniz/miniz.c \
     src/graph/relations/graph_relations.cpp \
     src/graph/filters/graph_edge_filters.cpp \
     src/graph/filters/graph_node_filters.cpp \
