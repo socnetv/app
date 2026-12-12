@@ -117,6 +117,7 @@ set(GRAPH_SOURCES
     src/graph/io/graph_parse_sink_graph.cpp
     src/graph/io/table_export.cpp
     src/graph/io/table_import.cpp
+    src/graph/io/gdelt/gdelt_zip.cpp
     src/graph/relations/graph_relations.cpp
     src/graph/filters/graph_edge_filters.cpp
     src/graph/filters/graph_node_filters.cpp
