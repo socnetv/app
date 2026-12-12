@@ -589,6 +589,7 @@ jobs:
           copy "C:\Windows\System32\CONCRT140.dll" ${{env.CMAKE_CONFIG}}\
           echo "🔧 Copying license file to build directory..."
           copy ..\COPYING ${{env.CMAKE_CONFIG}}\LICENSE.txt
+          copy ..\src\3rdparty\miniz\LICENSE ${{env.CMAKE_CONFIG}}\LICENSE.miniz.txt
           echo "👉 Checking deployed DLLs..."
           dir ${{env.CMAKE_CONFIG}}
           if (!(Get-Command "iscc.exe" -ErrorAction SilentlyContinue)) {

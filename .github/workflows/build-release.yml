@@ -405,6 +405,7 @@ jobs:
           copy "C:\Windows\System32\VCRUNTIME140_1.dll" ${{ env.CMAKE_CONFIG }}\
           copy "C:\Windows\System32\CONCRT140.dll" ${{ env.CMAKE_CONFIG }}\
           copy ..\COPYING ${{ env.CMAKE_CONFIG }}\LICENSE.txt
+          copy ..\src\3rdparty\miniz\LICENSE ${{ env.CMAKE_CONFIG }}\LICENSE.miniz.txt
           if (!(Get-Command "iscc.exe" -ErrorAction SilentlyContinue)) { choco install -y InnoSetup }
           $env:PATH += ";C:\Program Files (x86)\Inno Setup 6\"
           iscc.exe /?
