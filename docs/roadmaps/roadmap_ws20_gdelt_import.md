@@ -1,0 +1,175 @@
+# GDELT Import (WS20)
+
+## Goal
+
+Build networks from the GDELT open news dataset (https://www.gdeltproject.org): co-mention
+networks of people, organizations, themes or locations from the Global Knowledge Graph (GKG), and
+actor-to-actor event networks from the Event Database. Raw data files only; no query API.
+
+A co-mention network represents patterns of media representation, not direct relationships or
+interactions between the actors. The dialog and the documentation must say so.
+
+## Status
+
+**In progress (started 2026-12-12).** Scoping and feasibility checked against the live feeds
+(2026-12-11).
+
+P1 steps:
+
+| Step | Content | State |
+|------|---------|-------|
+| 1 | Bundled miniz 3.1.2 (`src/3rdparty/miniz/`), `USE_SYSTEM_MINIZ` option, `GdeltZip::extractDataFile()` | done |
+| 2 | GKG parser (`FileType`, `parser_gdelt_gkg.cpp`) and co-mention builder, options struct | not started |
+| 3 | `gdelt` CLI kernel (parser fixture plus zip fixtures), independently verified baseline | not started |
+
+## Scope
+
+| Phase | Content | Depends on |
+|-------|---------|------------|
+| P1 | Headless core: zip reading, GKG parser, co-mention builder, CLI kernel, frozen fixture | - |
+| P2 | GUI: Network menu entry, dialog, background download with progress, cancel, size warning | P1 |
+| P3 | Event Database importer: actor1 -> actor2 directed network, CAMEO codes, Goldstein scale as signed weight | P1 |
+| P4 | Bipartite article <-> entity network, alongside the one-mode projection | P1 |
+| E (deferred) | One network per time slice (day/week) | #222, #25 |
+
+Out of scope: the DOC 2.0 search API, the Mentions table, GCAM emotion dimensions, full article
+text (GDELT does not archive it), entity-name disambiguation across spelling variants.
+
+## Verified facts about the data (2026-12-11)
+
+- **Feeds.** `https://data.gdeltproject.org/gdeltv2/lastupdate.txt` lists the newest 15-minute
+  files: `export` (events), `mentions`, `gkg`. The main feed is English only. Machine-translated
+  coverage is a separate feed, `lastupdate-translation.txt`, with `*.translation.*` files.
+  Plain `http://` URLs in the index redirect (301) to `https://`; use `https://`.
+- **Availability.** The index can list a file before it is downloadable (HTTP 404 observed twice
+  on a listed translation file; the same URLs returned 200 later). The fetcher must retry later
+  and treat a persistent 404 as "slot not available", not as an error that aborts a multi-file
+  fetch.
+- **Size.** One GKG file: about 6.4 MB zipped, 19.7 MB unzipped, about 1,500 articles (main
+  feed). A day is 96 files, roughly 600 MB zipped. The translation GKG file is about 10 MB zipped.
+- **GKG format.** Tab-separated, 27 columns, no header, one article per row. 0-based columns used
+  here: 0 record id, 1 date, 3 source name, 4 document URL, 8 V2 themes, 10 V2 locations,
+  12 V2 persons, 14 V2 organizations, 15 tone (first value = average tone), 25 translation info.
+  Entity lists are `;`-separated; each V2 entry is `name,charOffset`.
+- **Throttling.** The DOC API answered HTTP 429 on the first request and is reported to block
+  even well-paced clients. The raw files were not throttled.
+- **Co-mention sample.** One 15-minute main-feed file gave 1,537 articles, 852 with two or more
+  persons, 3,039 distinct person names, 11,630 co-mention edges (1,246 with weight >= 2). The
+  entity extractor tags some places as persons (e.g. city names); the cleaning controls below
+  exist for this.
+- **License.** The GDELT Project (https://www.gdeltproject.org/about.html, "Terms of Use")
+  allows unlimited, unrestricted academic, commercial and governmental use without fee, and
+  redistribution in any form, provided that "any use or redistribution of the data must include a
+  citation to the GDELT Project and a link to this website (https://www.gdeltproject.org/)".
+  GDELT Cloud is a separate service with separate terms and is not used.
+
+## Design
+
+### Layering
+
+Follows the existing boundaries:
+
+- **Pure compute (QtCore only), `src/graph/io/gdelt/`:** GKG row parser, entity extraction,
+  co-mention accumulation, node/edge emission through `IGraphParseSink`. No network, no widgets.
+- **Transport (QtNetwork), separate class:** reads the feed index, downloads files, retries,
+  hands raw bytes to the zip reader. Same pattern as the web crawler.
+- **UI (MainWindow dialog):** collects options, dispatches the work off the GUI thread,
+  progress and cancel per WS15.
+
+### Parser route
+
+The co-mention builder is wired as a new file format (`FileType`, `parser_gdelt_gkg.cpp`,
+`Parser::load()` dispatch), following "Adding a new format" in `README_DEVELOPER_NOTES.md`.
+The downloader's job is then only to fetch and unzip into the same parser input, and the same
+code serves a local `.gkg.csv` file in both GUI and CLI. Options (entity type, minimum edge
+weight, entity cap per article) reach the parser through a small options struct, not through
+extra positional arguments. **Assumption to validate:** `Parser::load()` and
+`loadGraphHeadless()` take an explicit option list today; the options struct needs a clean
+plumbing path through both.
+
+### Network definition (co-mention, P1)
+
+- Nodes: distinct entity names of the chosen type. Names are trimmed; no case folding or
+  alias merging beyond that. Number nodes deterministically (descending mention count, then
+  name) so output is reproducible.
+- Edge: undirected, weight = number of distinct articles in which both entities appear.
+- Per article, an entity is counted once. Articles with more than N entities (default 40) are
+  skipped and the skipped count is reported, since one very long list creates N^2/2 edges.
+- Minimum edge weight applied at build time to bound size.
+- Node attribute: article count. Optional edge attribute: mean article tone.
+- Articles listed in more than one file (same document URL) are counted once.
+  **To verify** against real consecutive files before relying on it.
+
+### Zip reading
+
+GDELT files are `.zip` only. Decision: vendor miniz (zip reader only) under
+`src/3rdparty/miniz/`, with:
+
+1. Pinned version recorded in the docs; upstream security status checked before pinning.
+2. A CMake option `USE_SYSTEM_MINIZ` so downstream packagers can link their own copy.
+3. Defensive extraction: the single entry is inflated into memory with a hard size cap, the entry
+   name is never used as a path, and size/CRC are verified.
+
+The license notice is added to the project's license documentation, and `socnetv.pro` (qmake)
+gets the same source entries as CMake.
+
+### Citation
+
+SocNetV neither includes nor redistributes GDELT data; it provides the means for users to build
+networks from it. The citation is still shown wherever a user obtains or keeps GDELT-derived data:
+
+1. **Import dialog (P2):** a visible line before anything is fetched, e.g. "Data: the GDELT
+   Project, https://www.gdeltproject.org/. Cite GDELT when you publish results based on it."
+2. **Network name (P1, parser):** the name of every network built from GDELT data carries the
+   source, so a saved file keeps it (the graph stores only a name, no free-text description).
+3. **Website manual (P2):** the GDELT import page and the license/third-party page.
+
+### Language selection (P2)
+
+Feed dropdown: English (main feed) / Translated (65 languages) / Both. A filter on a specific
+source language is deferred until the translation-info field format is confirmed on real data
+(it is expected to carry a `srclc:<code>` marker; unverified).
+
+### Window size
+
+No hard cap. The dialog shows an estimate (files x approximate size) and warns above a threshold
+before starting. Cancel must work between files and inside a file's parse loop (WS15 pattern).
+
+## Testing
+
+- No live network in regression runs. A new CLI kernel (`gdelt`, next schema number) loads a
+  committed fixture file through the parser and dumps a deterministic JSON signature (node count,
+  edge count, per-node article counts, per-edge weights, skipped-article count). Wired into
+  `scripts/run_golden_compares.sh`.
+- **Fixture:** a small hand-built GKG file whose expected network can be derived by hand and
+  covers each rule above (duplicate entity in one article, oversized article, repeated URL,
+  empty fields, name containing a comma). A trimmed real sample is added only after the
+  redistribution wording is confirmed.
+- **Independent verification:** expected node/edge/weight values recomputed by a from-scratch
+  script that reads the fixture directly, and cross-checked with a second implementation in an
+  outside analysis environment, before the baseline is committed.
+- Zip reader (`GdeltZip`): no separate test program. The `gdelt` kernel also runs committed small
+  `.zip` fixtures through `GdeltZip::extractDataFile()` (valid, truncated, bad CRC, two entries,
+  encrypted flag, declared size above the cap) and records the status of each in its JSON, so the
+  same golden run covers both the zip layer and the parser. The decompression-bomb case is covered
+  by the declared-size fixture rather than a large committed file.
+- Fetcher/dialog (P2): driven through `--interactive-script` against the real app, with a local
+  test server standing in for the feed so runs do not depend on GDELT availability.
+
+## Open items
+
+- Parser-route option plumbing (see Design).
+- Translation-info field format and per-language filtering.
+- Duplicate-article handling across consecutive files.
+- miniz upstream security status and version to pin.
+- Whether P3 should require the signed-network guards of WS18 to be released first (Goldstein
+  scale weights can be negative).
+
+## Related
+
+- Two-mode import and projections: `roadmap_ws17_bipartite_analysis.md` (P4 can use node
+  color/shape for the two sets, as the `.2sm` import does, without waiting for the persistent
+  partition model).
+- Signed weights: `roadmap_ws18_signed_network_analysis.md` (P3).
+- Cancellation/progress: `roadmap_ws15_cancellation_progress_unification.md`.
+- Temporal slices: #222, #25 (`roadmap_ws9_graph_exploration.md`).

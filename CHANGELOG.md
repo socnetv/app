@@ -10,6 +10,15 @@ All notable changes to this project are documented in this file.
     networks as balanced/unbalanced (Heider/Cartwright-Harary), plus a network-level balance
     ratio. Available via `socnetv-cli --kernel signed` and a new report writer.
 
+### Improvements
+
+  - **Zip archive reading** (WS20, groundwork for GDELT import): SocNetV now bundles
+    [miniz](https://github.com/richgel999/miniz) 3.1.2 (MIT license) and can extract a one-entry
+    `.zip` archive in memory, with a size limit checked before anything is allocated, CRC-32
+    verification, and refusal of encrypted, multi-entry and directory archives. The bundled copy
+    is built read-only (no file I/O, no compression code). Packagers can link the system library
+    instead with `-DUSE_SYSTEM_MINIZ=ON`. The build now enables the C language for this.
+
 ### Fixes
 
   - Fixed a PPA build failure on Ubuntu 22.04/24.04 caused by a Qt 6.6-only API (#306).

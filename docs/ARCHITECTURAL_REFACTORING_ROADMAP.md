@@ -154,6 +154,19 @@ switching to glob-based file lists first.
 
 ---
 
+## WS20 — GDELT Import
+
+Roadmap: [`docs/roadmaps/roadmap_ws20_gdelt_import.md`](roadmaps/roadmap_ws20_gdelt_import.md)
+
+Co-mention networks (people, organizations, themes, locations) from GDELT's Global Knowledge Graph
+raw files, then actor-event networks and a bipartite article-entity view. Raw files only, no query
+API. Needs a vendored zip reader (miniz). **In progress:** P1 (headless core) started; the bundled
+miniz and the in-memory zip extraction wrapper (`src/graph/io/gdelt/gdelt_zip.*`) are in. Next: GKG
+parser and co-mention builder, then the CLI kernel and fixture. P2 (GUI), P3 (events) and P4
+(bipartite view) follow.
+
+---
+
 # Priorities
 
 No workstream is pinned as "the" active focus — work happens on whichever's issue is picked up
