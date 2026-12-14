@@ -725,6 +725,7 @@ void GraphVertex::setInEdgeWeight(const int &source, const qreal &weight){
  *
  * @return int
  */
+// Not thread-safe: writes m_outEdgesCounter. Parallel code must use isOutLinked()/isIsolated().
 int GraphVertex::outEdgesCount()
 {
     m_outEdgesCounter = 0;
@@ -769,6 +770,7 @@ int GraphVertex::outEdgesCountConst() const {
  *
  * @return int
  */
+// Not thread-safe: writes m_inEdgesCounter. Parallel code must use isInLinked()/isIsolated().
 int GraphVertex::inEdgesCount() {
     m_inEdgesCounter = 0;
     int relation=0;
@@ -804,8 +806,18 @@ int GraphVertex::inEdgesCountConst() const {
  * @brief Returns true if the vertex has at least one outEdge
  * @return bool
  */
-bool GraphVertex::isOutLinked() {
-    return (outEdgesCount() > 0) ? true:false;
+bool GraphVertex::isOutLinked() const {
+    // Same rule outEdgesCount() counts by (current relation, enabled, non-zero weight), but
+    // read-only: parallel loops call this on every vertex from every worker thread, so it must
+    // not touch m_outEdgesCounter.
+    for (H_edges::const_iterator it = m_outEdges.constBegin(); it != m_outEdges.constEnd(); ++it)
+    {
+        if (it.value().first == m_curRelation && it.value().second.second && it.value().second.first != 0)
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 
@@ -813,8 +825,16 @@ bool GraphVertex::isOutLinked() {
  * @brief Returns true if there is an outEdge from this vertex
  * @return
  */
-bool GraphVertex::isInLinked() {
-    return  (inEdgesCount() > 0) ? true:false;
+bool GraphVertex::isInLinked() const {
+    // Same rule inEdgesCount() counts by (current relation, enabled), but read-only. See isOutLinked().
+    for (H_edges::const_iterator it = m_inEdges.constBegin(); it != m_inEdges.constEnd(); ++it)
+    {
+        if (it.value().first == m_curRelation && it.value().second.second)
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 
@@ -831,7 +851,7 @@ void GraphVertex::setIsolated(bool isolated) {
  * @brief Returns true if the vertex is isolated (no inbound our outbound edges)
  * @return bool
  */
-bool GraphVertex::isIsolated() {
+bool GraphVertex::isIsolated() const {
     return !(isOutLinked() || isInLinked()) ;
 }
 

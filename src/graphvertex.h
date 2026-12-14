@@ -166,11 +166,11 @@ public:
     int inEdgesCount();
     int inEdgesCountConst() const ;
 
-    bool isOutLinked();
-    bool isInLinked();
+    bool isOutLinked() const;
+    bool isInLinked() const;
 
     void setIsolated(bool isolated);
-    bool isIsolated();
+    bool isIsolated() const;
 
     const H_edges& outEdges() const { return m_outEdges; }
     QHash<int, qreal> outEdgesEnabledHash(const bool &allRelations=false);
