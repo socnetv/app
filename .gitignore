@@ -33,3 +33,4 @@ ui_*.h
 Makefile
 secrets/*
 .DS_Store
+AGENTS.md
