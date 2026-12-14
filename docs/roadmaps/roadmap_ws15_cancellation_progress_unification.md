@@ -75,6 +75,18 @@ pre-existing bug, independent of parallelization, only surfaced by attempting it
   (`edgeWeightTemp`/`edgeReverseWeightTemp`) and `GraphVertex::reciprocalEdgesHash()`
   (`m_reciprocalEdges`); both converted to locals. Also removed one genuinely dead field found
   along the way (`GraphVertex::m_reciprocalLinked`, unused anywhere).
+- **Read-looking getters that cache into members** (#312, found after P4 shipped, in about 1 run
+  in 120 of a 4-vertex golden case): `GraphVertex::isIsolated()` went through
+  `outEdgesCount()`/`inEdgesCount()`, which reset and increment `m_outEdgesCounter`/
+  `m_inEdgesCounter`. `centralityDegree()` and `centralitySignedDegree()` call it on every vertex
+  from every worker when `dropIsolates` is on, so two workers could reset each other's counter and
+  one read back 0: the vertex was dropped as an isolate and its degree came out wrong.
+  `isIsolated()`/`isOutLinked()`/`isInLinked()` are now `const` and scan the edges without writing
+  anything. `outEdgesCount()`, `inEdgesCount()`, `degreeOut()`, `degreeIn()` and `localDegree()`
+  still write members; a scan of every `QtConcurrent` lambda body (2026-12-15) found no call to
+  them in a parallel loop. Re-run that scan when adding a parallel loop. The golden script's
+  stress check (`Stress_Isolates_Undir_N40`, 30 runs, results must not vary) catches this class:
+  it failed about 1 run in 4 before the fix.
 - **Lazy compute-and-cache methods called concurrently on first use** — `isSymmetric()`'s
   internal cache and the inline `m_graphIsSymmetric` flag it duplicated in `centralityDegree()`/
   `prestigeDegree()` would race if every worker thread's first call landed at once. Fixed with

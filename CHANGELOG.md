@@ -21,6 +21,11 @@ All notable changes to this project are documented in this file.
 
 ### Fixes
 
+  - Fixed an intermittent wrong result in Degree Centrality and Signed Degree Centrality when
+    isolated nodes are dropped (#312): two worker threads could overwrite each other's edge
+    counter for the same node, so a connected node was occasionally treated as isolated and got a
+    degree of 0. The golden script now repeats a 40-node case with 20 isolates to catch this.
+
   - Fixed a PPA build failure on Ubuntu 22.04/24.04 caused by a Qt 6.6-only API (#306).
 
   - Fixed the macOS installer requiring macOS 26 (Tahoe), which blocked installation on macOS 14
