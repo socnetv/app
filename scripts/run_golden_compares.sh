@@ -1076,6 +1076,44 @@ run_case_signed \
   -w 1 -x 0 \
   "${BASE_SIGNED}/Signed_Undir_N6_TwoFactions__SIGNED__V10__FT2__W1_IW0.json"
 
+# CONCURRENCY STRESS (#312). The parallel degree centralities run one worker per vertex and, with
+# dropIsolates on, every worker asks every vertex whether it is isolated. A shared-state race
+# there is rare on a 4-vertex network (about 1 run in 120) but shows up in about 1 run in 4 on
+# this 40-vertex one (20 isolates), so STRESS_RUNS=30 misses it well under 0.1% of the time.
+#
+# Self-consistency check, not a golden baseline: the reference is dumped on this machine at
+# the start, so last-digit floating-point differences between platforms cannot fail it. The
+# network's degree values were checked independently (from-scratch script, 0 mismatches).
+run_stress_prominence() {
+  local input="$1"
+  local runs="${STRESS_RUNS:-30}"
+  local ref bad=0 i out
+  ref="$(mktemp)"
+
+  echo "==> stress: ${runs} runs of $(basename "$input") (dropIsolates), results must not vary"
+  if ! "$CLI" --kernel prominence -i "$input" -f 2 -w 1 -x 1 -k 1 --dump-json "$ref" >/dev/null 2>&1; then
+    echo "[FAIL] stress reference run failed: $(basename "$input")"
+    FAILS=$((FAILS+1))
+    rm -f "$ref"
+    return
+  fi
+  for ((i = 1; i <= runs; i++)); do
+    if ! out="$("$CLI" --kernel prominence -i "$input" -f 2 -w 1 -x 1 -k 1 --compare-json "$ref" 2>&1)"; then
+      bad=$((bad+1))
+      echo "$out" | grep MISMATCH | head -2
+    fi
+  done
+  rm -f "$ref"
+  if (( bad )); then
+    echo "[FAIL] stress: $(basename "$input") gave differing results in ${bad} of ${runs} runs"
+    FAILS=$((FAILS+1))
+  fi
+}
+
+if (( ! UPDATE )); then
+  run_stress_prominence "${DATA}/Stress_Isolates_Undir_N40.paj"
+fi
+
 echo
 if (( UPDATE )); then
   echo "[UPDATE] All registered baselines regenerated. Review the diff before committing."
