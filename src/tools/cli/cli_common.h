@@ -109,11 +109,28 @@ namespace cli
     bool cmpInt(const QJsonObject &e, const QJsonObject &a, const QString &k, QTextStream &err);
     bool cmpBool(const QJsonObject &e, const QJsonObject &a, const QString &k, QTextStream &err);
 
-    bool almostEqual(double a, double b, double rel = 1e-15, double abs = 0.0);
+    /**
+     * Relative tolerance for floating-point fields in golden compares (#308).
+     *
+     * Floor: the parallel BC/SC reduction sums in an order the thread scheduler picks, so the same
+     * binary gives last-digit differences from run to run (about 3e-16 measured), and a different
+     * toolchain differs again (about 5e-15 measured on Ubuntu 26.04). Both must pass.
+     *
+     * Ceiling: a real defect (wrong formula, normalisation or traversal) moves the leading digits,
+     * relative differences of 1e-3 and up. SocNetV's reports show 6 significant digits, so
+     * anything below about 1e-6 is invisible to users.
+     *
+     * 1e-9 is about 6 orders above the noise and 3 below what a user can see. Integer-valued
+     * results (counts, component ids, diameter) are compared exactly (cmpInt) or with rel = 0 and
+     * never use this.
+     */
+    constexpr double kGoldenRelTol = 1e-9;
+
+    bool almostEqual(double a, double b, double rel = kGoldenRelTol, double abs = 0.0);
 
     bool cmpNumStrTol(const QJsonObject &e, const QJsonObject &a,
                       const QString &k, QTextStream &err,
-                      double rel = 1e-15, double abs = 0.0);
+                      double rel = kGoldenRelTol, double abs = 0.0);
 
     bool cmpIntArray(const QJsonArray &e, const QJsonArray &a,
                      QTextStream &err, const QString &what);

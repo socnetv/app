@@ -43,7 +43,9 @@ void printKV(const QString &k, qint64 v)
 
 QString d2s(double v)
 {
-    // Deterministic string for golden compare (avoid float parse/format differences).
+    // Deterministic formatting (17 digits, lossless) so a baseline records exactly what was
+    // computed. The value itself can differ in the last digits between runs (parallel
+    // summation order) and between platforms, so compares apply kGoldenRelTol, not equality.
     return QString::number(v, 'g', 17);
 }
 

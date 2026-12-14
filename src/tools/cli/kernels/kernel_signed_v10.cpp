@@ -290,7 +290,7 @@ static int compareGoldenV10(const QJsonObject &expected, const QJsonObject &actu
                 continue;
             }
             for (const QString &f : fields)
-                ok &= cmpNumStrTol(e, a, f, err, 1e-15);
+                ok &= cmpNumStrTol(e, a, f, err, kGoldenRelTol);
         }
     }
 
@@ -301,7 +301,7 @@ static int compareGoldenV10(const QJsonObject &expected, const QJsonObject &actu
     ok &= cmpInt(eBal, aBal, "balanced_triads", err);
     ok &= cmpInt(eBal, aBal, "unbalanced_triads", err);
     ok &= cmpInt(eBal, aBal, "closed_triads", err);
-    ok &= cmpNumStrTol(eBal, aBal, "balance_ratio", err, 1e-15);
+    ok &= cmpNumStrTol(eBal, aBal, "balance_ratio", err, kGoldenRelTol);
     const QJsonObject eClasses = eBal.value("classes").toObject();
     const QJsonObject aClasses = aBal.value("classes").toObject();
     for (const QString &k : {"+++", "++-", "+--", "---"})

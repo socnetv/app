@@ -279,7 +279,7 @@ namespace cli
         };
 
         // Same tolerance policy as v1 unless you want tighter/looser:
-        constexpr double TOL = 1e-15;
+        constexpr double TOL = kGoldenRelTol;
 
         for (int i = 0; i < eArr.size(); ++i)
         {

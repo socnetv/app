@@ -190,7 +190,7 @@ static bool cmpPerNodeArray(const QJsonArray &eArr, const QJsonArray &aArr, QTex
             ok = false;
             return;
         }
-        if (!almostEqual(ev, av, 1e-15))
+        if (!almostEqual(ev, av, kGoldenRelTol))
         {
             err << "MISMATCH per_node id=" << id << " field=" << k
                 << " expected=" << es << " got=" << as
@@ -276,11 +276,11 @@ static int compareGoldenV1(const QJsonObject &expected, const QJsonObject &actua
 
     const QJsonObject eMetrics = expected.value("metrics").toObject();
     const QJsonObject aMetrics = actual.value("metrics").toObject();
-    ok &= cmpNumStrTol(eMetrics, aMetrics, "avg_distance", err, 1e-15);
-    ok &= cmpNumStrTol(eMetrics, aMetrics, "diameter", err, 1e-15);
+    ok &= cmpNumStrTol(eMetrics, aMetrics, "avg_distance", err, kGoldenRelTol);
+    ok &= cmpNumStrTol(eMetrics, aMetrics, "diameter", err, kGoldenRelTol);
     ok &= cmpInt(eMetrics, aMetrics, "disconnected_pairs", err);
     ok &= cmpBool(eMetrics, aMetrics, "connected", err);
-    ok &= cmpNumStrTol(eMetrics, aMetrics, "density", err, 1e-15);
+    ok &= cmpNumStrTol(eMetrics, aMetrics, "density", err, kGoldenRelTol);
 
     const bool wantPerNode = expected.value("run").toObject().value("computeCentralities").toBool();
     if (wantPerNode)

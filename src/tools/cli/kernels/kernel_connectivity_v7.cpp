@@ -143,10 +143,10 @@ static int compareGoldenV7(const QJsonObject &expected, const QJsonObject &actua
 
     const QJsonObject eRecip = expected.value("reciprocity").toObject();
     const QJsonObject aRecip = actual.value("reciprocity").toObject();
-    ok &= cmpNumStrTol(eRecip, aRecip, "arc",  err, 1e-15);
+    ok &= cmpNumStrTol(eRecip, aRecip, "arc",  err, kGoldenRelTol);
     ok &= cmpInt(eRecip, aRecip, "arc_ties_reciprocated", err);
     ok &= cmpInt(eRecip, aRecip, "arc_ties_total",        err);
-    ok &= cmpNumStrTol(eRecip, aRecip, "dyad", err, 1e-15);
+    ok &= cmpNumStrTol(eRecip, aRecip, "dyad", err, kGoldenRelTol);
     ok &= cmpInt(eRecip, aRecip, "dyad_pairs_reciprocated", err);
     ok &= cmpInt(eRecip, aRecip, "dyad_pairs_total",        err);
 
