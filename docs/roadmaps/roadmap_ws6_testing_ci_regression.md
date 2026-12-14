@@ -432,6 +432,17 @@ Possible improvements:
 
 #### Known: parallel reduction is FP non-deterministic, with ~2.9× tolerance headroom
 
+**Resolved (#308).** The relative tolerance is now `cli::kGoldenRelTol = 1e-9`
+(`src/tools/cli/cli_common.h`, with the floor/ceiling reasoning recorded next to it), used as the
+default of `almostEqual()`/`cmpNumStrTol()` and in every kernel. Measured before the change: the
+same binary varied up to `3.4e-16` run to run, and Ubuntu 26.04 differs from macOS by up to about
+`5e-15` (IC/SIC/EVC/SEVC), which failed the three `WeightedTies_Dir_N5_SigmaRegression` cases on
+every run. Measured after: the whole suite passes 8 of 8 runs on that machine. A copied baseline
+changed by a relative `1e-10` or `1e-12` passes; `1e-8`, `1e-6` and `1e-3` fail. Compares that were
+already exact (`rel = 0`, `cmpInt`) are unchanged, and `d2s()` still writes 17 digits. Still open:
+measure the spread at `geom.net` scale (7343 nodes) to confirm the margin where WS6.8 is heading;
+the analysis below is the original write-up.
+
 Found while measuring something else. **Not a live failure — a thin margin worth knowing
 before baselines grow.**
 

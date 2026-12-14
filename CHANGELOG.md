@@ -19,6 +19,12 @@ All notable changes to this project are documented in this file.
     is built read-only (no file I/O, no compression code). Packagers can link the system library
     instead with `-DUSE_SYSTEM_MINIZ=ON`. The build now enables the C language for this.
 
+  - **Golden harness tolerance widened** (#308): floating-point fields now compare at a relative
+    `1e-9` instead of `1e-15`, through one named constant. The old value sat barely above the
+    harness's own noise (parallel summation order, up to about `3e-16` between runs) and failed
+    three cases on every run on Ubuntu 26.04, where results differ from macOS in the last digits.
+    Counts and other integer results are still compared exactly.
+
 ### Fixes
 
   - Fixed an intermittent wrong result in Degree Centrality and Signed Degree Centrality when
