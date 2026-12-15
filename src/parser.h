@@ -26,6 +26,7 @@
 #include <QLoggingCategory>
 #include <memory>
 #include "graph/io/graph_parse_sink.h"
+#include "graph/io/gdelt/gdelt_gkg.h"
 
 class QXmlStreamReader;
 class QXmlStreamAttributes;
@@ -141,12 +142,15 @@ private:
     bool fileContainsNodeCoords, fileContainsLinkColors;
     bool fileContainsLinkLabels;
     double randX, randY;
+    GdeltGkg::Options m_gdeltOptions;
 
 public:
     Parser();
     ~Parser();
     void setParseSink(SocNetV::IO::IGraphParseSink *sink);
     void setOwnedParseSink(std::unique_ptr<SocNetV::IO::IGraphParseSink> sink);
+    /// Options for FileType::GDELT_GKG; ignored by other formats.
+    void setGdeltOptions(const GdeltGkg::Options &options) { m_gdeltOptions = options; }
     void load(const QString &fileName, const QString &codecName, const int &defNodeSize,
               const QString &defNodeColor, const QString &defNodeShape, const QString &defNodeNumberColor,
               const int &defNodeNumberSize, const QString &defNodeLabelColor, const int &defNodeLabelSize,
@@ -163,6 +167,7 @@ public:
     bool parseAsEdgeListSimple(const QByteArray &rawData, const QString &delimiter);
     bool parseAsEdgeListWeighted(const QByteArray &rawData, const QString &delimiter);
     bool parseAsTwoModeSociomatrix(const QByteArray &rawData);
+    bool parseAsGdeltGkg(const QByteArray &rawData);
 
     bool readDLKeywords(QStringList &strList,
                         int &N,

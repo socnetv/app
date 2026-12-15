@@ -100,6 +100,7 @@ HEADERS += src/mainwindow.h \
     src/graph/io/table_export.h \
     src/graph/io/table_import.h \
     src/graph/io/gdelt/gdelt_zip.h \
+    src/graph/io/gdelt/gdelt_gkg.h \
     src/3rdparty/miniz/miniz.h \
     src/forms/dialogimportattributes.h \
     src/forms/dialogfilteredgesbyweight.h \
@@ -177,6 +178,7 @@ SOURCES += src/main.cpp \
     src/graph/io/table_export.cpp \
     src/graph/io/table_import.cpp \
     src/graph/io/gdelt/gdelt_zip.cpp \
+    src/graph/io/gdelt/gdelt_gkg.cpp \
     src/3rdparty/miniz/miniz.c \
     src/graph/relations/graph_relations.cpp \
     src/graph/filters/graph_edge_filters.cpp \
@@ -220,6 +222,7 @@ SOURCES += src/main.cpp \
     src/parser/parser_common.cpp \
     src/parser/parser_graphml.cpp \
     src/parser/parser_edgelist.cpp \
+    src/parser/parser_gdelt_gkg.cpp \
     src/parser/parser_adjacency.cpp \
     src/parser/parser_dl.cpp \
     src/parser/parser_dot.cpp \

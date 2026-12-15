@@ -118,6 +118,7 @@ set(GRAPH_SOURCES
     src/graph/io/table_export.cpp
     src/graph/io/table_import.cpp
     src/graph/io/gdelt/gdelt_zip.cpp
+    src/graph/io/gdelt/gdelt_gkg.cpp
     src/graph/relations/graph_relations.cpp
     src/graph/filters/graph_edge_filters.cpp
     src/graph/filters/graph_node_filters.cpp
@@ -201,6 +202,7 @@ set(PARSER_SOURCES
     src/parser/parser_dot.cpp 
     src/parser/parser_gml.cpp
     src/parser/parser_pajek.cpp
+    src/parser/parser_gdelt_gkg.cpp
 )
 
 set(CLI_SOURCES

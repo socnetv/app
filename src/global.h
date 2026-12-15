@@ -96,6 +96,7 @@ enum FileType
     EDGELIST_WEIGHTED = 7, ///< .csv / .txt / .list / .lst / .wlst
     EDGELIST_SIMPLE = 8,   ///< .csv / .txt / .list / .lst
     TWOMODE = 9,           ///< .2sm / .aff
+    GDELT_GKG = 10,        ///< GDELT GKG 2.1 file (.gkg.csv / .zip)
     UNRECOGNIZED = -1      ///< Unrecognised format
 };
 

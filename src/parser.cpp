@@ -262,6 +262,12 @@ void Parser::load(const QString &fileName,
             fileLoaded = true;
         }
         break;
+    case FileType::GDELT_GKG:
+        if (parseAsGdeltGkg(rawData))
+        {
+            fileLoaded = true;
+        }
+        break;
     default: // GraphML
         if (parseAsGraphML(rawData))
         {
