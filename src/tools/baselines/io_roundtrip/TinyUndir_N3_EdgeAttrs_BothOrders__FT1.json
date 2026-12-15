@@ -1,0 +1,167 @@
+{
+    "counts": {
+        "links_sna": 6,
+        "nodes": 3,
+        "ties_graph": 3
+    },
+    "dataset": {
+        "filetype": 1,
+        "name": "TinyUndir_N3_EdgeAttrs_BothOrders.graphml",
+        "path": "src/data/TinyUndir_N3_EdgeAttrs_BothOrders.graphml"
+    },
+    "graph": {
+        "directed": false,
+        "relations": 1,
+        "symmetric": true,
+        "weighted": true
+    },
+    "kernel": "io_roundtrip",
+    "load_report": {
+        "fileType_signal": 1,
+        "load_ms": 1,
+        "load_msg": "",
+        "net_name": "TinyUndir_N3_EdgeAttrs_BothOrders",
+        "ok": true
+    },
+    "metrics": {
+        "density": "1"
+    },
+    "relations_bundle": [
+        {
+            "index": 0,
+            "name": "TinyUndir_N3_EdgeAttrs_BothOrders",
+            "signature": {
+                "edge_list": [
+                    {
+                        "attrs": {
+                            "tone": "-2.5"
+                        },
+                        "attrs_rev": {
+                            "tone": "-2.5"
+                        },
+                        "label": "high_to_low",
+                        "label_rev": "high_to_low",
+                        "u": 1,
+                        "v": 2,
+                        "w": "1"
+                    },
+                    {
+                        "attrs": {
+                            "tone": "1.5"
+                        },
+                        "attrs_rev": {
+                            "tone": "1.5"
+                        },
+                        "label": "low_to_high",
+                        "label_rev": "low_to_high",
+                        "u": 1,
+                        "v": 3,
+                        "w": "2"
+                    },
+                    {
+                        "attrs": {
+                            "tone": "0"
+                        },
+                        "attrs_rev": {
+                            "tone": "0"
+                        },
+                        "label": "high_to_low_2",
+                        "label_rev": "high_to_low_2",
+                        "u": 2,
+                        "v": 3,
+                        "w": "1"
+                    }
+                ],
+                "hash_sha256": "89707defa0970d0c0ce66837885fb7fe8d413c757b2ab130cf05ecb0171cd91a",
+                "node_custom_attributes": [
+                    {
+                    },
+                    {
+                    },
+                    {
+                    }
+                ],
+                "node_labels": [
+                    "1",
+                    "2",
+                    "3"
+                ]
+            },
+            "ties_graph": 3
+        }
+    ],
+    "roundtrip_result": {
+        "equivalent": true,
+        "performed": true
+    },
+    "run": {
+        "considerWeights": false,
+        "dropIsolates": false,
+        "inverseWeights": true,
+        "operation": "io_roundtrip_same_format"
+    },
+    "schema_version": 5,
+    "signature": {
+        "edge_list": [
+            {
+                "attrs": {
+                    "tone": "-2.5"
+                },
+                "attrs_rev": {
+                    "tone": "-2.5"
+                },
+                "label": "high_to_low",
+                "label_rev": "high_to_low",
+                "u": 1,
+                "v": 2,
+                "w": "1"
+            },
+            {
+                "attrs": {
+                    "tone": "1.5"
+                },
+                "attrs_rev": {
+                    "tone": "1.5"
+                },
+                "label": "low_to_high",
+                "label_rev": "low_to_high",
+                "u": 1,
+                "v": 3,
+                "w": "2"
+            },
+            {
+                "attrs": {
+                    "tone": "0"
+                },
+                "attrs_rev": {
+                    "tone": "0"
+                },
+                "label": "high_to_low_2",
+                "label_rev": "high_to_low_2",
+                "u": 2,
+                "v": 3,
+                "w": "1"
+            }
+        ],
+        "hash_sha256": "89707defa0970d0c0ce66837885fb7fe8d413c757b2ab130cf05ecb0171cd91a",
+        "node_custom_attributes": [
+            {
+            },
+            {
+            },
+            {
+            }
+        ],
+        "node_labels": [
+            "1",
+            "2",
+            "3"
+        ]
+    },
+    "timings": {
+        "load_ms": 1,
+        "reload_ms": 0,
+        "save_ms": 0,
+        "total_ms": 1
+    }
+}

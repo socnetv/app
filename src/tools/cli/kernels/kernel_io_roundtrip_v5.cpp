@@ -83,6 +83,11 @@ namespace cli
             int v = 0;
             QString w;     // deterministic string
             QString label; // may be empty
+            // Edge custom attributes of u->v, and for undirected graphs the label and
+            // attributes of v->u. A reload that keeps only one direction's data differs here.
+            QJsonObject attrs;
+            QString labelRev;
+            QJsonObject attrsRev;
         };
 
         static bool edgeLess(const EdgeRow &a, const EdgeRow &b)
@@ -214,6 +219,12 @@ namespace cli
                     row.v = vv;
                     row.w = d2s(static_cast<double>(w));
                     row.label = g.edgeLabel(uu, vv);
+                    row.attrs = hashToJsonObjectSorted(g.edgeCustomAttributes(uu, vv));
+                    if (!g.isDirected() && uu != vv)
+                    {
+                        row.labelRev = g.edgeLabel(vv, uu);
+                        row.attrsRev = hashToJsonObjectSorted(g.edgeCustomAttributes(vv, uu));
+                    }
 
                     edges.push_back(row);
                 }
@@ -230,6 +241,12 @@ namespace cli
                 o["w"] = e.w;
                 if (!e.label.isEmpty())
                     o["label"] = e.label;
+                if (!e.attrs.isEmpty())
+                    o["attrs"] = e.attrs;
+                if (!e.labelRev.isEmpty())
+                    o["label_rev"] = e.labelRev;
+                if (!e.attrsRev.isEmpty())
+                    o["attrs_rev"] = e.attrsRev;
                 edgeList.append(o);
             }
 

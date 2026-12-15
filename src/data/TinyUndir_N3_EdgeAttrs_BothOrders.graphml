@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<graphml xmlns="http://graphml.graphdrawing.org/xmlns">
+  <key id="d8" for="edge" attr.name="weight" attr.type="double"><default>1.0</default></key>
+  <key id="d9" for="edge" attr.name="color" attr.type="string"><default>#666666</default></key>
+  <key id="d10" for="edge" attr.name="label" attr.type="string"><default></default></key>
+  <key id="d2000" for="edge" attr.name="tone" attr.type="string"><default></default></key>
+  <graph id="TinyUndir_N3_EdgeAttrs_BothOrders" edgedefault="undirected">
+    <node id="1"/><node id="2"/><node id="3"/>
+    <edge id="e1" directed="false" source="2" target="1"><data key="d8">1</data><data key="d9">#ff0000</data><data key="d10">high_to_low</data><data key="d2000">-2.5</data></edge>
+    <edge id="e2" directed="false" source="1" target="3"><data key="d8">2</data><data key="d9">#00ff00</data><data key="d10">low_to_high</data><data key="d2000">1.5</data></edge>
+    <edge id="e3" directed="false" source="3" target="2"><data key="d8">1</data><data key="d9">#0000ff</data><data key="d10">high_to_low_2</data><data key="d2000">0</data></edge>
+  </graph>
+</graphml>
