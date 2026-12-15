@@ -33,6 +33,11 @@ All notable changes to this project are documented in this file.
 
 ### Fixes
 
+  - Fixed undirected edges losing their label, color and custom attributes when saved as GraphML
+    (#313) if the file listed them with the larger node number first. Both arcs of an undirected
+    edge now carry the same data, and editing an edge's label or attributes updates both. The
+    `io_roundtrip` check now compares edge data in both directions.
+
   - Fixed an intermittent wrong result in Degree Centrality and Signed Degree Centrality when
     isolated nodes are dropped (#312): two worker threads could overwrite each other's edge
     counter for the same node, so a connected node was occasionally treated as isolated and got a
