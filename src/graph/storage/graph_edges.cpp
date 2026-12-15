@@ -211,7 +211,12 @@ bool Graph::edgeCreate(const int &v1,
     initEdgeColor = color;
 
     if (!edgeCustomAttributes.isEmpty())
+    {
         edgeCustomAttributesSet(v1, v2, edgeCustomAttributes);
+        // An undirected edge is stored as two arcs; keep the attributes on both.
+        if (type == EdgeType::Undirected)
+            m_graph[vpos[v2]]->setOutEdgeCustomAttributes(v1, edgeCustomAttributes);
+    }
 
     // Update edge count and notify MainWindow if needed.
     setModStatus(ModStatus::EdgeCount, signalMW);
@@ -310,10 +315,10 @@ void Graph::edgeAdd(const int &v1,
         // so that both vertices see each other in their adjacency lists.
         // SocNetV represents undirected edges as two symmetric directed arcs.
         //
-        // Note: only weight is stored on the reverse arc.
-        // Color and label are not duplicated on the reverse direction.
+        // The reverse arc carries the same color and label as the forward arc, so
+        // readers and writers see the same data whichever direction they look at.
 
-        m_graph[target]->addOutEdge(v1, weight);
+        m_graph[target]->addOutEdge(v1, weight, color, label);
         m_graph[source]->addInEdge(v2, weight);
     }
 }

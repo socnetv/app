@@ -164,6 +164,9 @@ void Graph::edgeLabelSet(const int &v1, const int &v2, const QString &label)
     qCDebug(lcGraphUI) << "Graph::edgeLabelSet()  " << v1 << "[" << vpos[v1]
              << "]->" << v2 << "[" << vpos[v2] << "]" << " label " << label;
     m_graph[vpos[v1]]->setOutEdgeLabel(v2, label);
+    // Undirected edges are stored as two arcs; keep the label on both.
+    if (isUndirected())
+        m_graph[vpos[v2]]->setOutEdgeLabel(v1, label);
 
     emit setEdgeLabel(v1, v2, label);
 
@@ -192,6 +195,9 @@ void Graph::edgeCustomAttributesSet(const int &v1, const int &v2,
                                     const QHash<QString,QString> &attrs)
 {
     m_graph[vpos[v1]]->setOutEdgeCustomAttributes(v2, attrs);
+    // Undirected edges are stored as two arcs; keep the attributes on both.
+    if (isUndirected())
+        m_graph[vpos[v2]]->setOutEdgeCustomAttributes(v1, attrs);
     setModStatus(ModStatus::EdgeMetadata);
 }
 
