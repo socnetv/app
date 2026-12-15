@@ -1,0 +1,11 @@
+20260101000000-1	20260101000000	1	example.test	http://example.test/a1				ECON,10;TAX,40;ECON,90		1#Athens, Greece#GR#GR35#12345#37.98#23.72#-814378#5;4#Paris, France#FR#FR#99#48.85#2.35#-1456928#30		Alice Smith,10;Bob Jones,50;Carol White,90		Acme Corp,5;Beta Inc,60	-1.5,2,3.5,5.5,20,0.5,100											
+20260101000000-2	20260101000000	1	example.test	http://example.test/a2				ECON,3;WAR,9		1#Athens, Greece#GR#GR35#12345#37.98#23.72#-814378#8		Alice Smith,12;Bob Jones,33		Acme Corp,7	-1.5,2,3.5,5.5,20,0.5,100											
+20260101000000-3	20260101000000	1	example.test	http://example.test/a3				WAR,4;TAX,6		4#Paris, France#FR#FR#99#48.85#2.35#-1456928#2		Bob Jones,5;Carol White,70;Dave Brown,120		Beta Inc,9;Acme Corp,50	-1.5,2,3.5,5.5,20,0.5,100											
+20260101000000-4	20260101000000	1	example.test	http://example.test/a4								Alice Smith,1		Acme Corp,3	-1.5,2,3.5,5.5,20,0.5,100											
+20260101000000-5	20260101000000	1	example.test	http://example.test/a1				ECON,1				Alice Smith,2;Eve Black,8		Acme Corp,3	-1.5,2,3.5,5.5,20,0.5,100											
+20260101000000-6	20260101000000	1	example.test	http://example.test/a6								Alice Smith,1;Bob Jones,5;Carol White,9;Dave Brown,13;Eve Black,17			-1.5,2,3.5,5.5,20,0.5,100											
+20260101000000-7	20260101000000	1	example.test	http://example.test/a7								Smith, John,12;Alice Smith,40			-1.5,2,3.5,5.5,20,0.5,100											
+20260101000000-8	20260101000000	1	example.test	http://example.test/a8											-1.5,2,3.5,5.5,20,0.5,100											
+20260101000000-9	20260101000000	1	example.test	http://example.test/a9								Alice Smith,3;Alice Smith,77;Bob Jones,90			-1.5,2,3.5,5.5,20,0.5,100											
+this line is short	and not a GKG row
+20260101000000-10	20260101000000	1	example.test	http://example.test/a10								  Frank Green ,4; ;Grace Hall,9			-1.5,2,3.5,5.5,20,0.5,100											

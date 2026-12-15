@@ -3,6 +3,8 @@
 #include <QString>
 #include <QtGlobal>
 
+#include "graph/io/gdelt/gdelt_gkg.h"
+
 class Graph;
 
 /**
@@ -46,4 +48,5 @@ HeadlessLoadResult loadGraphHeadless(
     int fileFormat,
     const QString &delimiter,
     int sm_two_mode,
-    bool sm_has_labels);
+    bool sm_has_labels,
+    const GdeltGkg::Options &gdeltOptions = GdeltGkg::Options());

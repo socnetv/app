@@ -110,6 +110,19 @@ int main(int argc, char *argv[])
                                      "Target node number for --kernel vertex_connectivity --conn-mode local.",
                                      "int", "-1");
 
+    QCommandLineOption gdeltEntityOpt(QStringList() << "gdelt-entity",
+                                      "For -f 10 (GDELT GKG): entity type of the nodes: "
+                                      "persons|organizations|themes|locations.",
+                                      "type", "persons");
+    QCommandLineOption gdeltMinWeightOpt(QStringList() << "gdelt-min-weight",
+                                         "For -f 10 (GDELT GKG): keep only ties seen in at least "
+                                         "this many articles.",
+                                         "int", "1");
+    QCommandLineOption gdeltMaxEntitiesOpt(QStringList() << "gdelt-max-entities",
+                                           "For -f 10 (GDELT GKG): skip articles listing more distinct "
+                                           "entities than this. 0 = no limit.",
+                                           "int", "40");
+
     QCommandLineOption verifyNaiveOpt(QStringList() << "verify-naive",
                                       "For --kernel vertex_connectivity --conn-mode global: also runs "
                                       "graphConnectivityNaive() (the full O(n^2) pairwise sweep) and "
@@ -187,6 +200,9 @@ int main(int argc, char *argv[])
     cli.addOption(connModeOpt);
     cli.addOption(connSourceOpt);
     cli.addOption(connTargetOpt);
+    cli.addOption(gdeltEntityOpt);
+    cli.addOption(gdeltMinWeightOpt);
+    cli.addOption(gdeltMaxEntitiesOpt);
     cli.addOption(verifyNaiveOpt);
     cli.addOption(katzAlphaOpt);
     cli.addOption(bonacichAlphaOpt);
@@ -243,6 +259,9 @@ int main(int argc, char *argv[])
     argsOk &= parseIntArg(cli, walksLenOpt, walksLength);
     argsOk &= parseIntArg(cli, connSourceOpt, cfg.connSource);
     argsOk &= parseIntArg(cli, connTargetOpt, cfg.connTarget);
+    argsOk &= parseIntArg(cli, gdeltMinWeightOpt, cfg.gdeltMinWeight);
+    argsOk &= parseIntArg(cli, gdeltMaxEntitiesOpt, cfg.gdeltMaxEntities);
+    cfg.gdeltEntity = cli.value(gdeltEntityOpt);
     cfg.verifyNaive = cli.isSet(verifyNaiveOpt);
     argsOk &= parseDoubleArg(cli, katzAlphaOpt, cfg.katzAlpha);
     argsOk &= parseDoubleArg(cli, bonacichAlphaOpt, cfg.bonacichAlpha);
@@ -328,6 +347,22 @@ int main(int argc, char *argv[])
         return 2;
     }
 
+    GdeltGkg::Options gdeltOptions;
+    if (!GdeltGkg::entityTypeFromString(cfg.gdeltEntity, &gdeltOptions.entity))
+    {
+        QTextStream(stderr) << "ERROR: --gdelt-entity must be one of "
+                               "persons|organizations|themes|locations\n";
+        return 2;
+    }
+    if (cfg.gdeltMinWeight < 1 || cfg.gdeltMaxEntities < 0)
+    {
+        QTextStream(stderr) << "ERROR: --gdelt-min-weight must be >= 1 and "
+                               "--gdelt-max-entities >= 0\n";
+        return 2;
+    }
+    gdeltOptions.minEdgeWeight = cfg.gdeltMinWeight;
+    gdeltOptions.maxEntitiesPerArticle = cfg.gdeltMaxEntities;
+
     Graph g;
 
     const auto load = loadGraphHeadless(
@@ -337,7 +372,8 @@ int main(int argc, char *argv[])
         cfg.fileFormat,
         cfg.delimiter,
         cfg.twoMode,
-        cfg.hasLabels);
+        cfg.hasLabels,
+        gdeltOptions);
 
     cli::printKV("LOAD_OK", load.ok ? "1" : "0");
     cli::printKV("FILE", QFileInfo(cfg.inputPath).fileName());

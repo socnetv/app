@@ -18,6 +18,11 @@ namespace cli
         int twoMode = 0;
         bool hasLabels = false;
 
+        // WS20: options for -f 10 (GDELT GKG co-mention network)
+        QString gdeltEntity = "persons"; // persons|organizations|themes|locations
+        int gdeltMinWeight = 1;
+        int gdeltMaxEntities = 40; // 0 = no limit
+
         bool computeCentralities = true;
         bool considerWeights = false;
         bool inverseWeights = true;
