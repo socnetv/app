@@ -19,7 +19,7 @@ P1 steps:
 | Step | Content | State |
 |------|---------|-------|
 | 1 | Bundled miniz 3.1.2 (`src/3rdparty/miniz/`), `USE_SYSTEM_MINIZ` option, `GdeltZip::extractDataFile()` | done |
-| 2 | GKG parser (`FileType`, `parser_gdelt_gkg.cpp`) and co-mention builder, options struct | not started |
+| 2 | GKG parser (`FileType::GDELT_GKG = 10`, `parser_gdelt_gkg.cpp`), co-mention builder `GdeltGkg::CoMentionBuilder`, options (`--gdelt-entity`, `--gdelt-min-weight`, `--gdelt-max-entities`) | done |
 | 3 | `gdelt` CLI kernel (parser fixture plus zip fixtures), independently verified baseline | not started |
 
 ## Scope
@@ -96,9 +96,18 @@ plumbing path through both.
 - Per article, an entity is counted once. Articles with more than N entities (default 40) are
   skipped and the skipped count is reported, since one very long list creates N^2/2 edges.
 - Minimum edge weight applied at build time to bound size.
-- Node attribute: article count. Optional edge attribute: mean article tone.
-- Articles listed in more than one file (same document URL) are counted once.
-  **To verify** against real consecutive files before relying on it.
+- Nodes are the entities with at least one tie that survives the minimum weight; entities
+  that only appear alone in articles (or only in ties below the minimum) are not created.
+- Node attribute: article count (`articles`). Edge tone (mean article tone) is not implemented;
+  add it only if a use for it appears.
+- Articles listed in more than one file (same document URL) are counted once. Checked on two
+  consecutive real files: no URL appeared in both, and none repeated within a file, so the rule
+  only matters for overlapping downloads.
+- Input accepts the unzipped text or the `.zip` as published (detected by the `PK\x03\x04`
+  signature). The first non-empty line must have 27 columns, otherwise the load fails; later
+  short lines are counted and skipped.
+- The network name carries the citation: "GDELT co-mention network of <entity> (source: The
+  GDELT Project, https://www.gdeltproject.org/)".
 
 ### Zip reading
 

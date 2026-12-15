@@ -12,6 +12,12 @@ All notable changes to this project are documented in this file.
 
 ### Improvements
 
+  - **GDELT GKG co-mention networks** (WS20, headless first step): a new file type (`-f 10` in
+    `socnetv-cli`) reads a GDELT Global Knowledge Graph file, unzipped or as the `.zip` GDELT
+    publishes, and builds an undirected network in which two persons (or organizations, themes
+    or locations) are tied by the number of articles mentioning both. Options:
+    `--gdelt-entity`, `--gdelt-min-weight`, `--gdelt-max-entities`. The GUI import comes later.
+
   - **Zip archive reading** (WS20, groundwork for GDELT import): SocNetV now bundles
     [miniz](https://github.com/richgel999/miniz) 3.1.2 (MIT license) and can extract a one-entry
     `.zip` archive in memory, with a size limit checked before anything is allocated, CRC-32
