@@ -20,6 +20,7 @@ P1 steps:
 |------|---------|-------|
 | 1 | Bundled miniz 3.1.2 (`src/3rdparty/miniz/`), `USE_SYSTEM_MINIZ` option, `GdeltZip::extractDataFile()` | done |
 | 2 | GKG parser (`FileType::GDELT_GKG = 10`, `parser_gdelt_gkg.cpp`), co-mention builder `GdeltGkg::CoMentionBuilder`, options (`--gdelt-entity`, `--gdelt-min-weight`, `--gdelt-max-entities`) | done |
+| 2b | Edge tone: mean article tone per tie as an edge attribute (design approved in principle, awaiting plan approval) | planned |
 | 3 | `gdelt` CLI kernel (parser fixture plus zip fixtures), independently verified baseline | not started |
 
 ## Scope
@@ -98,8 +99,8 @@ plumbing path through both.
 - Minimum edge weight applied at build time to bound size.
 - Nodes are the entities with at least one tie that survives the minimum weight; entities
   that only appear alone in articles (or only in ties below the minimum) are not created.
-- Node attribute: article count (`articles`). Edge tone (mean article tone) is not implemented;
-  add it only if a use for it appears.
+- Node attribute: article count (`articles`).
+- Edge tone: planned, not implemented (see Edge tone below).
 - Articles listed in more than one file (same document URL) are counted once. Checked on two
   consecutive real files: no URL appeared in both, and none repeated within a file, so the rule
   only matters for overlapping downloads.
@@ -108,6 +109,34 @@ plumbing path through both.
   short lines are counted and skipped.
 - The network name carries the citation: "GDELT co-mention network of <entity> (source: The
   GDELT Project, https://www.gdeltproject.org/)".
+
+### Edge tone
+
+GKG column 15 holds seven comma-separated numbers; the first is the article's average tone
+(roughly -10 to +10 in practice, range -100 to +100). For a tie, the tone of interest is the mean
+over the articles that mention both entities.
+
+How it reaches the network, among the options the file formats and UI already offer:
+
+- **Edge custom attribute `avg_tone` (chosen).** `createEdge()` already accepts per-edge custom
+  attributes; they are saved to GraphML, shown and edited in the edge dialog, and the existing
+  "filter edges by attribute" command works on them (e.g. keep only ties with `avg_tone < -2`).
+  It keeps the number, not a rendering of it.
+- **Edge label (rejected as the carrier).** A label is display text. It would not be numeric for
+  filters or export, and it competes with the weight shown on the canvas.
+- **Edge color (view option only, later).** Color loses the value (a handful of bins) and is a
+  styling choice that other commands overwrite. As an optional "color ties by tone" setting in the
+  import dialog (P2), using a diverging scale, it helps reading the map; the attribute stays the
+  data.
+
+Builder side: each pair accumulates tone sum and count of articles with a parsable tone; articles
+without one still count toward the weight but not the mean. A tie with no parsable tone gets no
+attribute. Summation follows file order, so the result is reproducible. Decimal places and the
+attribute's exact name are fixed in the step 2b plan. To check when implementing: that an
+attribute set on an undirected tie is readable from both end vertices.
+
+Verification: the synthetic fixture gains tone values that give hand-computable means, and the
+independent script checks them.
 
 ### Zip reading
 
@@ -165,11 +194,18 @@ before starting. Cancel must work between files and inside a file's parse loop (
 - Fetcher/dialog (P2): driven through `--interactive-script` against the real app, with a local
   test server standing in for the feed so runs do not depend on GDELT availability.
 
+## Documentation
+
+The SocNetV manual on the website (`src/content/docs/manual/` in the website repository) must
+describe the GDELT import when it reaches users (P2): where it is in the menu, the dialog options,
+the citation, the size warning, what a co-mention network means and does not mean, and the
+`socnetv-cli -f 10` options. It also needs a GDELT page for the data source and its terms. A
+Parser/CLI-only release (P1) is documented in the changelog only.
+
 ## Open items
 
 - Parser-route option plumbing (see Design).
 - Translation-info field format and per-language filtering.
-- Duplicate-article handling across consecutive files.
 - miniz upstream security status and version to pin.
 - Whether P3 should require the signed-network guards of WS18 to be released first (Goldstein
   scale weights can be negative).
