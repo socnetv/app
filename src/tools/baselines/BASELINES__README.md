@@ -26,6 +26,7 @@ order in which the kernels were added; it identifies the kernel, it does not fre
 | connectivity  | v7     | `src/tools/baselines/connectivity/` |
 | matrix        | v8     | `src/tools/baselines/matrix/` |
 | vertex_connectivity | v9 | `src/tools/baselines/vertex_connectivity/` |
+| gdelt         | v11    | `src/tools/baselines/gdelt/` |
 
 A kernel's schema may change: adding or changing fields is normal. The rule is that the baselines
 are regenerated in the same commit (`./scripts/run_golden_compares.sh --update`) and the baseline
@@ -375,6 +376,7 @@ disconnected. Same weak/strong split as the Connectivity Kernel above, via `--co
 | connectivity v7 | `src/tools/baselines/connectivity/` |
 | matrix v8     | `src/tools/baselines/matrix/` |
 | vertex_connectivity v9 | `src/tools/baselines/vertex_connectivity/` |
+| gdelt v11     | `src/tools/baselines/gdelt/` |
 
 ---
 

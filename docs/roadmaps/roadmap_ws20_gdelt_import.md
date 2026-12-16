@@ -21,7 +21,7 @@ P1 steps:
 | 1 | Bundled miniz 3.1.2 (`src/3rdparty/miniz/`), `USE_SYSTEM_MINIZ` option, `GdeltZip::extractDataFile()` | done |
 | 2 | GKG parser (`FileType::GDELT_GKG = 10`, `parser_gdelt_gkg.cpp`), co-mention builder `GdeltGkg::CoMentionBuilder`, options (`--gdelt-entity`, `--gdelt-min-weight`, `--gdelt-max-entities`) | done |
 | 2b | Edge tone: mean article tone per tie as the edge attribute `avg_tone` | done |
-| 3 | `gdelt` CLI kernel (parser fixture plus zip fixtures), independently verified baseline | not started |
+| 3 | `gdelt` CLI kernel (schema v11): parser fixture plus zip fixtures, independently verified baselines | done |
 
 ## Scope
 
@@ -205,6 +205,12 @@ before starting. Cancel must work between files and inside a file's parse loop (
   encrypted flag, declared size above the cap) and records the status of each in its JSON, so the
   same golden run covers both the zip layer and the parser. The decompression-bomb case is covered
   by the declared-size fixture rather than a large committed file.
+- Real data (not committed, pending the redistribution wording): one real 15-minute file
+  (`https://data.gdeltproject.org/gdeltv2/20261211181500.gkg.csv.zip`, 6,406,197 bytes, MD5
+  `0682052cec4a5bf98cf4fb95de644b42`) was run through `socnetv-cli -f 10` and matched the
+  independent script on all entity types and option combinations (default persons: 2,660 nodes,
+  11,630 ties; with minimum weight 2: 435 nodes, 1,246 ties). Repeat this by hand after changing
+  the builder.
 - Fetcher/dialog (P2): driven through `--interactive-script` against the real app, with a local
   test server standing in for the feed so runs do not depend on GDELT availability.
 
