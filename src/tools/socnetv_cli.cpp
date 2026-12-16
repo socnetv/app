@@ -25,6 +25,7 @@
 #include "tools/cli/kernels/kernel_vertex_connectivity_v9.h"
 #include "tools/cli/kernels/kernel_matrix_v8.h"
 #include "tools/cli/kernels/kernel_signed_v10.h"
+#include "tools/cli/kernels/kernel_gdelt_v11.h"
 
 namespace
 {
@@ -123,6 +124,11 @@ int main(int argc, char *argv[])
                                            "entities than this. 0 = no limit.",
                                            "int", "40");
 
+    QCommandLineOption gdeltZipDirOpt(QStringList() << "gdelt-zip-dir",
+                                      "For --kernel gdelt: directory of .zip files to run through the "
+                                      "GDELT zip reader; each file's outcome is recorded.",
+                                      "dir");
+
     QCommandLineOption verifyNaiveOpt(QStringList() << "verify-naive",
                                       "For --kernel vertex_connectivity --conn-mode global: also runs "
                                       "graphConnectivityNaive() (the full O(n^2) pairwise sweep) and "
@@ -203,6 +209,7 @@ int main(int argc, char *argv[])
     cli.addOption(gdeltEntityOpt);
     cli.addOption(gdeltMinWeightOpt);
     cli.addOption(gdeltMaxEntitiesOpt);
+    cli.addOption(gdeltZipDirOpt);
     cli.addOption(verifyNaiveOpt);
     cli.addOption(katzAlphaOpt);
     cli.addOption(bonacichAlphaOpt);
@@ -262,6 +269,7 @@ int main(int argc, char *argv[])
     argsOk &= parseIntArg(cli, gdeltMinWeightOpt, cfg.gdeltMinWeight);
     argsOk &= parseIntArg(cli, gdeltMaxEntitiesOpt, cfg.gdeltMaxEntities);
     cfg.gdeltEntity = cli.value(gdeltEntityOpt);
+    cfg.gdeltZipDir = cli.value(gdeltZipDirOpt);
     cfg.verifyNaive = cli.isSet(verifyNaiveOpt);
     argsOk &= parseDoubleArg(cli, katzAlphaOpt, cfg.katzAlpha);
     argsOk &= parseDoubleArg(cli, bonacichAlphaOpt, cfg.bonacichAlpha);
@@ -430,6 +438,9 @@ int main(int argc, char *argv[])
 
     if (cfg.kernel == "signed")
         return cli::runKernelSignedV10(cfg, load, g);
+
+    if (cfg.kernel == "gdelt")
+        return cli::runKernelGdeltV11(cfg, load, g);
 
     QTextStream(stderr) << "ERROR: unsupported --kernel: " << cfg.kernel << "\n";
     return 2;

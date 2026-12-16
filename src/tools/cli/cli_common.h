@@ -22,6 +22,7 @@ namespace cli
         QString gdeltEntity = "persons"; // persons|organizations|themes|locations
         int gdeltMinWeight = 1;
         int gdeltMaxEntities = 40; // 0 = no limit
+        QString gdeltZipDir;       // --kernel gdelt: directory of .zip fixtures to run through GdeltZip
 
         bool computeCentralities = true;
         bool considerWeights = false;

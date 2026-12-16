@@ -1,0 +1,423 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SocNetV - Social Network Visualizer
+//
+// GDELT GKG co-mention kernel (schema v11) for socnetv-cli. See kernel_gdelt_v11.h.
+//
+// Sections of the JSON:
+//   options       the GdeltGkg::Options the run used
+//   stats         row statistics of the build (GdeltGkg::Stats)
+//   network       nodes and ties read from the loaded Graph - what a user gets
+//   consistency   whether CoMentionBuilder's network equals the loaded Graph (must be true)
+//   zip_fixtures  status of GdeltZip::extractDataFile() per .zip in --gdelt-zip-dir (optional)
+//
+// Everything is an integer or a string, compared exactly: weights are counts, and avg_tone is
+// written with 3 decimals by the parser.
+
+#include "kernel_gdelt_v11.h"
+
+#include "graph.h"
+#include "graphvertex.h"
+#include "graph/io/gdelt/gdelt_gkg.h"
+#include "graph/io/gdelt/gdelt_zip.h"
+#include "tools/headless_graph_loader.h"
+#include "tools/cli/cli_common.h"
+
+#include <QCryptographicHash>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QTextStream>
+
+#include <algorithm>
+
+namespace cli {
+
+namespace {
+
+const char *statusName(GdeltZip::Status s)
+{
+    switch (s)
+    {
+    case GdeltZip::Status::Ok:               return "Ok";
+    case GdeltZip::Status::NotAnArchive:     return "NotAnArchive";
+    case GdeltZip::Status::UnexpectedLayout: return "UnexpectedLayout";
+    case GdeltZip::Status::Unsupported:      return "Unsupported";
+    case GdeltZip::Status::TooLarge:         return "TooLarge";
+    case GdeltZip::Status::CrcMismatch:      return "CrcMismatch";
+    case GdeltZip::Status::Corrupt:          return "Corrupt";
+    }
+    return "Unknown";
+}
+
+QString sha256Hex(const QByteArray &data)
+{
+    return QString::fromLatin1(QCryptographicHash::hash(data, QCryptographicHash::Sha256).toHex());
+}
+
+QJsonValue stringOrNull(const QString &s)
+{
+    return s.isEmpty() ? QJsonValue() : QJsonValue(s);
+}
+
+// The network as the loaded Graph holds it: nodes by number, ties once each (smaller number
+// first), with avg_tone read from both arcs of the tie.
+QJsonObject networkFromGraph(Graph &g)
+{
+    QList<int> order = g.verticesList();
+    std::sort(order.begin(), order.end());
+
+    QJsonArray nodes;
+    for (int id : order)
+    {
+        QJsonObject o;
+        o["id"] = id;
+        o["label"] = g.vertexLabel(id);
+        o["articles"] = g.vertexCustomAttributes(id).value("articles").toInt();
+        nodes.append(o);
+    }
+
+    QJsonArray edges;
+    for (int u : order)
+    {
+        GraphVertex *gv = g.vertexPtr(u);
+        if (!gv)
+            continue;
+        const QHash<int, qreal> out = gv->outEdgesEnabledHash(false);
+        QList<int> targets = out.keys();
+        std::sort(targets.begin(), targets.end());
+        for (int v : targets)
+        {
+            if (v <= u)
+                continue;
+            QJsonObject o;
+            o["u"] = u;
+            o["v"] = v;
+            o["weight"] = d2s(static_cast<double>(out.value(v)));
+            o["avg_tone"] = stringOrNull(g.edgeCustomAttributes(u, v).value("avg_tone"));
+            o["avg_tone_rev"] = stringOrNull(g.edgeCustomAttributes(v, u).value("avg_tone"));
+            edges.append(o);
+        }
+    }
+
+    QJsonObject net;
+    net["nodes"] = nodes;
+    net["edges"] = edges;
+    return net;
+}
+
+// The same network straight from the builder, formatted as the parser formats it.
+QJsonObject networkFromBuilder(const GdeltGkg::Network &n)
+{
+    QJsonArray nodes;
+    for (int i = 0; i < n.names.size(); ++i)
+    {
+        QJsonObject o;
+        o["id"] = i + 1;
+        o["label"] = n.names.at(i);
+        o["articles"] = n.articles.at(i);
+        nodes.append(o);
+    }
+
+    QJsonArray edges;
+    for (const GdeltGkg::Edge &e : n.edges)
+    {
+        const QJsonValue tone = e.hasTone ? QJsonValue(QString::number(e.meanTone, 'f', 3))
+                                          : QJsonValue();
+        QJsonObject o;
+        o["u"] = e.source;
+        o["v"] = e.target;
+        o["weight"] = d2s(static_cast<double>(e.weight));
+        o["avg_tone"] = tone;
+        o["avg_tone_rev"] = tone;
+        edges.append(o);
+    }
+
+    QJsonObject net;
+    net["nodes"] = nodes;
+    net["edges"] = edges;
+    return net;
+}
+
+QJsonObject statsToJson(const GdeltGkg::Stats &s)
+{
+    QJsonObject o;
+    o["rows"] = s.rows;
+    o["bad_rows"] = s.badRows;
+    o["duplicate_articles"] = s.duplicateArticles;
+    o["too_few_entities"] = s.tooFewEntities;
+    o["oversized_articles"] = s.oversizedArticles;
+    o["articles_used"] = s.articlesUsed;
+    o["articles_without_tone"] = s.articlesWithoutTone;
+    o["ties_before_filter"] = s.tiesBeforeFilter;
+    return o;
+}
+
+QJsonArray zipFixtures(const QString &dirPath)
+{
+    QJsonArray arr;
+    QDir dir(dirPath);
+    const QStringList names = dir.entryList(QStringList() << "*.zip", QDir::Files, QDir::Name);
+    for (const QString &name : names)
+    {
+        QFile f(dir.filePath(name));
+        QJsonObject o;
+        o["file"] = name;
+        if (!f.open(QIODevice::ReadOnly))
+        {
+            o["status"] = "CannotOpen";
+            arr.append(o);
+            continue;
+        }
+        const GdeltZip::Result r = GdeltZip::extractDataFile(f.readAll());
+        o["status"] = statusName(r.status);
+        if (r.ok())
+        {
+            o["entry"] = r.entryName;
+            o["size"] = static_cast<qint64>(r.data.size());
+            o["sha256"] = sha256Hex(r.data);
+        }
+        arr.append(o);
+    }
+    return arr;
+}
+
+// Compact text of any JSON value, for mismatch messages.
+QString jsonText(const QJsonValue &v)
+{
+    if (v.isArray())
+        return QString::fromUtf8(QJsonDocument(v.toArray()).toJson(QJsonDocument::Compact));
+    if (v.isObject())
+        return QString::fromUtf8(QJsonDocument(v.toObject()).toJson(QJsonDocument::Compact));
+    if (v.isNull() || v.isUndefined())
+        return QStringLiteral("null");
+    return v.toVariant().toString();
+}
+
+// Reports the first differing element of a section, so a mismatch names what changed.
+bool compareSection(const QJsonObject &e, const QJsonObject &a, const QString &key, QTextStream &err)
+{
+    const QJsonValue ev = e.value(key);
+    const QJsonValue av = a.value(key);
+    if (ev == av)
+        return true;
+
+    if (ev.isObject() && av.isObject())
+    {
+        const QJsonObject eo = ev.toObject(), ao = av.toObject();
+        QStringList keys = eo.keys();
+        for (const QString &k : ao.keys())
+            if (!keys.contains(k))
+                keys << k;
+        keys.sort();
+        for (const QString &k : keys)
+        {
+            if (eo.value(k) == ao.value(k))
+                continue;
+            if (eo.value(k).isArray() && ao.value(k).isArray())
+            {
+                const QJsonArray ea = eo.value(k).toArray(), aa = ao.value(k).toArray();
+                if (ea.size() != aa.size())
+                    err << "MISMATCH " << key << "." << k << ".size expected=" << ea.size()
+                        << " got=" << aa.size() << "\n";
+                const int n = qMin(ea.size(), aa.size());
+                for (int i = 0; i < n; ++i)
+                    if (ea.at(i) != aa.at(i))
+                    {
+                        err << "MISMATCH " << key << "." << k << "[" << i << "] expected="
+                            << jsonText(ea.at(i)) << " got=" << jsonText(aa.at(i)) << "\n";
+                        break;
+                    }
+            }
+            else
+            {
+                err << "MISMATCH " << key << "." << k << " expected=" << jsonText(eo.value(k))
+                    << " got=" << jsonText(ao.value(k)) << "\n";
+            }
+        }
+        return false;
+    }
+
+    err << "MISMATCH " << key << " differs\n";
+    return false;
+}
+
+} // namespace
+
+static QJsonObject buildGoldenJsonV11(const CliConfig &cfg,
+                                      const HeadlessLoadResult &load,
+                                      Graph &g,
+                                      const GdeltGkg::Network &built)
+{
+    QJsonObject root;
+    root["schema_version"] = 11;
+    root["kernel"] = "gdelt";
+
+    QJsonObject dataset;
+    dataset["path"] = cfg.inputPath;
+    dataset["name"] = QFileInfo(cfg.inputPath).fileName();
+    dataset["filetype"] = cfg.fileFormat;
+    root["dataset"] = dataset;
+
+    QJsonObject counts;
+    counts["nodes"] = load.totalNodes;
+    counts["ties_graph"] = load.tiesGraph;
+    root["counts"] = counts;
+
+    QJsonObject options;
+    options["entity"] = cfg.gdeltEntity;
+    options["min_weight"] = cfg.gdeltMinWeight;
+    options["max_entities"] = cfg.gdeltMaxEntities;
+    root["options"] = options;
+
+    root["stats"] = statsToJson(built.stats);
+
+    const QJsonObject net = networkFromGraph(g);
+    root["network"] = net;
+
+    QJsonObject consistency;
+    consistency["builder_matches_graph"] = (net == networkFromBuilder(built));
+    root["consistency"] = consistency;
+
+    if (!cfg.gdeltZipDir.isEmpty())
+        root["zip_fixtures"] = zipFixtures(cfg.gdeltZipDir);
+
+    return root;
+}
+
+static int compareGoldenV11(const QJsonObject &expected, const QJsonObject &actual)
+{
+    QTextStream err(stderr);
+
+    if (expected.value("schema_version").toInt() != 11 || actual.value("schema_version").toInt() != 11)
+    {
+        err << "ERROR: schema_version mismatch or unsupported\n";
+        return 2;
+    }
+
+    bool ok = true;
+    ok &= cmpInt(expected.value("dataset").toObject(), actual.value("dataset").toObject(), "filetype", err);
+    ok &= cmpStr(expected.value("dataset").toObject(), actual.value("dataset").toObject(), "name", err);
+    ok &= compareSection(expected, actual, "counts", err);
+    ok &= compareSection(expected, actual, "options", err);
+    ok &= compareSection(expected, actual, "stats", err);
+    ok &= compareSection(expected, actual, "network", err);
+    ok &= compareSection(expected, actual, "consistency", err);
+
+    if (expected.contains("zip_fixtures") != actual.contains("zip_fixtures"))
+    {
+        err << "MISMATCH zip_fixtures present expected=" << expected.contains("zip_fixtures")
+            << " got=" << actual.contains("zip_fixtures") << "\n";
+        ok = false;
+    }
+    else if (expected.contains("zip_fixtures"))
+    {
+        const QJsonArray ea = expected.value("zip_fixtures").toArray();
+        const QJsonArray aa = actual.value("zip_fixtures").toArray();
+        if (ea.size() != aa.size())
+        {
+            err << "MISMATCH zip_fixtures.size expected=" << ea.size() << " got=" << aa.size() << "\n";
+            ok = false;
+        }
+        for (int i = 0; i < qMin(ea.size(), aa.size()); ++i)
+            if (ea.at(i) != aa.at(i))
+            {
+                err << "MISMATCH zip_fixtures[" << i << "] file="
+                    << ea.at(i).toObject().value("file").toString() << " expected status="
+                    << ea.at(i).toObject().value("status").toString() << " got status="
+                    << aa.at(i).toObject().value("status").toString() << "\n";
+                ok = false;
+            }
+    }
+
+    if (!ok)
+        return 1;
+
+    err << "OK: baseline match\n";
+    return 0;
+}
+
+int runKernelGdeltV11(const CliConfig &cfg,
+                      const HeadlessLoadResult &load,
+                      Graph &g)
+{
+    if (cfg.fileFormat != FileType::GDELT_GKG)
+    {
+        QTextStream(stderr) << "ERROR: --kernel gdelt requires -f " << static_cast<int>(FileType::GDELT_GKG)
+                            << " (GDELT GKG file)\n";
+        return 2;
+    }
+
+    // Rebuild from the same bytes to get the row statistics, which the Graph does not keep.
+    QFile file(cfg.inputPath);
+    if (!file.open(QIODevice::ReadOnly))
+    {
+        QTextStream(stderr) << "ERROR: cannot open " << cfg.inputPath << "\n";
+        return 2;
+    }
+    QByteArray bytes = file.readAll();
+    if (bytes.startsWith("PK\x03\x04"))
+    {
+        const GdeltZip::Result unzipped = GdeltZip::extractDataFile(bytes);
+        if (!unzipped.ok())
+        {
+            QTextStream(stderr) << "ERROR: " << unzipped.errorString << "\n";
+            return 2;
+        }
+        bytes = unzipped.data;
+    }
+
+    GdeltGkg::Options options;
+    GdeltGkg::entityTypeFromString(cfg.gdeltEntity, &options.entity);
+    options.minEdgeWeight = cfg.gdeltMinWeight;
+    options.maxEntitiesPerArticle = cfg.gdeltMaxEntities;
+
+    GdeltGkg::CoMentionBuilder builder(options);
+    QString error;
+    if (!builder.addData(bytes, &error))
+    {
+        QTextStream(stderr) << "ERROR: " << error << "\n";
+        return 2;
+    }
+    const GdeltGkg::Network built = builder.build();
+
+    const QJsonObject actual = buildGoldenJsonV11(cfg, load, g, built);
+
+    printKV("GDELT_ARTICLES_USED", built.stats.articlesUsed);
+    printKV("GDELT_BUILDER_MATCHES_GRAPH",
+            actual.value("consistency").toObject().value("builder_matches_graph").toBool() ? 1 : 0);
+
+    if (!actual.value("consistency").toObject().value("builder_matches_graph").toBool())
+    {
+        QTextStream(stderr) << "ERROR: the loaded graph differs from the builder's network\n";
+        return 1;
+    }
+
+    if (!cfg.dumpJsonPath.isEmpty())
+    {
+        QString err;
+        if (!writeJsonFile(cfg.dumpJsonPath, actual, &err))
+        {
+            QTextStream(stderr) << "ERROR: " << err << "\n";
+            return 2;
+        }
+        QTextStream(stderr) << "WROTE_JSON=" << cfg.dumpJsonPath << "\n";
+    }
+
+    if (!cfg.compareJsonPath.isEmpty())
+    {
+        QJsonObject expected;
+        QString err;
+        if (!readJsonFile(cfg.compareJsonPath, &expected, &err))
+        {
+            QTextStream(stderr) << "ERROR: " << err << "\n";
+            return 2;
+        }
+        return compareGoldenV11(expected, actual);
+    }
+
+    return 0;
+}
+
+} // namespace cli
