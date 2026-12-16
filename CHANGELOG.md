@@ -15,7 +15,8 @@ All notable changes to this project are documented in this file.
   - **GDELT GKG co-mention networks** (WS20, headless first step): a new file type (`-f 10` in
     `socnetv-cli`) reads a GDELT Global Knowledge Graph file, unzipped or as the `.zip` GDELT
     publishes, and builds an undirected network in which two persons (or organizations, themes
-    or locations) are tied by the number of articles mentioning both. Options:
+    or locations) are tied by the number of articles mentioning both. Each tie carries the mean
+    article tone as the edge attribute `avg_tone`. Options:
     `--gdelt-entity`, `--gdelt-min-weight`, `--gdelt-max-entities`. The GUI import comes later.
 
   - **Zip archive reading** (WS20, groundwork for GDELT import): SocNetV now bundles

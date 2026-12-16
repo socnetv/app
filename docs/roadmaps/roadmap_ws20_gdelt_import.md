@@ -20,7 +20,7 @@ P1 steps:
 |------|---------|-------|
 | 1 | Bundled miniz 3.1.2 (`src/3rdparty/miniz/`), `USE_SYSTEM_MINIZ` option, `GdeltZip::extractDataFile()` | done |
 | 2 | GKG parser (`FileType::GDELT_GKG = 10`, `parser_gdelt_gkg.cpp`), co-mention builder `GdeltGkg::CoMentionBuilder`, options (`--gdelt-entity`, `--gdelt-min-weight`, `--gdelt-max-entities`) | done |
-| 2b | Edge tone: mean article tone per tie as an edge attribute (design approved in principle, awaiting plan approval) | planned |
+| 2b | Edge tone: mean article tone per tie as the edge attribute `avg_tone` | done |
 | 3 | `gdelt` CLI kernel (parser fixture plus zip fixtures), independently verified baseline | not started |
 
 ## Scope
@@ -100,7 +100,7 @@ plumbing path through both.
 - Nodes are the entities with at least one tie that survives the minimum weight; entities
   that only appear alone in articles (or only in ties below the minimum) are not created.
 - Node attribute: article count (`articles`).
-- Edge tone: planned, not implemented (see Edge tone below).
+- Edge attribute `avg_tone`: mean article tone of the tie (see Edge tone below).
 - Articles listed in more than one file (same document URL) are counted once. Checked on two
   consecutive real files: no URL appeared in both, and none repeated within a file, so the rule
   only matters for overlapping downloads.
@@ -129,14 +129,28 @@ How it reaches the network, among the options the file formats and UI already of
   import dialog (P2), using a diverging scale, it helps reading the map; the attribute stays the
   data.
 
-Builder side: each pair accumulates tone sum and count of articles with a parsable tone; articles
-without one still count toward the weight but not the mean. A tie with no parsable tone gets no
-attribute. Summation follows file order, so the result is reproducible. Decimal places and the
-attribute's exact name are fixed in the step 2b plan. To check when implementing: that an
-attribute set on an undirected tie is readable from both end vertices.
+Implemented as the edge attribute `avg_tone`, written with 3 decimals (exact binary ties round
+half up). Each pair accumulates the tone sum and the count of articles with a usable tone, where
+usable means the first value of the tone field is a finite number. An article with an empty or
+non-numeric tone still counts toward the weight but not the mean (`Stats::articlesWithoutTone`).
+A tie none of whose articles has a usable tone gets no attribute. Summation follows file order,
+so the result is reproducible.
 
-Verification: the synthetic fixture gains tone values that give hand-computable means, and the
-independent script checks them.
+The attribute is stored on both arcs of the undirected tie. This needed the #313 fix: before it,
+`Graph::edgeCreate()` stored attributes on one arc only, and the GraphML writer and the edge
+filter read the other.
+
+Verification: the synthetic fixture has tones chosen for hand-checkable means (for example
+Bob-Carol: articles with tone -4, -1 and 5 give 0.000; Alice-Bob: -4, 2 and 5 plus one article
+with an empty tone give 1.000; Frank-Grace: its only article has a non-numeric tone, so no
+attribute). The duplicate-URL row carries a tone of 50 that must not count. The independent
+script recomputes every tie's mean from the raw file and, read back through the `io_roundtrip`
+kernel, matches on all 8 option combinations, on the fixture and on a real 19.7 MB 15-minute file
+(11,630 ties in the default case, every tone equal).
+
+In the fixture, GKG column 15 is `V2Tone`: seven comma-separated numbers. Only the first
+(tone = positive score minus negative score) is used; the others are positive score, negative
+score, polarity, activity reference density, self/group reference density and word count.
 
 ### Zip reading
 
