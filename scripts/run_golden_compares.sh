@@ -22,6 +22,8 @@
 #                        inverse, distances, similarity, reachability, walks, cliques)
 #   v9  vertex_connectivity — local (Menger's theorem/max-flow) or global (pairwise-minimum)
 #                        vertex connectivity
+#   v11 gdelt         — GDELT GKG co-mention network (-f 10), build statistics, and the outcome
+#                        of the GDELT zip reader on the fixtures in src/data/gdelt_zip/
 #
 # Baselines:
 #   src/tools/baselines/distance/     (v1)
@@ -33,6 +35,7 @@
 #   src/tools/baselines/connectivity/ (v7)
 #   src/tools/baselines/matrix/       (v8)
 #   src/tools/baselines/vertex_connectivity/ (v9)
+#   src/tools/baselines/gdelt/        (v11)
 #
 # To add a new case:
 #   1. Run socnetv-cli --kernel <k> ... --dump-json <baseline.json>
@@ -91,6 +94,7 @@ BASE_CONN="${ROOT_DIR}/src/tools/baselines/connectivity"
 BASE_MATRIX="${ROOT_DIR}/src/tools/baselines/matrix"
 BASE_VCONN="${ROOT_DIR}/src/tools/baselines/vertex_connectivity"
 BASE_SIGNED="${ROOT_DIR}/src/tools/baselines/signed"
+BASE_GDELT="${ROOT_DIR}/src/tools/baselines/gdelt"
 DATA="${ROOT_DIR}/src/data"
 
 # --update dumps fresh JSON whose dataset.path field records whatever -i path was passed in
@@ -260,6 +264,23 @@ run_case_signed() {
     return
   fi
   if ! "$CLI" --kernel signed -i "$input" -f "$ftype" "${flags[@]}" --compare-json "$baseline"; then
+    echo "[FAIL] $(basename "$baseline")"
+    FAILS=$((FAILS+1))
+  fi
+}
+
+run_case_gdelt() {
+  local input="$1"
+  local ftype="$2"
+  local flags=("${@:3:${#}-3}")
+  local baseline="${!#}"
+
+  echo "==> $(basename "$baseline")"
+  if (( UPDATE )); then
+    "$CLI" --kernel gdelt -i "$input" -f "$ftype" ${flags[@]+"${flags[@]}"} --dump-json "$baseline"
+    return
+  fi
+  if ! "$CLI" --kernel gdelt -i "$input" -f "$ftype" ${flags[@]+"${flags[@]}"} --compare-json "$baseline"; then
     echo "[FAIL] $(basename "$baseline")"
     FAILS=$((FAILS+1))
   fi
@@ -1075,6 +1096,29 @@ run_case_signed \
   2 \
   -w 1 -x 0 \
   "${BASE_SIGNED}/Signed_Undir_N6_TwoFactions__SIGNED__V10__FT2__W1_IW0.json"
+
+# GDELT (schema v11) - GKG co-mention networks (WS20). The synthetic fixture covers a duplicate
+# URL, a single-entity article, a repeated name, a name containing a comma, an oversized article,
+# a short row, CRLF line ends, and tones that are empty or not numeric. Expected values were
+# recomputed outside SocNetV by two independent implementations before these baselines were
+# committed. The zip fixtures in src/data/gdelt_zip/ (see scripts/make_gdelt_zip_fixtures.py) are
+# run through the zip reader in the first case; valid.zip is also loaded as a network and must
+# equal the CSV case.
+GDELT_FIXTURE="${DATA}/GDELT_GKG_Synthetic.gkg.csv"
+run_case_gdelt "${GDELT_FIXTURE}" 10 --gdelt-zip-dir "${DATA}/gdelt_zip" \
+  "${BASE_GDELT}/GDELT_GKG_Synthetic__GDELT__V11__FT10__persons.json"
+run_case_gdelt "${GDELT_FIXTURE}" 10 --gdelt-min-weight 2 \
+  "${BASE_GDELT}/GDELT_GKG_Synthetic__GDELT__V11__FT10__persons_minw2.json"
+run_case_gdelt "${GDELT_FIXTURE}" 10 --gdelt-max-entities 4 \
+  "${BASE_GDELT}/GDELT_GKG_Synthetic__GDELT__V11__FT10__persons_max4.json"
+run_case_gdelt "${GDELT_FIXTURE}" 10 --gdelt-entity organizations \
+  "${BASE_GDELT}/GDELT_GKG_Synthetic__GDELT__V11__FT10__organizations.json"
+run_case_gdelt "${GDELT_FIXTURE}" 10 --gdelt-entity themes \
+  "${BASE_GDELT}/GDELT_GKG_Synthetic__GDELT__V11__FT10__themes.json"
+run_case_gdelt "${GDELT_FIXTURE}" 10 --gdelt-entity locations \
+  "${BASE_GDELT}/GDELT_GKG_Synthetic__GDELT__V11__FT10__locations.json"
+run_case_gdelt "${DATA}/gdelt_zip/valid.zip" 10 \
+  "${BASE_GDELT}/valid_zip__GDELT__V11__FT10__persons.json"
 
 # CONCURRENCY STRESS (#312). The parallel degree centralities run one worker per vertex and, with
 # dropIsolates on, every worker asks every vertex whether it is isolated. A shared-state race

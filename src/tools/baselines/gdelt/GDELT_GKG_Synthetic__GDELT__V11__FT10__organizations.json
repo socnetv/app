@@ -1,0 +1,54 @@
+{
+    "consistency": {
+        "builder_matches_graph": true
+    },
+    "counts": {
+        "nodes": 2,
+        "ties_graph": 1
+    },
+    "dataset": {
+        "filetype": 10,
+        "name": "GDELT_GKG_Synthetic.gkg.csv",
+        "path": "src/data/GDELT_GKG_Synthetic.gkg.csv"
+    },
+    "kernel": "gdelt",
+    "network": {
+        "edges": [
+            {
+                "avg_tone": "-2.500",
+                "avg_tone_rev": "-2.500",
+                "u": 1,
+                "v": 2,
+                "weight": "2"
+            }
+        ],
+        "nodes": [
+            {
+                "articles": 2,
+                "id": 1,
+                "label": "Acme Corp"
+            },
+            {
+                "articles": 2,
+                "id": 2,
+                "label": "Beta Inc"
+            }
+        ]
+    },
+    "options": {
+        "entity": "organizations",
+        "max_entities": 40,
+        "min_weight": 1
+    },
+    "schema_version": 11,
+    "stats": {
+        "articles_used": 2,
+        "articles_without_tone": 0,
+        "bad_rows": 1,
+        "duplicate_articles": 1,
+        "oversized_articles": 0,
+        "rows": 10,
+        "ties_before_filter": 1,
+        "too_few_entities": 7
+    }
+}
