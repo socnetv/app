@@ -24,6 +24,7 @@ namespace {
 // GKG 2.1 layout (0-based). See the GDELT 2.1 GKG codebook.
 constexpr int kColumns = 27;
 constexpr int kColUrl = 4;           // DocumentIdentifier
+constexpr int kColTone = 15;         // V2Tone  tone,positive,negative,polarity,activityDensity,groupDensity,wordCount
 constexpr int kColThemes = 8;        // V2EnhancedThemes     THEME,charOffset;...
 constexpr int kColLocations = 10;    // V2EnhancedLocations  type#name#country#adm1#adm2#lat#lon#id#charOffset;...
 constexpr int kColPersons = 12;      // V2EnhancedPersons    Name,charOffset;...
@@ -102,6 +103,20 @@ QSet<QString> entityNames(QByteArrayView field, EntityType type)
             names.insert(name);
     }
     return names;
+}
+
+// The article tone: the first of the seven comma-separated V2Tone numbers. False if the field is
+// empty or the first value is not a finite number.
+bool articleTone(QByteArrayView field, double *tone)
+{
+    const qsizetype comma = field.indexOf(',');
+    const QByteArrayView first = (comma < 0) ? field : field.first(comma);
+    bool ok = false;
+    const double value = QString::fromLatin1(first.toByteArray().trimmed()).toDouble(&ok);
+    if (!ok || !qIsFinite(value))
+        return false;
+    *tone = value;
+    return true;
 }
 
 constexpr quint64 pairKey(int a, int b) // a < b
@@ -219,6 +234,11 @@ bool CoMentionBuilder::addData(const QByteArray &gkgText, QString *error)
             continue;
         }
 
+        double tone = 0.0;
+        const bool hasTone = articleTone(fields.at(kColTone), &tone);
+        if (!hasTone)
+            ++m_stats.articlesWithoutTone;
+
         QVector<int> ids;
         ids.reserve(names.size());
         for (const QString &name : names)
@@ -242,7 +262,15 @@ bool CoMentionBuilder::addData(const QByteArray &gkgText, QString *error)
         std::sort(ids.begin(), ids.end());
         for (int i = 0; i < ids.size(); ++i)
             for (int j = i + 1; j < ids.size(); ++j)
-                ++m_pairCounts[pairKey(ids.at(i), ids.at(j))];
+            {
+                PairStat &pair = m_pairStats[pairKey(ids.at(i), ids.at(j))];
+                ++pair.count;
+                if (hasTone)
+                {
+                    ++pair.toneCount;
+                    pair.toneSum += tone;
+                }
+            }
 
         ++m_stats.articlesUsed;
     }
@@ -259,16 +287,16 @@ Network CoMentionBuilder::build() const
 {
     Network net;
     net.stats = m_stats;
-    net.stats.tiesBeforeFilter = m_pairCounts.size();
+    net.stats.tiesBeforeFilter = m_pairStats.size();
 
     const int minWeight = std::max(1, m_options.minEdgeWeight);
 
-    struct Kept { int a; int b; int w; };
+    struct Kept { int a; int b; PairStat stat; };
     QVector<Kept> kept;
     QVector<char> hasTie(m_entityNames.size(), 0);
-    for (auto it = m_pairCounts.constBegin(); it != m_pairCounts.constEnd(); ++it)
+    for (auto it = m_pairStats.constBegin(); it != m_pairStats.constEnd(); ++it)
     {
-        if (it.value() < minWeight)
+        if (it.value().count < minWeight)
             continue;
         const int a = static_cast<int>(it.key() >> 32);
         const int b = static_cast<int>(it.key() & 0xFFFFFFFFu);
@@ -303,7 +331,12 @@ Network CoMentionBuilder::build() const
         Edge e;
         e.source = std::min(na, nb);
         e.target = std::max(na, nb);
-        e.weight = k.w;
+        e.weight = k.stat.count;
+        if (k.stat.toneCount > 0)
+        {
+            e.hasTone = true;
+            e.meanTone = k.stat.toneSum / k.stat.toneCount;
+        }
         net.edges.append(e);
     }
     std::sort(net.edges.begin(), net.edges.end(), [](const Edge &x, const Edge &y) {

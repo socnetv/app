@@ -69,6 +69,7 @@ struct Stats {
     int oversizedArticles = 0;        ///< articles over Options::maxEntitiesPerArticle, skipped
     int articlesUsed = 0;             ///< articles that contributed ties
     int tiesBeforeFilter = 0;         ///< distinct entity pairs, before Options::minEdgeWeight
+    int articlesWithoutTone = 0;      ///< used articles whose tone field is empty or not a number
 };
 
 /** An undirected tie between two nodes (numbers start at 1; source < target). */
@@ -76,6 +77,11 @@ struct Edge {
     int source = 0;
     int target = 0;
     int weight = 0; ///< number of articles mentioning both
+
+    /// Mean of the article tones (GKG tone: positive score minus negative score, roughly -10 to
+    /// +10) over the articles mentioning both that have a usable tone. Valid only if hasTone.
+    double meanTone = 0.0;
+    bool hasTone = false; ///< false if none of the tie's articles has a usable tone
 };
 
 /** The finished network. */
@@ -118,7 +124,14 @@ private:
     QHash<QString, int> m_entityIds;
     QStringList m_entityNames;
     QVector<int> m_entityArticles;
-    QHash<quint64, int> m_pairCounts; ///< key: (smaller id << 32) | larger id
+    /// Per entity pair: articles mentioning both, and the sum and count of their usable tones.
+    struct PairStat
+    {
+        int count = 0;
+        int toneCount = 0;
+        double toneSum = 0.0;
+    };
+    QHash<quint64, PairStat> m_pairStats; ///< key: (smaller id << 32) | larger id
 };
 
 } // namespace GdeltGkg

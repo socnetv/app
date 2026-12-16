@@ -103,13 +103,20 @@ bool Parser::parseAsGdeltGkg(const QByteArray &rawData)
     {
         if (m_parseSink)
         {
+            QHash<QString, QString> attributes;
+            if (edge.hasTone)
+                attributes.insert(QStringLiteral("avg_tone"),
+                                  QString::number(edge.meanTone, 'f', 3));
             m_parseSink->createEdge(edge.source,
                                     edge.target,
                                     edge.weight,
                                     initEdgeColor,
                                     edgeDirType,
                                     arrows,
-                                    bezier);
+                                    bezier,
+                                    QString(),
+                                    false,
+                                    attributes);
         }
     }
 
