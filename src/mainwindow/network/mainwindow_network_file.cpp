@@ -859,18 +859,36 @@ void MainWindow::slotNetworkFileLoad(const QString &fileNameToLoad,
 }
 
 /**
- * @brief Informs the user (and the MW) about the type of the network loaded
+ * @brief Finishes a network load in the main window: reports an error or syncs the UI.
  *
- * Called from Parser/Graph when a network file is loaded to
- * display the appropiate message.
+ * Receives Graph::signalGraphLoaded, emitted once the parser thread has finished, whether the
+ * load succeeded or not.
  *
- * @param type
- * @param fName
- * @param netName
- * @param totalNodes
- * @param totalEdges
- * @param elapsedTime
- * @param message
+ * Failure (`type <= 0` or an empty `fName`): restores the cursor, shows `message` in a critical
+ * dialog and resets the application with initApp(). A failed GDELT build gets its own wording,
+ * since a file-format hint does not apply to it.
+ *
+ * Success:
+ *  - stores the file name and window title, and remembers the path as the last used one;
+ *  - maps `type` to a human-readable format name for the status message (a type with no case
+ *    here ends in an "Unrecognized format" error, so a new FileType needs a case);
+ *  - updates the node, edge and density counters in the right panel and the status bar;
+ *  - sets the Save action to "nothing to save", and refreshes the data table if it is visible.
+ *
+ * A GDELT network (FileType::GDELT_GKG) is built from downloaded files that are deleted
+ * afterwards, so it is treated as new: no file name, no last-path entry, the window title is the
+ * network name without its source note, and Save stays enabled. The temporary download folder
+ * and the "N of M files" note kept by MainWindow::gdeltImportStart() are consumed here, on
+ * success and failure alike.
+ *
+ * @param type        FileType of the loaded network, or 0 or less if loading failed.
+ * @param fName       Path of the file that was loaded (the main file, for a GDELT build).
+ * @param netName     Network name set by the parser (from the file name, or built by the parser).
+ * @param totalNodes  Number of nodes created.
+ * @param totalEdges  Number of edges created.
+ * @param density     Density of the loaded network.
+ * @param elapsedTime Load time in milliseconds.
+ * @param message     Error text from the parser; used only when the load failed.
  */
 void MainWindow::slotNetworkFileLoaded(const int &type,
                                        const QString &fName,
