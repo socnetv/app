@@ -102,6 +102,7 @@ HEADERS += src/mainwindow.h \
     src/graph/io/gdelt/gdelt_zip.h \
     src/graph/io/gdelt/gdelt_gkg.h \
     src/graph/io/gdelt/gdelt_feed.h \
+    src/graph/io/gdelt/gdelt_fetcher.h \
     src/3rdparty/miniz/miniz.h \
     src/forms/dialogimportattributes.h \
     src/forms/dialogfilteredgesbyweight.h \
@@ -181,6 +182,7 @@ SOURCES += src/main.cpp \
     src/graph/io/gdelt/gdelt_zip.cpp \
     src/graph/io/gdelt/gdelt_gkg.cpp \
     src/graph/io/gdelt/gdelt_feed.cpp \
+    src/graph/io/gdelt/gdelt_fetcher.cpp \
     src/3rdparty/miniz/miniz.c \
     src/graph/relations/graph_relations.cpp \
     src/graph/filters/graph_edge_filters.cpp \

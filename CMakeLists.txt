@@ -120,6 +120,7 @@ set(GRAPH_SOURCES
     src/graph/io/gdelt/gdelt_zip.cpp
     src/graph/io/gdelt/gdelt_gkg.cpp
     src/graph/io/gdelt/gdelt_feed.cpp
+    src/graph/io/gdelt/gdelt_fetcher.cpp
     src/graph/relations/graph_relations.cpp
     src/graph/filters/graph_edge_filters.cpp
     src/graph/filters/graph_node_filters.cpp
