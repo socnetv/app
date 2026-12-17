@@ -1119,6 +1119,19 @@ run_case_gdelt "${GDELT_FIXTURE}" 10 --gdelt-entity locations \
   "${BASE_GDELT}/GDELT_GKG_Synthetic__GDELT__V11__FT10__locations.json"
 run_case_gdelt "${DATA}/gdelt_zip/valid.zip" 10 \
   "${BASE_GDELT}/valid_zip__GDELT__V11__FT10__persons.json"
+# Slot file names across a year end, a leap day and a non-leap February end; an empty window; and
+# the newest slot read from the index fixtures in src/data/gdelt_feed/. Expected values were
+# recomputed with an independent date library.
+run_case_gdelt "${GDELT_FIXTURE}" 10 --gdelt-slots 20261231234500,6 \
+  "${BASE_GDELT}/GDELT_GKG_Synthetic__GDELT__V11__FT10__slots_year_rollover.json"
+run_case_gdelt "${GDELT_FIXTURE}" 10 --gdelt-slots 20280228233100,4 \
+  "${BASE_GDELT}/GDELT_GKG_Synthetic__GDELT__V11__FT10__slots_leap_day.json"
+run_case_gdelt "${GDELT_FIXTURE}" 10 --gdelt-slots 20270228234500,3 \
+  "${BASE_GDELT}/GDELT_GKG_Synthetic__GDELT__V11__FT10__slots_february.json"
+run_case_gdelt "${GDELT_FIXTURE}" 10 --gdelt-slots 20261211181500,0 \
+  "${BASE_GDELT}/GDELT_GKG_Synthetic__GDELT__V11__FT10__slots_zero.json"
+run_case_gdelt "${GDELT_FIXTURE}" 10 --gdelt-index-dir "${DATA}/gdelt_feed" \
+  "${BASE_GDELT}/GDELT_GKG_Synthetic__GDELT__V11__FT10__index_files.json"
 
 # CONCURRENCY STRESS (#312). The parallel degree centralities run one worker per vertex and, with
 # dropIsolates on, every worker asks every vertex whether it is isolated. A shared-state race

@@ -1,0 +1,184 @@
+{
+    "consistency": {
+        "builder_matches_graph": true
+    },
+    "counts": {
+        "nodes": 8,
+        "ties_graph": 12
+    },
+    "dataset": {
+        "filetype": 10,
+        "name": "GDELT_GKG_Synthetic.gkg.csv",
+        "path": "src/data/GDELT_GKG_Synthetic.gkg.csv"
+    },
+    "kernel": "gdelt",
+    "network": {
+        "edges": [
+            {
+                "avg_tone": "1.000",
+                "avg_tone_rev": "1.000",
+                "u": 1,
+                "v": 2,
+                "weight": "4"
+            },
+            {
+                "avg_tone": "0.500",
+                "avg_tone_rev": "0.500",
+                "u": 1,
+                "v": 3,
+                "weight": "2"
+            },
+            {
+                "avg_tone": "5.000",
+                "avg_tone_rev": "5.000",
+                "u": 1,
+                "v": 4,
+                "weight": "1"
+            },
+            {
+                "avg_tone": "5.000",
+                "avg_tone_rev": "5.000",
+                "u": 1,
+                "v": 5,
+                "weight": "1"
+            },
+            {
+                "avg_tone": "0.500",
+                "avg_tone_rev": "0.500",
+                "u": 1,
+                "v": 8,
+                "weight": "1"
+            },
+            {
+                "avg_tone": "0.000",
+                "avg_tone_rev": "0.000",
+                "u": 2,
+                "v": 3,
+                "weight": "3"
+            },
+            {
+                "avg_tone": "2.000",
+                "avg_tone_rev": "2.000",
+                "u": 2,
+                "v": 4,
+                "weight": "2"
+            },
+            {
+                "avg_tone": "5.000",
+                "avg_tone_rev": "5.000",
+                "u": 2,
+                "v": 5,
+                "weight": "1"
+            },
+            {
+                "avg_tone": "2.000",
+                "avg_tone_rev": "2.000",
+                "u": 3,
+                "v": 4,
+                "weight": "2"
+            },
+            {
+                "avg_tone": "5.000",
+                "avg_tone_rev": "5.000",
+                "u": 3,
+                "v": 5,
+                "weight": "1"
+            },
+            {
+                "avg_tone": "5.000",
+                "avg_tone_rev": "5.000",
+                "u": 4,
+                "v": 5,
+                "weight": "1"
+            },
+            {
+                "avg_tone": null,
+                "avg_tone_rev": null,
+                "u": 6,
+                "v": 7,
+                "weight": "1"
+            }
+        ],
+        "nodes": [
+            {
+                "articles": 5,
+                "id": 1,
+                "label": "Alice Smith"
+            },
+            {
+                "articles": 5,
+                "id": 2,
+                "label": "Bob Jones"
+            },
+            {
+                "articles": 3,
+                "id": 3,
+                "label": "Carol White"
+            },
+            {
+                "articles": 2,
+                "id": 4,
+                "label": "Dave Brown"
+            },
+            {
+                "articles": 1,
+                "id": 5,
+                "label": "Eve Black"
+            },
+            {
+                "articles": 1,
+                "id": 6,
+                "label": "Frank Green"
+            },
+            {
+                "articles": 1,
+                "id": 7,
+                "label": "Grace Hall"
+            },
+            {
+                "articles": 1,
+                "id": 8,
+                "label": "Smith, John"
+            }
+        ]
+    },
+    "options": {
+        "entity": "persons",
+        "max_entities": 40,
+        "min_weight": 1
+    },
+    "schema_version": 11,
+    "slots": {
+        "count": 6,
+        "english": [
+            "20261231234500.gkg.csv.zip",
+            "20270101000000.gkg.csv.zip",
+            "20270101001500.gkg.csv.zip",
+            "20270101003000.gkg.csv.zip",
+            "20270101004500.gkg.csv.zip",
+            "20270101010000.gkg.csv.zip"
+        ],
+        "first_slot": "20261231234500",
+        "first_url": "https://data.gdeltproject.org/gdeltv2/20261231234500.gkg.csv.zip",
+        "start": "20261231234500",
+        "translated": [
+            "20261231234500.translation.gkg.csv.zip",
+            "20270101000000.translation.gkg.csv.zip",
+            "20270101001500.translation.gkg.csv.zip",
+            "20270101003000.translation.gkg.csv.zip",
+            "20270101004500.translation.gkg.csv.zip",
+            "20270101010000.translation.gkg.csv.zip"
+        ],
+        "window": "2026-12-31 23:45 - 2027-01-01 01:15 UTC"
+    },
+    "stats": {
+        "articles_used": 7,
+        "articles_without_tone": 2,
+        "bad_rows": 1,
+        "duplicate_articles": 1,
+        "oversized_articles": 0,
+        "rows": 10,
+        "ties_before_filter": 12,
+        "too_few_entities": 2
+    }
+}
