@@ -55,6 +55,9 @@ void Graph::loadFile(const QString fileName,
 
     qCDebug(lcGraphIO) << "Next, creating new file_parser -- we are on thread:" << this->thread();
     file_parser = new Parser();
+    m_gdeltCancel = false;
+    file_parser->setGdeltOptions(m_gdeltOptions);
+    file_parser->setCancelFlag(&m_gdeltCancel);
 
     qCDebug(lcGraphIO) << " moving parser to her own new thread...";
     file_parser->moveToThread(&file_parserThread);
@@ -94,6 +97,16 @@ void Graph::loadFile(const QString fileName,
         delimiter,
         sm_two_mode,
         sm_has_labels);
+}
+
+/**
+ * @brief Asks a running GDELT build to stop after the file it is reading.
+ *
+ * Safe from any thread: it only sets a flag that the parser polls between files.
+ */
+void Graph::gdeltBuildCancel()
+{
+    m_gdeltCancel = true;
 }
 
 /**
@@ -153,7 +166,10 @@ void Graph::graphFileLoaded(const int &fileType,
              << "edgeDirType:" << edgeDirType
              << "isDirected (currently):" << isDirected();
 
-    setFileName(fileName);
+    // A GDELT network is built from downloaded files, not saved in one: no file name, GraphML as
+    // its native format, and unsaved so the user is asked before it is closed.
+    const bool derived = (fileType == FileType::GDELT_GKG);
+    setFileName(derived ? QString() : fileName);
     if (!netName.isEmpty())
         setName(netName);
     else
@@ -164,8 +180,8 @@ void Graph::graphFileLoaded(const int &fileType,
     else
         this->setDirected(false);
 
-    setFileFormat(fileType);
-    setModStatus(ModStatus::SavedUnchanged);
+    setFileFormat(derived ? FileType::GRAPHML : fileType);
+    setModStatus(derived ? ModStatus::MajorChanges : ModStatus::SavedUnchanged);
 
     qCDebug(lcGraphIO) << "graphFileLoaded: after setDirected/setUndirected:"
              << "isDirected" << isDirected()

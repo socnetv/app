@@ -37,6 +37,10 @@ constexpr int SlotMinutes = 15;
 /// Where the files and the index files live. Ends with a slash.
 QString defaultBaseUrl();
 
+/// The base URL to use: the environment variable SOCNETV_GDELT_BASE_URL if set (for tests that
+/// serve files from a local server), else defaultBaseUrl(). Ends with a slash.
+QString configuredBaseUrl();
+
 /// The index file listing the newest slot of a feed: lastupdate.txt or lastupdate-translation.txt.
 QString indexFileName(Feed feed);
 

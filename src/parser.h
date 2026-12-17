@@ -24,6 +24,7 @@
 #include <QMultiMap>
 #include <QDebug>
 #include <QLoggingCategory>
+#include <atomic>
 #include <memory>
 #include "graph/io/graph_parse_sink.h"
 #include "graph/io/gdelt/gdelt_gkg.h"
@@ -143,6 +144,7 @@ private:
     bool fileContainsLinkLabels;
     double randX, randY;
     GdeltGkg::Options m_gdeltOptions;
+    const std::atomic<bool> *m_cancelFlag = nullptr;
 
 public:
     Parser();
@@ -151,6 +153,9 @@ public:
     void setOwnedParseSink(std::unique_ptr<SocNetV::IO::IGraphParseSink> sink);
     /// Options for FileType::GDELT_GKG; ignored by other formats.
     void setGdeltOptions(const GdeltGkg::Options &options) { m_gdeltOptions = options; }
+    /// A flag, owned by the caller and outliving the parser, that stops a GDELT build after the
+    /// file it is reading when set.
+    void setCancelFlag(const std::atomic<bool> *flag) { m_cancelFlag = flag; }
     void load(const QString &fileName, const QString &codecName, const int &defNodeSize,
               const QString &defNodeColor, const QString &defNodeShape, const QString &defNodeNumberColor,
               const int &defNodeNumberSize, const QString &defNodeLabelColor, const int &defNodeLabelSize,

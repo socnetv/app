@@ -63,6 +63,11 @@ bool Parser::parseAsGdeltGkg(const QByteArray &rawData)
     addFile(rawData);
     for (const QString &path : extraFiles)
     {
+        if (m_cancelFlag && m_cancelFlag->load())
+        {
+            errorMessage = tr("Import cancelled.");
+            return false;
+        }
         QByteArray text;
         QString error;
         // readFile() unzips; addData() then reads the text. A bad file is skipped, not fatal.

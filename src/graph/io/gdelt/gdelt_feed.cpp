@@ -12,6 +12,7 @@
 
 #include "gdelt_feed.h"
 
+#include <QProcessEnvironment>
 #include <QRegularExpression>
 
 #include <algorithm>
@@ -77,6 +78,18 @@ QString dateText(int y, int mo, int d)
 QString defaultBaseUrl()
 {
     return QStringLiteral("https://data.gdeltproject.org/gdeltv2/");
+}
+
+QString configuredBaseUrl()
+{
+    QString base = QProcessEnvironment::systemEnvironment()
+                       .value(QStringLiteral("SOCNETV_GDELT_BASE_URL"), defaultBaseUrl())
+                       .trimmed();
+    if (base.isEmpty())
+        base = defaultBaseUrl();
+    if (!base.endsWith(QLatin1Char('/')))
+        base += QLatin1Char('/');
+    return base;
 }
 
 QString indexFileName(Feed feed)

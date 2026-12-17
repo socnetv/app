@@ -511,6 +511,11 @@ public:
 
     bool isModified() const;
 
+    /// Options and files for the next loadFile() of a FileType::GDELT_GKG network.
+    void gdeltOptionsSet(const GdeltGkg::Options &options) { m_gdeltOptions = options; }
+    /// Stops a running GDELT build after the file it is reading. Safe from any thread.
+    void gdeltBuildCancel();
+
     void loadFile(const QString fileName,
                   const QString codecName,
                   const int format,
@@ -1607,6 +1612,8 @@ private:
     VList m_graph; // List of pointers to the vertices. Each vertex stores all info: links, colors, etc
 
     Parser *file_parser; // Our file loader threaded class.
+    GdeltGkg::Options m_gdeltOptions;
+    std::atomic<bool> m_gdeltCancel{false};
 
     WebCrawler *web_crawler; // Our web crawler threaded class. This will parse the downloaded HTML.
 
