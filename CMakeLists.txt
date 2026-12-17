@@ -171,6 +171,7 @@ set(MAINWINDOW_SOURCES
     src/mainwindow/network/mainwindow_network_file.cpp
     src/mainwindow/network/mainwindow_network_import_export.cpp
     src/mainwindow/network/mainwindow_network_random.cpp
+    src/mainwindow/network/mainwindow_network_gdelt.cpp
     src/mainwindow/network/mainwindow_network_web.cpp
     src/mainwindow/network/mainwindow_network_view.cpp
     src/mainwindow/edit/mainwindow_edit_node.cpp
@@ -280,6 +281,7 @@ set(SOURCES
     src/forms/dialogfilterbyattribute.cpp
     src/forms/dialogquerybuilder.cpp
     src/forms/dialogimportattributes.cpp
+    src/forms/dialoggdeltimport.cpp
     src/widgets/filterbarwidget.cpp
     src/widgets/nodetablemodel.cpp
     src/widgets/edgetablemodel.cpp

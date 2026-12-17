@@ -70,6 +70,8 @@ void MainWindow::initMenuBar()
     networkMenu->addAction(networkDataSetSelectAct);
     networkMenu->addSeparator();
 
+    networkMenu->addAction(networkGdeltAct);
+
     randomNetworkMenu = new QMenu(tr("Create &Random Network..."));
     randomNetworkMenu->setIcon(QIcon(":/images/random_48px.svg"));
     networkMenu->addMenu(randomNetworkMenu);

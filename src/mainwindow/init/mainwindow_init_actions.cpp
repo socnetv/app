@@ -376,6 +376,19 @@ void MainWindow::initActions()
     networkRandomGaussianAct->setWhatsThis(tr("Gaussian \n\nCreates a random network of Gaussian distribution"));
     connect(networkRandomGaussianAct, SIGNAL(triggered()), this, SLOT(slotNetworkRandomGaussian()));
 
+    networkGdeltAct = new QAction(QIcon(":/images/webcrawler_48px.svg"), tr("Create from &GDELT..."), this);
+    networkGdeltAct->setStatusTip(tr("Create a co-mention network from the GDELT Global Knowledge Graph"));
+    networkGdeltAct->setWhatsThis(
+        tr("<p><b>Create from GDELT</b></p>"
+           "<p>Builds a network from the GDELT Global Knowledge Graph (GKG), "
+           "which records the people, organizations, themes and places mentioned in "
+           "news articles around the world, in 15-minute files. "
+           "Two entities are tied when the same article mentions both; "
+           "the tie weight is the number of such articles.</p>"
+           "<p>You can download a time window of files from GDELT or open GKG files "
+           "you already have. Data: The GDELT Project, https://www.gdeltproject.org/</p>"));
+    connect(networkGdeltAct, SIGNAL(triggered()), this, SLOT(slotNetworkGdeltDialog()));
+
     networkWebCrawlerAct = new QAction(QIcon(":/images/webcrawler_48px.svg"), tr("&Web Crawler"), this);
     networkWebCrawlerAct->setShortcut(Qt::SHIFT | Qt::Key_C);
     networkWebCrawlerAct->setEnabled(true);

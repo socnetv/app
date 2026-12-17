@@ -1,0 +1,98 @@
+/**
+ * @file dialoggdeltimport.h
+ * @brief Declares DialogGdeltImport — the "Create from GDELT" dialog (WS20).
+ * @author Dimitris B. Kalamaras
+ * @copyright
+ *   Copyright (C) 2005-2026 by Dimitris B. Kalamaras.
+ *   This file is part of SocNetV (Social Network Visualizer).
+ * @license
+ *   GNU GPL v3 or later. See <http://www.gnu.org/licenses/>.
+ * @see https://socnetv.org
+ */
+
+#pragma once
+
+#include <QDialog>
+#include <QStringList>
+#include <QVector>
+
+#include "../graph/io/gdelt/gdelt_feed.h"
+#include "../graph/io/gdelt/gdelt_gkg.h"
+
+class QCheckBox;
+class QComboBox;
+class QDateTimeEdit;
+class QLabel;
+class QPushButton;
+class QRadioButton;
+class QSpinBox;
+class GdeltFetcher;
+
+/**
+ * @brief Collects what to build a GDELT co-mention network from: either 15-minute slot files to
+ *        download from GDELT, or GKG files already on disk, plus the network-building options.
+ *
+ * The dialog only gathers choices; downloading and loading are done by the caller.
+ */
+class DialogGdeltImport : public QDialog
+{
+    Q_OBJECT
+public:
+    /// Which feeds to download.
+    enum class Language { English, Translated, Both };
+
+    /// What the user chose. Valid after the dialog is accepted.
+    struct Choices
+    {
+        bool useLocalFiles = false;
+        QStringList localFiles;              ///< GKG files (.csv or .zip), when useLocalFiles
+        Language language = Language::English;
+        qint64 startSlot = 0;                ///< first slot, minutes since the epoch (UTC)
+        int slotCount = 0;
+        GdeltGkg::Options options;           ///< additionalFiles is not filled in here
+    };
+
+    explicit DialogGdeltImport(QWidget *parent = nullptr);
+    ~DialogGdeltImport() override;
+
+    Choices choices() const;
+
+    /// Slots of the chosen window, one list per requested feed, in download order.
+    QVector<qint64> slotList() const;
+
+    /// Approximate download size in MB for @p slotCount slots of @p language.
+    static double estimatedMegabytes(int slotCount, Language language);
+
+    /// Above this estimate the dialog shows a warning and asks for confirmation.
+    static constexpr double WarnMegabytes = 100.0;
+
+private slots:
+    void onSourceChanged();
+    void onChooseFiles();
+    void onLatest();
+    void updateEstimate();
+    void onAccept();
+
+private:
+    void loadSettings();
+    void saveSettings() const;
+
+    QRadioButton *m_downloadRadio;
+    QRadioButton *m_localRadio;
+    QComboBox *m_languageCombo;
+    QDateTimeEdit *m_startEdit;
+    QSpinBox *m_countSpin;
+    QPushButton *m_latestButton;
+    QLabel *m_windowLabel;
+    QLabel *m_estimateLabel;
+    QPushButton *m_chooseFilesButton;
+    QLabel *m_filesLabel;
+    QComboBox *m_entityCombo;
+    QSpinBox *m_minWeightSpin;
+    QSpinBox *m_maxEntitiesSpin;
+    QCheckBox *m_toneColorCheck;
+    QPushButton *m_okButton;
+
+    QStringList m_localFiles;
+    GdeltFetcher *m_fetcher = nullptr;
+};

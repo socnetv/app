@@ -105,6 +105,7 @@ HEADERS += src/mainwindow.h \
     src/graph/io/gdelt/gdelt_fetcher.h \
     src/3rdparty/miniz/miniz.h \
     src/forms/dialogimportattributes.h \
+    src/forms/dialoggdeltimport.h \
     src/forms/dialogfilteredgesbyweight.h \
     src/forms/dialogfilternodesbycentrality.h \
     src/forms/dialogedgedichotomization.h \
@@ -143,6 +144,7 @@ SOURCES += src/main.cpp \
     src/mainwindow/network/mainwindow_network_file.cpp \
     src/mainwindow/network/mainwindow_network_import_export.cpp \
     src/mainwindow/network/mainwindow_network_random.cpp \
+    src/mainwindow/network/mainwindow_network_gdelt.cpp \
     src/mainwindow/network/mainwindow_network_web.cpp \
     src/mainwindow/network/mainwindow_network_view.cpp \
     src/mainwindow/edit/mainwindow_edit_node.cpp \
@@ -250,6 +252,7 @@ SOURCES += src/main.cpp \
     src/forms/dialogfilterbyattribute.cpp \
     src/forms/dialogquerybuilder.cpp \
     src/forms/dialogimportattributes.cpp \
+    src/forms/dialoggdeltimport.cpp \
     src/forms/dialogfilteredgesbyweight.cpp \
     src/forms/dialogfilternodesbycentrality.cpp \
     src/forms/dialogedgedichotomization.cpp \

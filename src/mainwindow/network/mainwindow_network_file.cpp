@@ -885,6 +885,24 @@ void MainWindow::slotNetworkFileLoaded(const int &type,
     // Restore the cursor override
     QApplication::restoreOverrideCursor();
 
+    // A GDELT build is done with its downloaded files once the parser has finished, either way.
+    const bool gdeltLoad = m_gdeltLoading;
+    m_gdeltLoading = false;
+    m_gdeltTempDir.reset();
+    const QString gdeltNote = m_gdeltNote;
+    m_gdeltNote.clear();
+
+    if ((type <= 0 || fName.isEmpty()) && gdeltLoad)
+    {
+        statusMessage(tr("GDELT import failed."));
+        slotHelpMessageToUser(USER_MSG_CRITICAL,
+                              tr("GDELT import"),
+                              tr("Could not create the network from GDELT data"),
+                              tr("The error message was: \n\n%1").arg(message));
+        initApp();
+        return;
+    }
+
     if (type <= 0 || fName.isEmpty())
     {
         qCDebug(lcMainWindow) << "ERROR LOADING FILE. FILE UNRECOGNIZED. Message from Parser: "
@@ -921,15 +939,27 @@ void MainWindow::slotNetworkFileLoaded(const int &type,
              << " totalNodes" << totalNodes
              << " totalEdges" << totalEdges;
 
-    fileName = fName;
-    previous_fileName = fileName;
-    QFileInfo fileInfo(fileName);
-    fileNameNoPath = fileInfo.fileName();
+    if (type == FileType::GDELT_GKG)
+    {
+        // Built from downloaded files that are about to disappear: no file to save back to, so
+        // Save asks for a name (as for a new network).
+        fileName.clear();
+        previous_fileName.clear();
+        fileNameNoPath = netName.section(QStringLiteral(" (source:"), 0, 0);
+        setWindowTitle(fileNameNoPath);
+    }
+    else
+    {
+        fileName = fName;
+        previous_fileName = fileName;
+        QFileInfo fileInfo(fileName);
+        fileNameNoPath = fileInfo.fileName();
 
-    Q_ASSERT_X(!fileNameNoPath.isEmpty(), "not empty filename ", "empty filename ");
+        Q_ASSERT_X(!fileNameNoPath.isEmpty(), "not empty filename ", "empty filename ");
 
-    setWindowTitle(fileNameNoPath);
-    setLastPath(fileName); // store this path and file
+        setWindowTitle(fileNameNoPath);
+        setLastPath(fileName); // store this path and file
+    }
 
     QString fileFormatHuman;
 
@@ -964,6 +994,9 @@ void MainWindow::slotNetworkFileLoaded(const int &type,
     case FileType::TWOMODE:
         fileFormatHuman = "Two-mode affiliation";
         break;
+    case FileType::GDELT_GKG:
+        fileFormatHuman = "GDELT GKG";
+        break;
     default: // Every non-expected case
         slotHelpMessageToUser(USER_MSG_CRITICAL,
                               tr("Error"),
@@ -986,8 +1019,18 @@ void MainWindow::slotNetworkFileLoaded(const int &type,
                       .arg(density)
                       .arg(elapsedTime));
 
-    networkSaveAct->setIcon(QIcon(":/images/file_download_48px.svg"));
-    networkSaveAct->setEnabled(false);
+    if (type == FileType::GDELT_GKG)
+    {
+        statusMessage(gdeltNote.isEmpty() ? tr("GDELT network created.")
+                                          : tr("GDELT network created. %1").arg(gdeltNote));
+        networkSaveAct->setIcon(QIcon(":/images/file_download_48px_notsaved.svg"));
+        networkSaveAct->setEnabled(true);
+    }
+    else
+    {
+        networkSaveAct->setIcon(QIcon(":/images/file_download_48px.svg"));
+        networkSaveAct->setEnabled(false);
+    }
 
     // Refresh the data table panel if it is visible
     if (m_tableWidget && m_tableDock->isVisible())

@@ -31,11 +31,13 @@
 #include <QNetworkReply>
 #include <QLoggingCategory>
 #include <functional>
+#include <memory>
 
 // Allows to use QT_CHARTS namespace directives (see below)
 #include <QtCharts/QChartGlobal>
 
 #include "global.h"
+#include "forms/dialoggdeltimport.h"
 #include "graph/filters/filter_condition.h"
 
 // WS7 MW0: declared here since mainwindow.h is included by every src/mainwindow/<domain>/ slice
@@ -49,6 +51,8 @@ class QMenu;
 class QAction;
 class QCheckBox;
 class QProgressDialog;
+class QTemporaryDir;
+class GdeltFetcher;
 class QPushButton;
 class QToolButton;
 class QPageSize;
@@ -280,6 +284,10 @@ public slots:
                                   const int &nei,
                                   const QString &mode,
                                   const bool &circular);
+
+    void slotNetworkGdeltDialog();
+    /// Downloads or opens the files of @p choices and builds the GDELT co-mention network.
+    void gdeltImportStart(const DialogGdeltImport::Choices &choices);
 
     void slotNetworkWebCrawlerDialog();
 
@@ -668,6 +676,12 @@ private:
     Chart *miniChart;
 
     DialogWebCrawler *m_WebCrawlerDialog;
+    GdeltFetcher *m_gdeltFetcher = nullptr;
+    QProgressDialog *m_gdeltProgress = nullptr;
+    std::unique_ptr<QTemporaryDir> m_gdeltTempDir; ///< holds the downloaded files until the load ends
+    DialogGdeltImport::Choices m_gdeltChoices;
+    QString m_gdeltNote;                           ///< "N of M files" summary for the status bar
+    bool m_gdeltLoading = false;
     DialogDataSetSelect *m_datasetSelectDialog;
     DialogExportPDF *m_dialogExportPDF;
     DialogExportImage *m_dialogExportImage;
@@ -744,7 +758,7 @@ private:
     QAction *networkRandomSmallWorldAct;
     QAction *networkRandomRegularSameDegreeAct;
     QAction *networkRandomLatticeAct;
-    QAction *networkWebCrawlerAct;
+    QAction *networkWebCrawlerAct, *networkGdeltAct;
 
     QAction *editMouseModeScrollAct, *editMouseModeInteractiveAct;
     QAction *editNodeSelectNoneAct, *editNodeSelectAllAct;
