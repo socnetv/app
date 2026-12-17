@@ -14,8 +14,10 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QProcess>
 #include <QTimer>
 #include <QUrl>
 
@@ -31,12 +33,28 @@ GdeltFetcher::GdeltFetcher(QObject *parent)
       m_baseUrl(GdeltFeed::defaultBaseUrl()),
       m_userAgent(QStringLiteral("SocNetV (https://socnetv.org)"))
 {
+#ifdef Q_OS_MACOS
+    m_curlFallback = true;
+#endif
+    m_curlPath = QStringLiteral("/usr/bin/curl");
 }
 
 GdeltFetcher::~GdeltFetcher()
 {
     if (m_running)
         cancel();
+}
+
+void GdeltFetcher::setCurlFallback(bool enabled, const QString &curlPath, const QStringList &extraArgs)
+{
+    m_curlFallback = enabled;
+    m_curlPath = curlPath;
+    m_curlExtraArgs = extraArgs;
+}
+
+bool GdeltFetcher::curlUsable() const
+{
+    return m_curlFallback && QFileInfo(m_curlPath).isExecutable();
 }
 
 void GdeltFetcher::setBaseUrl(const QString &baseUrl)
@@ -82,6 +100,7 @@ void GdeltFetcher::start(const QVector<Item> &items, const QString &targetDir)
     m_targetDir = targetDir;
     m_cancelled = false;
     m_resolved = 0;
+    m_lastError.clear();
     m_running = true;
 
     QDir().mkpath(targetDir);
@@ -124,6 +143,12 @@ void GdeltFetcher::startJob(int index)
 {
     Job &job = m_jobs[index];
     job.received = 0;
+
+    if (m_useCurl)
+    {
+        startJobCurl(index);
+        return;
+    }
 
     job.file = new QFile(job.path, this);
     if (!job.file->open(QIODevice::WriteOnly | QIODevice::Truncate))
@@ -195,6 +220,29 @@ void GdeltFetcher::onJobFinished(int index)
     }
 
     closeFile(job, true);
+
+    // Qt's TLS cannot connect (no TLS 1.3 on macOS): hand this file, and the rest, to curl.
+    if (reply->error() == QNetworkReply::SslHandshakeFailedError)
+    {
+        m_lastError = reply->errorString();
+        if (curlUsable())
+        {
+            m_useCurl = true;
+            startJobCurl(index);
+            return;
+        }
+        m_lastError += tr(" This build of Qt may not support the TLS version the server requires.");
+    }
+    else if (reply->error() != QNetworkReply::NoError)
+        m_lastError = reply->errorString();
+
+    handleFailure(index, status);
+}
+
+/// Retry or resolve a file whose fetch did not give a usable 200 (404: not available yet).
+void GdeltFetcher::handleFailure(int index, int status)
+{
+    Job &job = m_jobs[index];
     if (status == 404)
     {
         if (job.notFoundTries++ < m_notFoundRetries)
@@ -207,6 +255,115 @@ void GdeltFetcher::onJobFinished(int index)
         scheduleRetry(index, m_errorDelayMs);
     else
         resolve(index, State::Failed);
+}
+
+QStringList GdeltFetcher::curlArguments(const QString &url, const QString &outputPath,
+                                        qint64 maxBytes) const
+{
+    QStringList args{QStringLiteral("--silent"),
+                     QStringLiteral("--show-error"),
+                     QStringLiteral("--location"),
+                     QStringLiteral("--max-redirs"), QStringLiteral("5"),
+                     QStringLiteral("--proto-redir"), QStringLiteral("=https"),
+                     QStringLiteral("--connect-timeout"), QStringLiteral("30"),
+                     QStringLiteral("--speed-limit"), QStringLiteral("1"),
+                     QStringLiteral("--speed-time"), QString::number(m_timeoutSeconds),
+                     QStringLiteral("--max-filesize"), QString::number(maxBytes),
+                     QStringLiteral("--user-agent"), m_userAgent};
+    args += m_curlExtraArgs;
+    if (!outputPath.isEmpty())
+    {
+        // The HTTP status goes to stdout; the body is written to the file.
+        args << QStringLiteral("--write-out") << QStringLiteral("%{http_code}")
+             << QStringLiteral("--output") << outputPath;
+    }
+    else
+    {
+        // The body goes to stdout; the HTTP status goes to stderr.
+        args << QStringLiteral("--write-out") << QStringLiteral("%{stderr}%{http_code}");
+    }
+    args << url;
+    return args;
+}
+
+void GdeltFetcher::startJobCurl(int index)
+{
+    Job &job = m_jobs[index];
+    job.received = 0;
+    job.state = State::Running;
+    QFile::remove(job.path);
+
+    QProcess *proc = new QProcess(this);
+    job.proc = proc;
+    proc->setProgram(m_curlPath);
+    proc->setArguments(curlArguments(GdeltFeed::url(m_baseUrl, job.item.slot, job.item.feed),
+                                     job.path, kMaxFileBytes));
+    connect(proc, &QProcess::finished, this,
+            [this, index](int code, QProcess::ExitStatus st) { onCurlFinished(index, code, int(st)); });
+    connect(proc, &QProcess::errorOccurred, this, [this, index](QProcess::ProcessError e) {
+        if (e == QProcess::FailedToStart)
+            onCurlFinished(index, -1, int(QProcess::CrashExit));
+    });
+    proc->start();
+
+    if (!m_curlPollTimer)
+    {
+        m_curlPollTimer = new QTimer(this);
+        m_curlPollTimer->setInterval(300);
+        connect(m_curlPollTimer, &QTimer::timeout, this, &GdeltFetcher::pollCurlProgress);
+    }
+    m_curlPollTimer->start();
+}
+
+/// curl writes the file itself, so progress is the size on disk.
+void GdeltFetcher::pollCurlProgress()
+{
+    bool any = false;
+    for (Job &job : m_jobs)
+    {
+        if (!job.proc)
+            continue;
+        any = true;
+        job.received = QFileInfo(job.path).size();
+        if (job.received > kMaxFileBytes)
+            job.proc->kill();
+    }
+    if (!any)
+    {
+        m_curlPollTimer->stop();
+        return;
+    }
+    emit progress(m_resolved, m_jobs.size(), totalBytes());
+}
+
+void GdeltFetcher::onCurlFinished(int index, int exitCode, int exitStatus)
+{
+    Job &job = m_jobs[index];
+    QProcess *proc = job.proc;
+    if (!proc)
+        return;
+    job.proc = nullptr;
+    const int status = QString::fromLatin1(proc->readAllStandardOutput()).trimmed().toInt();
+    const QString errorText = QString::fromLocal8Bit(proc->readAllStandardError()).trimmed();
+    proc->deleteLater();
+    if (m_cancelled || job.state != State::Running)
+        return;
+
+    const qint64 size = QFileInfo(job.path).size();
+    if (exitStatus == int(QProcess::NormalExit) && exitCode == 0 && status == 200 && size > 0
+        && size <= kMaxFileBytes)
+    {
+        job.received = size;
+        resolve(index, State::Done);
+        return;
+    }
+
+    QFile::remove(job.path);
+    if (exitCode != 0)
+        m_lastError = errorText.isEmpty() ? tr("curl failed (exit code %1)").arg(exitCode) : errorText;
+    else if (status != 404)
+        m_lastError = tr("HTTP status %1").arg(status);
+    handleFailure(index, status);
 }
 
 void GdeltFetcher::scheduleRetry(int index, int delayMs)
@@ -257,6 +414,7 @@ void GdeltFetcher::maybeFinish()
     m_running = false;
     Result result;
     result.cancelled = m_cancelled;
+    result.lastError = m_lastError;
     for (const Job &job : std::as_const(m_jobs))
     {
         switch (job.state)
@@ -292,6 +450,16 @@ void GdeltFetcher::cancel()
             reply->abort();
             reply->deleteLater();
         }
+        if (job.proc)
+        {
+            QProcess *proc = job.proc;
+            job.proc = nullptr;
+            proc->disconnect(this);
+            proc->kill();
+            proc->waitForFinished(2000);
+            proc->deleteLater();
+            QFile::remove(job.path);
+        }
         if (job.state == State::Running || job.state == State::Waiting)
             closeFile(job, true);
     }
@@ -300,6 +468,11 @@ void GdeltFetcher::cancel()
 
 void GdeltFetcher::fetchLatestSlot(GdeltFeed::Feed feed)
 {
+    if (m_useCurl && curlUsable())
+    {
+        fetchLatestSlotCurl(feed);
+        return;
+    }
     QNetworkReply *reply = m_nam.get(makeRequest(m_baseUrl + GdeltFeed::indexFileName(feed)));
     m_indexReplies.append(reply);
     connect(reply, &QNetworkReply::readyRead, this, [reply]() {
@@ -310,6 +483,12 @@ void GdeltFetcher::fetchLatestSlot(GdeltFeed::Feed feed)
         m_indexReplies.removeAll(reply);
         reply->deleteLater();
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        if (reply->error() == QNetworkReply::SslHandshakeFailedError && curlUsable())
+        {
+            m_useCurl = true;
+            fetchLatestSlotCurl(feed);
+            return;
+        }
         if (reply->error() != QNetworkReply::NoError || status != 200)
         {
             emit latestSlotFailed(feed, reply->error() != QNetworkReply::NoError
@@ -323,4 +502,36 @@ void GdeltFetcher::fetchLatestSlot(GdeltFeed::Feed feed)
         else
             emit latestSlotFailed(feed, tr("The index file lists no GKG file"));
     });
+}
+
+void GdeltFetcher::fetchLatestSlotCurl(GdeltFeed::Feed feed)
+{
+    QProcess *proc = new QProcess(this);
+    proc->setProgram(m_curlPath);
+    proc->setArguments(curlArguments(m_baseUrl + GdeltFeed::indexFileName(feed), QString(), kMaxIndexBytes));
+    auto done = [this, proc, feed](int code, QProcess::ExitStatus st) {
+        const QByteArray body = proc->readAllStandardOutput();
+        const QString err = QString::fromLocal8Bit(proc->readAllStandardError()).trimmed();
+        proc->deleteLater();
+        const int status = err.right(3).toInt();
+        if (st != QProcess::NormalExit || code != 0 || status != 200)
+        {
+            emit latestSlotFailed(feed, code != 0 ? tr("curl failed (exit code %1)").arg(code)
+                                                  : tr("HTTP status %1").arg(status));
+            return;
+        }
+        qint64 slot = 0;
+        if (GdeltFeed::latestSlotFromIndex(body, feed, &slot))
+            emit latestSlotFound(feed, slot);
+        else
+            emit latestSlotFailed(feed, tr("The index file lists no GKG file"));
+    };
+    connect(proc, &QProcess::finished, this, done);
+    connect(proc, &QProcess::errorOccurred, this, [this, proc, feed](QProcess::ProcessError e) {
+        if (e != QProcess::FailedToStart)
+            return;
+        proc->deleteLater();
+        emit latestSlotFailed(feed, tr("Could not start curl"));
+    });
+    proc->start();
 }

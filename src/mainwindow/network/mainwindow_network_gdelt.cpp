@@ -180,6 +180,11 @@ void MainWindow::gdeltImportStart(const DialogGdeltImport::Choices &choices)
                                       .arg(result.notAvailable.join(QStringLiteral(", ")));
                     if (!result.failed.isEmpty())
                         detail += tr("\n\nFailed: %1").arg(result.failed.join(QStringLiteral(", ")));
+                    if (!result.lastError.isEmpty())
+                        detail += tr("\n\nReason: %1").arg(result.lastError);
+                    if (!result.failed.isEmpty())
+                        detail += tr("\n\nYou can download the files in a browser and use "
+                                     "\"Open GKG file(s) from disk\".");
                     gdeltReportError(tr("Nothing to build the network from"), detail);
                     gdeltScriptStepDone();
                     return;

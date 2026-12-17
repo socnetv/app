@@ -24,6 +24,7 @@
 
 class QFile;
 class QNetworkReply;
+class QProcess;
 class QTimer;
 
 /**
@@ -37,6 +38,11 @@ class QTimer;
  * retried a few times with a delay and then reported as "not available", not as a failure of
  * the whole fetch. Other errors (timeouts, 5xx, connection loss) are retried and then reported
  * as failed. Either way the remaining files are still fetched.
+ *
+ * GDELT's server accepts TLS 1.3 only, and Qt's macOS TLS backend (Secure Transport) cannot do
+ * TLS 1.3. On macOS a request that fails with an SSL handshake error is therefore repeated with
+ * the system curl, and the remaining requests of the fetcher go straight to curl. Other
+ * platforms, and any other error, never use curl.
  */
 class GdeltFetcher : public QObject
 {
@@ -55,6 +61,7 @@ public:
         QStringList notAvailable; ///< file names that still returned 404 after the retries
         QStringList failed;       ///< file names that failed for another reason
         bool cancelled = false;
+        QString lastError;        ///< the reason of the last failure (empty if none), for the user
     };
 
     explicit GdeltFetcher(QObject *parent = nullptr);
@@ -71,6 +78,17 @@ public:
     void setErrorRetries(int retries, int delayMs);
     /// Seconds without data before a transfer is abandoned. Default 60.
     void setTransferTimeoutSeconds(int seconds);
+
+    /**
+     * Repeat requests that fail with an SSL handshake error with the curl program at @p curlPath.
+     * On by default on macOS only (path /usr/bin/curl). @p extraArgs are added to every curl
+     * command line (used by tests, e.g. to trust a test certificate).
+     */
+    void setCurlFallback(bool enabled, const QString &curlPath = QStringLiteral("/usr/bin/curl"),
+                         const QStringList &extraArgs = QStringList());
+
+    /// True once a request has been handed to curl (Qt's TLS could not connect).
+    bool usesCurl() const { return m_useCurl; }
 
     bool isRunning() const { return m_running; }
 
@@ -103,6 +121,7 @@ private:
         int errorTries = 0;
         qint64 received = 0;
         QNetworkReply *reply = nullptr;
+        QProcess *proc = nullptr; ///< curl, when the file is fetched that way
         QFile *file = nullptr;
     };
 
@@ -116,6 +135,13 @@ private:
     void resolve(int index, State state);
     void closeFile(Job &job, bool remove);
     void maybeFinish();
+    void handleFailure(int index, int status);
+    bool curlUsable() const;
+    QStringList curlArguments(const QString &url, const QString &outputPath, qint64 maxBytes) const;
+    void startJobCurl(int index);
+    void onCurlFinished(int index, int exitCode, int exitStatus);
+    void pollCurlProgress();
+    void fetchLatestSlotCurl(GdeltFeed::Feed feed);
     qint64 totalBytes() const;
 
     QNetworkAccessManager m_nam;
@@ -136,4 +162,11 @@ private:
     bool m_cancelled = false;
     int m_resolved = 0;
     QList<QNetworkReply *> m_indexReplies;
+
+    bool m_curlFallback = false;
+    QString m_curlPath;
+    QStringList m_curlExtraArgs;
+    bool m_useCurl = false;
+    QString m_lastError;
+    QTimer *m_curlPollTimer = nullptr;
 };
