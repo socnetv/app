@@ -1,0 +1,6 @@
+20260101000000-6	20260101000000	1	example.test	http://example.test/a6								Alice Smith,1;Bob Jones,5;Carol White,9;Dave Brown,13;Eve Black,17			5,6,1,7,20,0.5,100											
+20260101000000-7	20260101000000	1	example.test	http://example.test/a7								Smith, John,12;Alice Smith,40			0.5,1.5,1,2.5,20,0.5,100											
+20260101000000-8	20260101000000	1	example.test	http://example.test/a8											-1.5,2,3.5,5.5,20,0.5,100											
+20260101000000-9	20260101000000	1	example.test	http://example.test/a9								Alice Smith,3;Alice Smith,77;Bob Jones,90														
+this line is short	and not a GKG row
+20260101000000-10	20260101000000	1	example.test	http://example.test/a10								  Frank Green ,4; ;Grace Hall,9			n/a,1,2,3,20,0.5,100											

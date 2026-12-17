@@ -15,6 +15,12 @@ baseline records the SHA-256 of the extracted data, which does not.
   encrypted_flag.zip          encryption bit set in the headers                        -> Unsupported
   declared_size_over_cap.zip  header claims about 2 GiB of data                        -> TooLarge
   not_a_zip.zip               plain text, not an archive                               -> NotAnArchive
+
+It also writes the inputs of the multi-file cases:
+  src/data/GDELT_GKG_Synthetic_part1.gkg.csv   rows 1-6 of the synthetic file
+  src/data/GDELT_GKG_Synthetic_part2.gkg.csv   rows 6 to the end (row 6 appears in both parts)
+  src/data/gdelt_slots/20261211180000.gkg.csv.zip, 20261211181500.gkg.csv.zip
+                                               the two parts, zipped and named like GDELT slot files
 """
 import os
 import struct
@@ -78,6 +84,22 @@ def main():
         with open(os.path.join(OUT, name), "wb") as f:
             f.write(data)
         print("%-28s %6d bytes" % (name, len(data)))
+
+    lines = payload.splitlines(keepends=True)
+    part1, part2 = b"".join(lines[:6]), b"".join(lines[5:])
+    data_dir = os.path.join(ROOT, "src", "data")
+    slots_dir = os.path.join(data_dir, "gdelt_slots")
+    os.makedirs(slots_dir, exist_ok=True)
+    extra = {
+        os.path.join(data_dir, "GDELT_GKG_Synthetic_part1.gkg.csv"): part1,
+        os.path.join(data_dir, "GDELT_GKG_Synthetic_part2.gkg.csv"): part2,
+        os.path.join(slots_dir, "20261211180000.gkg.csv.zip"): build([("20261211180000.gkg.csv", part1)]),
+        os.path.join(slots_dir, "20261211181500.gkg.csv.zip"): build([("20261211181500.gkg.csv", part2)]),
+    }
+    for path, data in extra.items():
+        with open(path, "wb") as f:
+            f.write(data)
+        print("%-28s %6d bytes" % (os.path.relpath(path, ROOT), len(data)))
 
 
 if __name__ == "__main__":
