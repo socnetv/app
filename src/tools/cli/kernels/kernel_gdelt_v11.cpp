@@ -17,6 +17,7 @@
 
 #include "graph.h"
 #include "graphvertex.h"
+#include "graph/io/gdelt/gdelt_feed.h"
 #include "graph/io/gdelt/gdelt_gkg.h"
 #include "graph/io/gdelt/gdelt_zip.h"
 #include "tools/headless_graph_loader.h"
@@ -195,6 +196,63 @@ QString jsonText(const QJsonValue &v)
     return v.toVariant().toString();
 }
 
+QJsonArray namesOf(const QVector<qint64> &list, GdeltFeed::Feed feed)
+{
+    QJsonArray a;
+    for (qint64 slot : list)
+        a.append(GdeltFeed::fileName(slot, feed));
+    return a;
+}
+
+// "START,COUNT" -> the slot file names of both feeds, the slot START falls in, and the window text.
+bool slotsSection(const QString &spec, QJsonObject *out, QString *error)
+{
+    const QStringList parts = spec.split(QLatin1Char(','));
+    qint64 start = 0;
+    bool countOk = false;
+    const int count = parts.size() == 2 ? parts.at(1).trimmed().toInt(&countOk) : 0;
+    if (parts.size() != 2 || !GdeltFeed::parseTimestamp(parts.at(0).trimmed(), &start) || !countOk || count < 0)
+    {
+        *error = QStringLiteral("--gdelt-slots expects START,COUNT with START = YYYYMMDDHHMMSS (UTC, "
+                                "seconds 00) and COUNT >= 0");
+        return false;
+    }
+    const QVector<qint64> list = GdeltFeed::slotRange(start, count);
+    QJsonObject o;
+    o["start"] = parts.at(0).trimmed();
+    o["count"] = count;
+    o["first_slot"] = GdeltFeed::timestamp(GdeltFeed::floorToSlot(start));
+    o["english"] = namesOf(list, GdeltFeed::Feed::English);
+    o["translated"] = namesOf(list, GdeltFeed::Feed::Translated);
+    o["window"] = GdeltFeed::describeWindow(list);
+    o["first_url"] = list.isEmpty() ? QString()
+                                    : GdeltFeed::url(GdeltFeed::defaultBaseUrl(), list.first(),
+                                                     GdeltFeed::Feed::English);
+    *out = o;
+    return true;
+}
+
+// The newest slot of each feed in every *.txt of a directory, in name order.
+QJsonArray indexSection(const QString &dirPath)
+{
+    QJsonArray arr;
+    QDir dir(dirPath);
+    for (const QString &name : dir.entryList(QStringList() << "*.txt", QDir::Files, QDir::Name))
+    {
+        QFile f(dir.filePath(name));
+        QJsonObject o;
+        o["file"] = name;
+        const QByteArray text = f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+        qint64 slot = 0;
+        o["english"] = GdeltFeed::latestSlotFromIndex(text, GdeltFeed::Feed::English, &slot)
+                           ? QJsonValue(GdeltFeed::timestamp(slot)) : QJsonValue();
+        o["translated"] = GdeltFeed::latestSlotFromIndex(text, GdeltFeed::Feed::Translated, &slot)
+                              ? QJsonValue(GdeltFeed::timestamp(slot)) : QJsonValue();
+        arr.append(o);
+    }
+    return arr;
+}
+
 // Reports the first differing element of a section, so a mismatch names what changed.
 bool compareSection(const QJsonObject &e, const QJsonObject &a, const QString &key, QTextStream &err)
 {
@@ -236,6 +294,21 @@ bool compareSection(const QJsonObject &e, const QJsonObject &a, const QString &k
                     << " got=" << jsonText(ao.value(k)) << "\n";
             }
         }
+        return false;
+    }
+
+    if (ev.isArray() && av.isArray())
+    {
+        const QJsonArray ea = ev.toArray(), aa = av.toArray();
+        if (ea.size() != aa.size())
+            err << "MISMATCH " << key << ".size expected=" << ea.size() << " got=" << aa.size() << "\n";
+        for (int i = 0; i < qMin(ea.size(), aa.size()); ++i)
+            if (ea.at(i) != aa.at(i))
+            {
+                err << "MISMATCH " << key << "[" << i << "] expected=" << jsonText(ea.at(i))
+                    << " got=" << jsonText(aa.at(i)) << "\n";
+                break;
+            }
         return false;
     }
 
@@ -283,6 +356,17 @@ static QJsonObject buildGoldenJsonV11(const CliConfig &cfg,
     if (!cfg.gdeltZipDir.isEmpty())
         root["zip_fixtures"] = zipFixtures(cfg.gdeltZipDir);
 
+    if (!cfg.gdeltSlots.isEmpty())
+    {
+        QJsonObject slotInfo;
+        QString error;
+        if (slotsSection(cfg.gdeltSlots, &slotInfo, &error))
+            root["slots"] = slotInfo;
+    }
+
+    if (!cfg.gdeltIndexDir.isEmpty())
+        root["index_files"] = indexSection(cfg.gdeltIndexDir);
+
     return root;
 }
 
@@ -304,6 +388,8 @@ static int compareGoldenV11(const QJsonObject &expected, const QJsonObject &actu
     ok &= compareSection(expected, actual, "stats", err);
     ok &= compareSection(expected, actual, "network", err);
     ok &= compareSection(expected, actual, "consistency", err);
+    ok &= compareSection(expected, actual, "slots", err);
+    ok &= compareSection(expected, actual, "index_files", err);
 
     if (expected.contains("zip_fixtures") != actual.contains("zip_fixtures"))
     {
@@ -347,6 +433,17 @@ int runKernelGdeltV11(const CliConfig &cfg,
         QTextStream(stderr) << "ERROR: --kernel gdelt requires -f " << static_cast<int>(FileType::GDELT_GKG)
                             << " (GDELT GKG file)\n";
         return 2;
+    }
+
+    if (!cfg.gdeltSlots.isEmpty())
+    {
+        QJsonObject unused;
+        QString error;
+        if (!slotsSection(cfg.gdeltSlots, &unused, &error))
+        {
+            QTextStream(stderr) << "ERROR: " << error << "\n";
+            return 2;
+        }
     }
 
     // Rebuild from the same bytes to get the row statistics, which the Graph does not keep.

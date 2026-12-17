@@ -129,6 +129,15 @@ int main(int argc, char *argv[])
                                       "GDELT zip reader; each file's outcome is recorded.",
                                       "dir");
 
+    QCommandLineOption gdeltSlotsOpt(QStringList() << "gdelt-slots",
+                                     "For --kernel gdelt: START,COUNT - lists the file names of COUNT "
+                                     "consecutive 15-minute slots from START (YYYYMMDDHHMMSS, UTC).",
+                                     "start,count");
+    QCommandLineOption gdeltIndexDirOpt(QStringList() << "gdelt-index-dir",
+                                        "For --kernel gdelt: directory of index files (*.txt, as served "
+                                        "as lastupdate.txt); the newest slot of each feed is recorded.",
+                                        "dir");
+
     QCommandLineOption verifyNaiveOpt(QStringList() << "verify-naive",
                                       "For --kernel vertex_connectivity --conn-mode global: also runs "
                                       "graphConnectivityNaive() (the full O(n^2) pairwise sweep) and "
@@ -210,6 +219,8 @@ int main(int argc, char *argv[])
     cli.addOption(gdeltMinWeightOpt);
     cli.addOption(gdeltMaxEntitiesOpt);
     cli.addOption(gdeltZipDirOpt);
+    cli.addOption(gdeltSlotsOpt);
+    cli.addOption(gdeltIndexDirOpt);
     cli.addOption(verifyNaiveOpt);
     cli.addOption(katzAlphaOpt);
     cli.addOption(bonacichAlphaOpt);
@@ -270,6 +281,8 @@ int main(int argc, char *argv[])
     argsOk &= parseIntArg(cli, gdeltMaxEntitiesOpt, cfg.gdeltMaxEntities);
     cfg.gdeltEntity = cli.value(gdeltEntityOpt);
     cfg.gdeltZipDir = cli.value(gdeltZipDirOpt);
+    cfg.gdeltSlots = cli.value(gdeltSlotsOpt);
+    cfg.gdeltIndexDir = cli.value(gdeltIndexDirOpt);
     cfg.verifyNaive = cli.isSet(verifyNaiveOpt);
     argsOk &= parseDoubleArg(cli, katzAlphaOpt, cfg.katzAlpha);
     argsOk &= parseDoubleArg(cli, bonacichAlphaOpt, cfg.bonacichAlpha);
