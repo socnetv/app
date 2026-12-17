@@ -288,6 +288,10 @@ public slots:
     void slotNetworkGdeltDialog();
     /// Downloads or opens the files of @p choices and builds the GDELT co-mention network.
     void gdeltImportStart(const DialogGdeltImport::Choices &choices);
+    /// Reports a GDELT import problem: a dialog, or a warning in the log during a script run.
+    void gdeltReportError(const QString &title, const QString &text);
+    /// Ends the GDELT step of a running interactive script, if one is waiting.
+    void gdeltScriptStepDone();
 
     void slotNetworkWebCrawlerDialog();
 
@@ -682,6 +686,7 @@ private:
     DialogGdeltImport::Choices m_gdeltChoices;
     QString m_gdeltNote;                           ///< "N of M files" summary for the status bar
     bool m_gdeltLoading = false;
+    bool m_gdeltScriptStep = false; ///< an interactive-script command is waiting for the build to end
     DialogDataSetSelect *m_datasetSelectDialog;
     DialogExportPDF *m_dialogExportPDF;
     DialogExportImage *m_dialogExportImage;

@@ -913,11 +913,10 @@ void MainWindow::slotNetworkFileLoaded(const int &type,
     if ((type <= 0 || fName.isEmpty()) && gdeltLoad)
     {
         statusMessage(tr("GDELT import failed."));
-        slotHelpMessageToUser(USER_MSG_CRITICAL,
-                              tr("GDELT import"),
-                              tr("Could not create the network from GDELT data"),
-                              tr("The error message was: \n\n%1").arg(message));
+        gdeltReportError(tr("Could not create the network from GDELT data"),
+                         tr("The error message was: \n\n%1").arg(message));
         initApp();
+        gdeltScriptStepDone();
         return;
     }
 
@@ -1055,6 +1054,9 @@ void MainWindow::slotNetworkFileLoaded(const int &type,
         m_tableWidget->refresh(activeGraph);
 
     QApplication::restoreOverrideCursor();
+
+    if (gdeltLoad)
+        gdeltScriptStepDone();
 }
 
 /**

@@ -18,6 +18,7 @@
 #include "graphicswidget.h"
 #include "texteditor.h"
 #include "forms/dialogsettings.h"
+#include "graph/io/gdelt/gdelt_feed.h"
 
 #include <QtWidgets>
 
@@ -1290,6 +1291,55 @@ void MainWindow::processNextInteractiveCommand()
             // matching comment on 'erdos' above for why (a reproducible crash otherwise).
             QMetaObject::invokeMethod(this, &MainWindow::processNextInteractiveCommand, Qt::QueuedConnection);
         }, Qt::QueuedConnection);
+    }
+    else if (line.startsWith("gdelt-import ") || line.startsWith("gdelt-open "))
+    {
+        // gdelt-import <start YYYYMMDDHHMMSS> <count> <english|translated|both> <entity> <minWeight> <tone|plain>
+        // gdelt-open <entity> <minWeight> <tone|plain> <file>...
+        // Runs the "Create from GDELT" flow without its dialog. Downloads come from
+        // SOCNETV_GDELT_BASE_URL if set. Advances once the network is built (or the import ended).
+        const bool download = line.startsWith("gdelt-import ");
+        const QStringList parts = line.mid(download ? 13 : 11).trimmed().split(' ', Qt::SkipEmptyParts);
+        DialogGdeltImport::Choices choices;
+        bool ok = true;
+        int next = 0;
+        if (download)
+        {
+            qint64 startMinutes = 0;
+            const QString language = parts.value(2);
+            ok = parts.size() >= 6 && GdeltFeed::parseTimestamp(parts.value(0), &startMinutes);
+            choices.startSlot = startMinutes;
+            choices.slotCount = parts.value(1).toInt();
+            ok = ok && choices.slotCount > 0
+                 && (language == "english" || language == "translated" || language == "both");
+            choices.language = language == "translated" ? DialogGdeltImport::Language::Translated
+                               : language == "both"     ? DialogGdeltImport::Language::Both
+                                                        : DialogGdeltImport::Language::English;
+            next = 3;
+        }
+        else
+        {
+            choices.useLocalFiles = true;
+            ok = parts.size() >= 4;
+        }
+        if (ok)
+        {
+            ok = GdeltGkg::entityTypeFromString(parts.value(next), &choices.options.entity);
+            choices.options.minEdgeWeight = parts.value(next + 1).toInt();
+            const QString tone = parts.value(next + 2);
+            ok = ok && choices.options.minEdgeWeight >= 1 && (tone == "tone" || tone == "plain");
+            choices.options.colorByTone = (tone == "tone");
+            if (!download)
+                choices.localFiles = parts.mid(next + 3);
+        }
+        if (!ok)
+        {
+            qWarning() << "Malformed 'gdelt' command, skipping:" << line;
+            processNextInteractiveCommand();
+            return;
+        }
+        m_gdeltScriptStep = true;
+        gdeltImportStart(choices);
     }
     else if (line == "quit")
     {

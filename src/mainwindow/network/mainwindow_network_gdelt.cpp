@@ -19,6 +19,7 @@
 #include <QApplication>
 #include <QCursor>
 #include <QProgressDialog>
+#include <QTimer>
 #include <QTemporaryDir>
 
 /**
@@ -36,6 +37,24 @@ void MainWindow::slotNetworkGdeltDialog()
         return;
 
     gdeltImportStart(dialog.choices());
+}
+
+void MainWindow::gdeltReportError(const QString &title, const QString &text)
+{
+    if (!m_interactiveScriptLines.isEmpty())
+    {
+        qWarning() << "GDELT import:" << title << text;
+        return;
+    }
+    slotHelpMessageToUser(USER_MSG_CRITICAL, tr("GDELT import"), title, text);
+}
+
+void MainWindow::gdeltScriptStepDone()
+{
+    if (!m_gdeltScriptStep)
+        return;
+    m_gdeltScriptStep = false;
+    QTimer::singleShot(0, this, &MainWindow::processNextInteractiveCommand);
 }
 
 /**
@@ -67,7 +86,10 @@ void MainWindow::gdeltImportStart(const DialogGdeltImport::Choices &choices)
 
     if (choices.useLocalFiles)
     {
-        loadFiles(choices.localFiles);
+        if (choices.localFiles.isEmpty())
+            gdeltScriptStepDone();
+        else
+            loadFiles(choices.localFiles);
         return;
     }
 
@@ -75,9 +97,9 @@ void MainWindow::gdeltImportStart(const DialogGdeltImport::Choices &choices)
     if (!m_gdeltTempDir->isValid())
     {
         m_gdeltTempDir.reset();
-        slotHelpMessageToUser(USER_MSG_CRITICAL, tr("GDELT import"),
-                              tr("Cannot download the GDELT files"),
-                              tr("Could not create a temporary folder for the download."));
+        gdeltReportError(tr("Cannot download the GDELT files"),
+                         tr("Could not create a temporary folder for the download."));
+        gdeltScriptStepDone();
         return;
     }
 
@@ -121,11 +143,14 @@ void MainWindow::gdeltImportStart(const DialogGdeltImport::Choices &choices)
             {
                 if (!m_gdeltProgress)
                     return;
+                // setValue() runs the event loop on a modal dialog, so another transfer can end
+                // and finished() can delete the dialog before it returns: set the label first
+                // and touch nothing afterwards.
                 m_gdeltProgress->setMaximum(total);
-                m_gdeltProgress->setValue(done);
                 m_gdeltProgress->setLabelText(
                     tr("Downloading GDELT files... %1 of %2 (%3 MB)")
                         .arg(done).arg(total).arg(bytes / 1048576.0, 0, 'f', 1));
+                m_gdeltProgress->setValue(done);
             });
 
     connect(m_gdeltFetcher, &GdeltFetcher::finished, this,
@@ -142,6 +167,7 @@ void MainWindow::gdeltImportStart(const DialogGdeltImport::Choices &choices)
                 {
                     m_gdeltTempDir.reset();
                     statusMessage(tr("GDELT download cancelled."));
+                    gdeltScriptStepDone();
                     return;
                 }
 
@@ -154,8 +180,8 @@ void MainWindow::gdeltImportStart(const DialogGdeltImport::Choices &choices)
                                       .arg(result.notAvailable.join(QStringLiteral(", ")));
                     if (!result.failed.isEmpty())
                         detail += tr("\n\nFailed: %1").arg(result.failed.join(QStringLiteral(", ")));
-                    slotHelpMessageToUser(USER_MSG_CRITICAL, tr("GDELT import"),
-                                          tr("Nothing to build the network from"), detail);
+                    gdeltReportError(tr("Nothing to build the network from"), detail);
+                    gdeltScriptStepDone();
                     return;
                 }
 
