@@ -70,6 +70,9 @@ void MainWindow::toolBoxNetworkAutoCreateSelectChanged(const int &selectedIndex)
     case 8: // web crawler
         slotNetworkWebCrawlerDialog();
         break;
+    case 9: // GDELT
+        slotNetworkGdeltDialog();
+        break;
     };
 
     qCDebug(lcMainWindow) << "Calling initComboBoxes() ";

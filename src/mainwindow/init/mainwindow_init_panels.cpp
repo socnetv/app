@@ -43,14 +43,14 @@ void MainWindow::initPanels()
     toolBoxNetworkAutoCreateSelectLabel->setText(tr("Auto Create:"));
     toolBoxNetworkAutoCreateSelectLabel->setMinimumWidth(90);
     toolBoxNetworkAutoCreateSelectLabel->setStatusTip(
-        tr("Create a network automatically (famous, random, or by using the web crawler)."));
+        tr("Create a network automatically (famous, random, from GDELT, or by using the web crawler)."));
     toolBoxNetworkAutoCreateSelect = new QComboBox;
     toolBoxNetworkAutoCreateSelect->setStatusTip(
-        tr("Create a network automatically (famous, random, or by using the web crawler)."));
+        tr("Create a network automatically (famous, random, from GDELT, or by using the web crawler)."));
     helpMessage = tr("<p><b>Auto network creation</b></p> "
                      "<p>Create a new network automatically.</p>"
                      "<p>You may create a random network, recreate famous data-sets "
-                     "or use the built-in web crawler to create a network of webpages. </p>");
+                     "use the built-in web crawler to create a network of webpages, or build a co-mention network from GDELT news data. </p>");
     toolBoxNetworkAutoCreateSelect->setToolTip(helpMessage);
     toolBoxNetworkAutoCreateSelect->setWhatsThis(helpMessage);
 
@@ -65,7 +65,8 @@ void MainWindow::initPanels()
                                     << "Random lattice"
                                     << "Random d-regular"
                                     << "Random ring-lattice"
-                                    << "With Web Crawler";
+                                    << "With Web Crawler"
+                                    << "From GDELT";
     toolBoxNetworkAutoCreateSelect->addItems(networkAutoCreateSelectCommands);
 
     toolBoxNetworkAutoCreateSelect->setMinimumWidth(90);
