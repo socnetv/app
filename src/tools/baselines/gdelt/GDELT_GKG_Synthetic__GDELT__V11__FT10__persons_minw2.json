@@ -73,6 +73,7 @@
             }
         ]
     },
+    "network_name": "GDELT co-mention network of persons (source: The GDELT Project, https://www.gdeltproject.org/)",
     "options": {
         "entity": "persons",
         "max_entities": 40,

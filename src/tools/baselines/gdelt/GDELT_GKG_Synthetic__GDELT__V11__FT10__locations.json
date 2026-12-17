@@ -35,6 +35,7 @@
             }
         ]
     },
+    "network_name": "GDELT co-mention network of locations (source: The GDELT Project, https://www.gdeltproject.org/)",
     "options": {
         "entity": "locations",
         "max_entities": 40,

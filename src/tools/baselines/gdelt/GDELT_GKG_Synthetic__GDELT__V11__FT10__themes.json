@@ -54,6 +54,7 @@
             }
         ]
     },
+    "network_name": "GDELT co-mention network of themes (source: The GDELT Project, https://www.gdeltproject.org/)",
     "options": {
         "entity": "themes",
         "max_entities": 40,

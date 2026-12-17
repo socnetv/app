@@ -35,6 +35,7 @@
             }
         ]
     },
+    "network_name": "GDELT co-mention network of organizations (source: The GDELT Project, https://www.gdeltproject.org/)",
     "options": {
         "entity": "organizations",
         "max_entities": 40,
