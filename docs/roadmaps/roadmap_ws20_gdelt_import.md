@@ -22,6 +22,8 @@ P1 steps:
 | 2 | GKG parser (`FileType::GDELT_GKG = 10`, `parser_gdelt_gkg.cpp`), co-mention builder `GdeltGkg::CoMentionBuilder`, options (`--gdelt-entity`, `--gdelt-min-weight`, `--gdelt-max-entities`) | done |
 | 2b | Edge tone: mean article tone per tie as the edge attribute `avg_tone` | done |
 | 3 | `gdelt` CLI kernel (schema v11): parser fixture plus zip fixtures, independently verified baselines | done |
+| P2.1 | `GdeltFeed`: slot names, URLs and index parsing (pure functions), golden-covered | done |
+| P2.2 | Several files in one build (`Options::additionalFiles`), tone coloring (`Options::colorByTone`), `--gdelt-add-file`, `--gdelt-color-by-tone`, golden-covered | done |
 
 ## Scope
 
@@ -213,6 +215,29 @@ before starting. Cancel must work between files and inside a file's parse loop (
   the builder.
 - Fetcher/dialog (P2): driven through `--interactive-script` against the real app, with a local
   test server standing in for the feed so runs do not depend on GDELT availability.
+
+## P2 design (approved)
+
+- **Menu:** Network menu, "Create from GDELT..." placed just before "Create Random Network".
+- **Download:** `GdeltFetcher` (QtNetwork, no widgets) downloads each slot's zip to a temporary
+  directory, two at a time, over HTTPS with redirects, a 60 s transfer timeout and a generic
+  `SocNetV/<version>` User-Agent. A 404 is retried a few times, then reported as "slot not
+  available" without failing the whole fetch. Cancel aborts and removes the directory.
+- **Build:** the parser thread reads the files through `Options::additionalFiles` into one
+  `CoMentionBuilder`; memory is the builder's state only. It checks a cancel flag between files.
+- **Dialog:** source (English / Translated / Both), window (start in UTC, number of 15-minute
+  slots, "Latest" button reading `lastupdate.txt`; default the latest 4 slots), entity type,
+  minimum tie weight, per-article cap, "Color ties by tone" (red = negative, blue = positive,
+  saturated at +-5), an "Open local GKG file(s)" alternative, an estimate "N slots, about X MB"
+  with a warning above about 100 MB (a warning only), the citation line with a link, progress and
+  cancel. Last choices are remembered.
+- **Names:** slot files are named `<YYYYMMDDHHMMSS>.gkg.csv.zip` (English) and
+  `<YYYYMMDDHHMMSS>.translation.gkg.csv.zip` (translated), UTC, every 15 minutes. Names off the grid
+  return 404. Sizes vary a lot (1.8 to 14.7 MB observed), so the estimate is rough.
+  `masterfilelist.txt` is 130 MB and is not used.
+- **Testing:** the fetcher and dialog are driven through `--interactive-script` with a new
+  `import-gdelt` command and a base-URL override (for tests only) pointing at a local HTTP server
+  that serves the synthetic zips under slot names, one slot deliberately missing.
 
 ## Documentation
 

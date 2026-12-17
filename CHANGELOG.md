@@ -17,8 +17,11 @@ All notable changes to this project are documented in this file.
     publishes, and builds an undirected network in which two persons (or organizations, themes
     or locations) are tied by the number of articles mentioning both. Each tie carries the mean
     article tone as the edge attribute `avg_tone`. Options:
-    `--gdelt-entity`, `--gdelt-min-weight`, `--gdelt-max-entities`. A new `gdelt` kernel in the
-    regression tool covers the network and the zip reader. The GUI import comes later.
+    `--gdelt-entity`, `--gdelt-min-weight`, `--gdelt-max-entities`. Several files can be read into one network (`--gdelt-add-file`, an
+    article seen in more than one file counts once), and ties can be colored by tone
+    (`--gdelt-color-by-tone`, red = negative, blue = positive). A new `gdelt` kernel in the
+    regression tool covers the network, the zip reader and the file naming. The GUI import comes
+    later.
 
   - **Zip archive reading** (WS20, groundwork for GDELT import): SocNetV now bundles
     [miniz](https://github.com/richgel999/miniz) 3.1.2 (MIT license) and can extract a one-entry
