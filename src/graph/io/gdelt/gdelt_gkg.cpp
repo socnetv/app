@@ -11,6 +11,9 @@
  */
 
 #include "gdelt_gkg.h"
+#include "gdelt_zip.h"
+
+#include <QFile>
 
 #include <QByteArrayView>
 #include <QList>
@@ -155,6 +158,57 @@ QString entityTypeToString(EntityType type)
     case EntityType::Locations:     return QStringLiteral("locations");
     }
     return QStringLiteral("persons");
+}
+
+QString toneColor(double tone)
+{
+    // RdBu end points with a grey middle: red = negative, blue = positive.
+    static const int neutral[3] = {0x8c, 0x8c, 0x8c};
+    static const int negative[3] = {0xb2, 0x18, 0x2b};
+    static const int positive[3] = {0x21, 0x66, 0xac};
+
+    double t = tone / ToneColorLimit;
+    t = qBound(-1.0, t, 1.0);
+    const int *end = (t < 0) ? negative : positive;
+    const double w = qAbs(t);
+
+    QString out = QStringLiteral("#");
+    for (int i = 0; i < 3; ++i)
+    {
+        const int v = qRound(neutral[i] + (end[i] - neutral[i]) * w);
+        out += QStringLiteral("%1").arg(v, 2, 16, QLatin1Char('0'));
+    }
+    return out;
+}
+
+bool textFromFileBytes(const QByteArray &fileBytes, QByteArray *text, QString *error)
+{
+    if (!fileBytes.startsWith("PK\x03\x04"))
+    {
+        *text = fileBytes;
+        return true;
+    }
+    const GdeltZip::Result unzipped = GdeltZip::extractDataFile(fileBytes);
+    if (!unzipped.ok())
+    {
+        if (error)
+            *error = QStringLiteral("Cannot read the GDELT zip file: %1").arg(unzipped.errorString);
+        return false;
+    }
+    *text = unzipped.data;
+    return true;
+}
+
+bool readFile(const QString &path, QByteArray *text, QString *error)
+{
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly))
+    {
+        if (error)
+            *error = QStringLiteral("Cannot open %1").arg(path);
+        return false;
+    }
+    return textFromFileBytes(file.readAll(), text, error);
 }
 
 CoMentionBuilder::CoMentionBuilder(const Options &options)

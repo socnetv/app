@@ -28,7 +28,8 @@
  * the tie's weight is the number of such articles. A co-mention network shows how news coverage
  * brings actors together, not that the actors interact.
  *
- * Constraint: QtCore only — no widgets, no UI signals, no file or network access.
+ * Constraint: QtCore only — no widgets, no UI signals, no network access. The only file access
+ * is readFile(), which reads one local file.
  */
 namespace GdeltGkg {
 
@@ -58,7 +59,31 @@ struct Options {
     /// Skip articles that list more distinct entities than this (one long list makes
     /// n*(n-1)/2 ties). 0 means no limit.
     int maxEntitiesPerArticle = DefaultMaxEntitiesPerArticle;
+
+    /// Further GKG files (unzipped or .zip) read after the main one into the same network.
+    /// An article that appears in more than one file is counted once.
+    QStringList additionalFiles;
+
+    /// Color each tie by its mean tone (see toneColor()); ties without a tone keep the default.
+    bool colorByTone = false;
 };
+
+/// Tone at which toneColor() is fully saturated, in either direction.
+constexpr double ToneColorLimit = 5.0;
+
+/// "#rrggbb" for a mean tone: neutral grey at 0, towards red for negative and blue for positive,
+/// fully saturated at +-ToneColorLimit and beyond.
+QString toneColor(double tone);
+
+/**
+ * The GKG text inside the bytes of a file as saved: the bytes themselves, or, if they start with
+ * the zip signature, the single entry of the archive. False, with @p error set, for an archive
+ * GdeltZip refuses.
+ */
+bool textFromFileBytes(const QByteArray &fileBytes, QByteArray *text, QString *error);
+
+/// Reads a local file and returns its GKG text as textFromFileBytes() does.
+bool readFile(const QString &path, QByteArray *text, QString *error);
 
 /** What happened to the input rows. */
 struct Stats {
