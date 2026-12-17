@@ -1122,6 +1122,26 @@ run_case_gdelt "${DATA}/gdelt_zip/valid.zip" 10 \
 # Slot file names across a year end, a leap day and a non-leap February end; an empty window; and
 # the newest slot read from the index fixtures in src/data/gdelt_feed/. Expected values were
 # recomputed with an independent date library.
+# Several files in one network: two parts of the synthetic file that overlap on one row (the
+# network must equal the single-file one, in either order), a zip read as the second file, an
+# unreadable second file (skipped, counted in the network name), and two slot-named zips (the
+# time window goes into the network name). Tone coloring on the single file.
+GDELT_PART1="${DATA}/GDELT_GKG_Synthetic_part1.gkg.csv"
+GDELT_PART2="${DATA}/GDELT_GKG_Synthetic_part2.gkg.csv"
+run_case_gdelt "${GDELT_PART1}" 10 --gdelt-add-file "${GDELT_PART2}" \
+  "${BASE_GDELT}/GDELT_GKG_Synthetic__GDELT__V11__FT10__multi_part1_part2.json"
+run_case_gdelt "${GDELT_PART2}" 10 --gdelt-add-file "${GDELT_PART1}" \
+  "${BASE_GDELT}/GDELT_GKG_Synthetic__GDELT__V11__FT10__multi_part2_part1.json"
+run_case_gdelt "${GDELT_PART1}" 10 --gdelt-add-file "${DATA}/gdelt_zip/valid.zip" \
+  "${BASE_GDELT}/GDELT_GKG_Synthetic__GDELT__V11__FT10__multi_part1_zip.json"
+run_case_gdelt "${GDELT_FIXTURE}" 10 --gdelt-add-file "${DATA}/gdelt_zip/truncated.zip" \
+  "${BASE_GDELT}/GDELT_GKG_Synthetic__GDELT__V11__FT10__multi_unreadable_file.json"
+run_case_gdelt "${DATA}/gdelt_slots/20261211180000.gkg.csv.zip" 10 \
+  --gdelt-add-file "${DATA}/gdelt_slots/20261211181500.gkg.csv.zip" \
+  "${BASE_GDELT}/GDELT_GKG_Synthetic__GDELT__V11__FT10__multi_slot_window.json"
+run_case_gdelt "${GDELT_FIXTURE}" 10 --gdelt-color-by-tone \
+  "${BASE_GDELT}/GDELT_GKG_Synthetic__GDELT__V11__FT10__color_by_tone.json"
+
 run_case_gdelt "${GDELT_FIXTURE}" 10 --gdelt-slots 20261231234500,6 \
   "${BASE_GDELT}/GDELT_GKG_Synthetic__GDELT__V11__FT10__slots_year_rollover.json"
 run_case_gdelt "${GDELT_FIXTURE}" 10 --gdelt-slots 20280228233100,4 \
