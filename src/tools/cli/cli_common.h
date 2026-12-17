@@ -4,6 +4,7 @@
 #include <QJsonArray>
 #include <QTextStream>
 #include <QString>
+#include <QStringList>
 
 namespace cli
 {
@@ -22,6 +23,8 @@ namespace cli
         QString gdeltEntity = "persons"; // persons|organizations|themes|locations
         int gdeltMinWeight = 1;
         int gdeltMaxEntities = 40; // 0 = no limit
+        QStringList gdeltAddFiles; // -f 10: further GKG files read into the same network
+        bool gdeltColorByTone = false;
         QString gdeltSlots;        // --kernel gdelt: "START,COUNT" (START = 14-digit UTC timestamp)
         QString gdeltIndexDir;     // --kernel gdelt: directory of index files (*.txt) to parse
         QString gdeltZipDir;       // --kernel gdelt: directory of .zip fixtures to run through GdeltZip

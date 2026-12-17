@@ -129,6 +129,13 @@ int main(int argc, char *argv[])
                                       "GDELT zip reader; each file's outcome is recorded.",
                                       "dir");
 
+    QCommandLineOption gdeltAddFileOpt(QStringList() << "gdelt-add-file",
+                                       "For -f 10 (GDELT GKG): another GKG file (unzipped or .zip) read into "
+                                       "the same network. May be given several times.",
+                                       "path");
+    QCommandLineOption gdeltColorByToneOpt(QStringList() << "gdelt-color-by-tone",
+                                           "For -f 10 (GDELT GKG): color each tie by its mean tone "
+                                           "(red = negative, blue = positive).");
     QCommandLineOption gdeltSlotsOpt(QStringList() << "gdelt-slots",
                                      "For --kernel gdelt: START,COUNT - lists the file names of COUNT "
                                      "consecutive 15-minute slots from START (YYYYMMDDHHMMSS, UTC).",
@@ -219,6 +226,8 @@ int main(int argc, char *argv[])
     cli.addOption(gdeltMinWeightOpt);
     cli.addOption(gdeltMaxEntitiesOpt);
     cli.addOption(gdeltZipDirOpt);
+    cli.addOption(gdeltAddFileOpt);
+    cli.addOption(gdeltColorByToneOpt);
     cli.addOption(gdeltSlotsOpt);
     cli.addOption(gdeltIndexDirOpt);
     cli.addOption(verifyNaiveOpt);
@@ -281,6 +290,8 @@ int main(int argc, char *argv[])
     argsOk &= parseIntArg(cli, gdeltMaxEntitiesOpt, cfg.gdeltMaxEntities);
     cfg.gdeltEntity = cli.value(gdeltEntityOpt);
     cfg.gdeltZipDir = cli.value(gdeltZipDirOpt);
+    cfg.gdeltAddFiles = cli.values(gdeltAddFileOpt);
+    cfg.gdeltColorByTone = cli.isSet(gdeltColorByToneOpt);
     cfg.gdeltSlots = cli.value(gdeltSlotsOpt);
     cfg.gdeltIndexDir = cli.value(gdeltIndexDirOpt);
     cfg.verifyNaive = cli.isSet(verifyNaiveOpt);
@@ -383,6 +394,8 @@ int main(int argc, char *argv[])
     }
     gdeltOptions.minEdgeWeight = cfg.gdeltMinWeight;
     gdeltOptions.maxEntitiesPerArticle = cfg.gdeltMaxEntities;
+    gdeltOptions.additionalFiles = cfg.gdeltAddFiles;
+    gdeltOptions.colorByTone = cfg.gdeltColorByTone;
 
     Graph g;
 

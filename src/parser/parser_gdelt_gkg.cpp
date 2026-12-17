@@ -15,8 +15,10 @@
 
 #include "parser.h"
 #include "global.h"
+#include "graph/io/gdelt/gdelt_feed.h"
 #include "graph/io/gdelt/gdelt_gkg.h"
-#include "graph/io/gdelt/gdelt_zip.h"
+
+#include <QFileInfo>
 
 SOCNETV_USE_NAMESPACE
 
@@ -28,30 +30,53 @@ SOCNETV_USE_NAMESPACE
  * edges are weighted by the number of articles mentioning both. See GdeltGkg::CoMentionBuilder
  * for the rules.
  *
- * @param rawData file contents
+ * Options::additionalFiles are read after the main file into the same network. With more than
+ * one file, a file that cannot be read is skipped and counted in the network name; the load
+ * fails only if no file could be read. A single file that cannot be read is an error.
+ *
+ * @param rawData contents of the main file
  * @return false, with errorMessage set, if the data is not a GKG file or has no co-mentions
  */
 bool Parser::parseAsGdeltGkg(const QByteArray &rawData)
 {
     qCDebug(lcParser) << "Parsing data as GDELT GKG...";
 
-    QByteArray text = rawData;
-    if (text.startsWith("PK\x03\x04"))
-    {
-        const GdeltZip::Result unzipped = GdeltZip::extractDataFile(rawData);
-        if (!unzipped.ok())
-        {
-            errorMessage = tr("Cannot read the GDELT zip file: %1").arg(unzipped.errorString);
-            return false;
-        }
-        text = unzipped.data;
-    }
+    const QStringList &extraFiles = m_gdeltOptions.additionalFiles;
+    const int totalFiles = 1 + extraFiles.size();
+    const QString mainFileName = networkName; // set from the file name before parsing
 
     GdeltGkg::CoMentionBuilder builder(m_gdeltOptions);
-    QString error;
-    if (!builder.addData(text, &error))
+    int unreadable = 0;
+    QString firstError;
+
+    auto addFile = [&](const QByteArray &fileBytes) {
+        QByteArray text;
+        QString error;
+        if (!GdeltGkg::textFromFileBytes(fileBytes, &text, &error) || !builder.addData(text, &error))
+        {
+            ++unreadable;
+            if (firstError.isEmpty())
+                firstError = error;
+        }
+    };
+
+    addFile(rawData);
+    for (const QString &path : extraFiles)
     {
-        errorMessage = error;
+        QByteArray text;
+        QString error;
+        // readFile() unzips; addData() then reads the text. A bad file is skipped, not fatal.
+        if (!GdeltGkg::readFile(path, &text, &error) || !builder.addData(text, &error))
+        {
+            ++unreadable;
+            if (firstError.isEmpty())
+                firstError = error;
+        }
+    }
+
+    if (unreadable == totalFiles)
+    {
+        errorMessage = firstError;
         return false;
     }
     const GdeltGkg::Network net = builder.build();
@@ -67,9 +92,29 @@ bool Parser::parseAsGdeltGkg(const QByteArray &rawData)
         return false;
     }
 
-    networkName = tr("GDELT co-mention network of %1 (source: The GDELT Project, "
-                     "https://www.gdeltproject.org/)")
+    // The window of slots, when every file is named like a GDELT slot file.
+    QVector<qint64> slotList;
+    bool allSlots = totalFiles > 1;
+    QStringList names;
+    names << mainFileName;
+    for (const QString &path : extraFiles)
+        names << QFileInfo(path).fileName();
+    for (const QString &name : names)
+    {
+        qint64 slot = 0;
+        if (GdeltFeed::slotFromFileName(name, &slot, nullptr))
+            slotList.append(slot);
+        else
+            allSlots = false;
+    }
+
+    networkName = tr("GDELT co-mention network of %1")
                       .arg(GdeltGkg::entityTypeToString(m_gdeltOptions.entity));
+    if (allSlots)
+        networkName += QStringLiteral(", ") + GdeltFeed::describeWindow(slotList);
+    if (unreadable > 0)
+        networkName += tr(", %1 of %2 files unreadable").arg(unreadable).arg(totalFiles);
+    networkName += tr(" (source: The GDELT Project, https://www.gdeltproject.org/)");
 
     edgeDirType = EdgeType::Undirected;
     arrows = false;
@@ -104,13 +149,18 @@ bool Parser::parseAsGdeltGkg(const QByteArray &rawData)
         if (m_parseSink)
         {
             QHash<QString, QString> attributes;
+            QString color = initEdgeColor;
             if (edge.hasTone)
+            {
                 attributes.insert(QStringLiteral("avg_tone"),
                                   QString::number(edge.meanTone, 'f', 3));
+                if (m_gdeltOptions.colorByTone)
+                    color = GdeltGkg::toneColor(edge.meanTone);
+            }
             m_parseSink->createEdge(edge.source,
                                     edge.target,
                                     edge.weight,
-                                    initEdgeColor,
+                                    color,
                                     edgeDirType,
                                     arrows,
                                     bezier,

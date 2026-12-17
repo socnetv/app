@@ -64,7 +64,7 @@ QJsonValue stringOrNull(const QString &s)
 
 // The network as the loaded Graph holds it: nodes by number, ties once each (smaller number
 // first), with avg_tone read from both arcs of the tie.
-QJsonObject networkFromGraph(Graph &g)
+QJsonObject networkFromGraph(Graph &g, bool withColors)
 {
     QList<int> order = g.verticesList();
     std::sort(order.begin(), order.end());
@@ -98,6 +98,12 @@ QJsonObject networkFromGraph(Graph &g)
             o["weight"] = d2s(static_cast<double>(out.value(v)));
             o["avg_tone"] = stringOrNull(g.edgeCustomAttributes(u, v).value("avg_tone"));
             o["avg_tone_rev"] = stringOrNull(g.edgeCustomAttributes(v, u).value("avg_tone"));
+            // Colors are recorded for ties that have a tone; the others keep the default color.
+            if (withColors && !g.edgeCustomAttributes(u, v).value("avg_tone").isEmpty())
+            {
+                o["color"] = g.edgeColor(u, v);
+                o["color_rev"] = g.edgeColor(v, u);
+            }
             edges.append(o);
         }
     }
@@ -109,7 +115,7 @@ QJsonObject networkFromGraph(Graph &g)
 }
 
 // The same network straight from the builder, formatted as the parser formats it.
-QJsonObject networkFromBuilder(const GdeltGkg::Network &n)
+QJsonObject networkFromBuilder(const GdeltGkg::Network &n, bool withColors)
 {
     QJsonArray nodes;
     for (int i = 0; i < n.names.size(); ++i)
@@ -132,6 +138,12 @@ QJsonObject networkFromBuilder(const GdeltGkg::Network &n)
         o["weight"] = d2s(static_cast<double>(e.weight));
         o["avg_tone"] = tone;
         o["avg_tone_rev"] = tone;
+        if (withColors && e.hasTone)
+        {
+            const QString color = GdeltGkg::toneColor(e.meanTone);
+            o["color"] = color;
+            o["color_rev"] = color;
+        }
         edges.append(o);
     }
 
@@ -342,15 +354,23 @@ static QJsonObject buildGoldenJsonV11(const CliConfig &cfg,
     options["entity"] = cfg.gdeltEntity;
     options["min_weight"] = cfg.gdeltMinWeight;
     options["max_entities"] = cfg.gdeltMaxEntities;
+    // Present only when not at their defaults, so single-file baselines stay as they were.
+    if (!cfg.gdeltAddFiles.isEmpty())
+        options["files"] = 1 + cfg.gdeltAddFiles.size();
+    if (cfg.gdeltColorByTone)
+        options["color_by_tone"] = true;
     root["options"] = options;
+
+    root["network_name"] = load.netName;
 
     root["stats"] = statsToJson(built.stats);
 
-    const QJsonObject net = networkFromGraph(g);
+    const QJsonObject net = networkFromGraph(g, cfg.gdeltColorByTone);
     root["network"] = net;
 
     QJsonObject consistency;
-    consistency["builder_matches_graph"] = (net == networkFromBuilder(built));
+    consistency["builder_matches_graph"] =
+        (net == networkFromBuilder(built, cfg.gdeltColorByTone));
     root["consistency"] = consistency;
 
     if (!cfg.gdeltZipDir.isEmpty())
@@ -383,6 +403,7 @@ static int compareGoldenV11(const QJsonObject &expected, const QJsonObject &actu
     bool ok = true;
     ok &= cmpInt(expected.value("dataset").toObject(), actual.value("dataset").toObject(), "filetype", err);
     ok &= cmpStr(expected.value("dataset").toObject(), actual.value("dataset").toObject(), "name", err);
+    ok &= cmpStr(expected, actual, "network_name", err);
     ok &= compareSection(expected, actual, "counts", err);
     ok &= compareSection(expected, actual, "options", err);
     ok &= compareSection(expected, actual, "stats", err);
@@ -446,25 +467,8 @@ int runKernelGdeltV11(const CliConfig &cfg,
         }
     }
 
-    // Rebuild from the same bytes to get the row statistics, which the Graph does not keep.
-    QFile file(cfg.inputPath);
-    if (!file.open(QIODevice::ReadOnly))
-    {
-        QTextStream(stderr) << "ERROR: cannot open " << cfg.inputPath << "\n";
-        return 2;
-    }
-    QByteArray bytes = file.readAll();
-    if (bytes.startsWith("PK\x03\x04"))
-    {
-        const GdeltZip::Result unzipped = GdeltZip::extractDataFile(bytes);
-        if (!unzipped.ok())
-        {
-            QTextStream(stderr) << "ERROR: " << unzipped.errorString << "\n";
-            return 2;
-        }
-        bytes = unzipped.data;
-    }
-
+    // Rebuild from the same files to get the row statistics, which the Graph does not keep.
+    // A file that cannot be read is skipped, as the parser does when there are several.
     GdeltGkg::Options options;
     GdeltGkg::entityTypeFromString(cfg.gdeltEntity, &options.entity);
     options.minEdgeWeight = cfg.gdeltMinWeight;
@@ -472,7 +476,19 @@ int runKernelGdeltV11(const CliConfig &cfg,
 
     GdeltGkg::CoMentionBuilder builder(options);
     QString error;
-    if (!builder.addData(bytes, &error))
+    int readable = 0;
+    QStringList paths;
+    paths << cfg.inputPath << cfg.gdeltAddFiles;
+    for (const QString &path : paths)
+    {
+        QByteArray text;
+        QString fileError;
+        if (GdeltGkg::readFile(path, &text, &fileError) && builder.addData(text, &fileError))
+            ++readable;
+        else if (error.isEmpty())
+            error = fileError;
+    }
+    if (readable == 0)
     {
         QTextStream(stderr) << "ERROR: " << error << "\n";
         return 2;
