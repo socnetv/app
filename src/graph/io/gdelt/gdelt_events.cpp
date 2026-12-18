@@ -160,6 +160,11 @@ QString eventClassToString(EventClass eventClass)
     return QStringLiteral("all");
 }
 
+double round3(double value)
+{
+    return QString::number(value, 'f', 3).toDouble();
+}
+
 QString goldsteinColor(double goldstein)
 {
     return GdeltGkg::toneColor(goldstein);

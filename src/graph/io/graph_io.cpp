@@ -57,6 +57,7 @@ void Graph::loadFile(const QString fileName,
     file_parser = new Parser();
     m_gdeltCancel = false;
     file_parser->setGdeltOptions(m_gdeltOptions);
+    file_parser->setGdeltEventOptions(m_gdeltEventOptions);
     file_parser->setCancelFlag(&m_gdeltCancel);
 
     qCDebug(lcGraphIO) << " moving parser to her own new thread...";
@@ -168,7 +169,7 @@ void Graph::graphFileLoaded(const int &fileType,
 
     // A GDELT network is built from downloaded files, not saved in one: no file name, GraphML as
     // its native format, and unsaved so the user is asked before it is closed.
-    const bool derived = (fileType == FileType::GDELT_GKG);
+    const bool derived = (fileType == FileType::GDELT_GKG || fileType == FileType::GDELT_EVENTS);
     setFileName(derived ? QString() : fileName);
     if (!netName.isEmpty())
         setName(netName);

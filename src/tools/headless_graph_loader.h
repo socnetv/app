@@ -4,6 +4,7 @@
 #include <QtGlobal>
 
 #include "graph/io/gdelt/gdelt_gkg.h"
+#include "graph/io/gdelt/gdelt_events.h"
 
 class Graph;
 
@@ -49,4 +50,5 @@ HeadlessLoadResult loadGraphHeadless(
     const QString &delimiter,
     int sm_two_mode,
     bool sm_has_labels,
-    const GdeltGkg::Options &gdeltOptions = GdeltGkg::Options());
+    const GdeltGkg::Options &gdeltOptions = GdeltGkg::Options(),
+    const GdeltEvents::Options &gdeltEventOptions = GdeltEvents::Options());

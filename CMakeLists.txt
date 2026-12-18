@@ -207,6 +207,7 @@ set(PARSER_SOURCES
     src/parser/parser_gml.cpp
     src/parser/parser_pajek.cpp
     src/parser/parser_gdelt_gkg.cpp
+    src/parser/parser_gdelt_events.cpp
 )
 
 set(CLI_SOURCES

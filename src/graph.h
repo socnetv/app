@@ -513,6 +513,8 @@ public:
 
     /// Options and files for the next loadFile() of a FileType::GDELT_GKG network.
     void gdeltOptionsSet(const GdeltGkg::Options &options) { m_gdeltOptions = options; }
+    /// Options and files for the next loadFile() of a FileType::GDELT_EVENTS network.
+    void gdeltEventOptionsSet(const GdeltEvents::Options &options) { m_gdeltEventOptions = options; }
     /// Stops a running GDELT build after the file it is reading. Safe from any thread.
     void gdeltBuildCancel();
 
@@ -1613,6 +1615,7 @@ private:
 
     Parser *file_parser; // Our file loader threaded class.
     GdeltGkg::Options m_gdeltOptions;
+    GdeltEvents::Options m_gdeltEventOptions;
     std::atomic<bool> m_gdeltCancel{false};
 
     WebCrawler *web_crawler; // Our web crawler threaded class. This will parse the downloaded HTML.

@@ -95,6 +95,9 @@ struct Options {
 /// cooperation, fully saturated at +-GdeltGkg::ToneColorLimit (the same scale as the tone color).
 QString goldsteinColor(double goldstein);
 
+/// A tie weight or mean as stored and shown: rounded to 3 decimals (exact binary ties round half up).
+double round3(double value);
+
 /** What happened to the input rows. */
 struct Stats {
     int rows = 0;                 ///< well-formed rows read (61 or more columns)

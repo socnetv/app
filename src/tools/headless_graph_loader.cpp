@@ -21,7 +21,8 @@ HeadlessLoadResult loadGraphHeadless(
     const QString &delimiter,
     int sm_two_mode,
     bool sm_has_labels,
-    const GdeltGkg::Options &gdeltOptions)
+    const GdeltGkg::Options &gdeltOptions,
+    const GdeltEvents::Options &gdeltEventOptions)
 {
     HeadlessLoadResult out;
     out.ok = false;
@@ -38,6 +39,7 @@ HeadlessLoadResult loadGraphHeadless(
     // Local parser + local thread (no Graph::file_parser involvement)
     auto *parser = new Parser();
     parser->setGdeltOptions(gdeltOptions);
+    parser->setGdeltEventOptions(gdeltEventOptions);
     QThread parserThread;
 
     parser->moveToThread(&parserThread);

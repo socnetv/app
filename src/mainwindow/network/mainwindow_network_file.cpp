@@ -875,7 +875,7 @@ void MainWindow::slotNetworkFileLoad(const QString &fileNameToLoad,
  *  - updates the node, edge and density counters in the right panel and the status bar;
  *  - sets the Save action to "nothing to save", and refreshes the data table if it is visible.
  *
- * A GDELT network (FileType::GDELT_GKG) is built from downloaded files that are deleted
+ * A GDELT network (FileType::GDELT_GKG or FileType::GDELT_EVENTS) is built from downloaded files that are deleted
  * afterwards, so it is treated as new: no file name, no last-path entry, the window title is the
  * network name without its source note, and Save stays enabled. The temporary download folder
  * and the "N of M files" note kept by MainWindow::gdeltImportStart() are consumed here, on
@@ -956,7 +956,7 @@ void MainWindow::slotNetworkFileLoaded(const int &type,
              << " totalNodes" << totalNodes
              << " totalEdges" << totalEdges;
 
-    if (type == FileType::GDELT_GKG)
+    if (type == FileType::GDELT_GKG || type == FileType::GDELT_EVENTS)
     {
         // Built from downloaded files that are about to disappear: no file to save back to, so
         // Save asks for a name (as for a new network).
@@ -1014,6 +1014,9 @@ void MainWindow::slotNetworkFileLoaded(const int &type,
     case FileType::GDELT_GKG:
         fileFormatHuman = "GDELT GKG";
         break;
+    case FileType::GDELT_EVENTS:
+        fileFormatHuman = "GDELT events";
+        break;
     default: // Every non-expected case
         slotHelpMessageToUser(USER_MSG_CRITICAL,
                               tr("Error"),
@@ -1036,7 +1039,7 @@ void MainWindow::slotNetworkFileLoaded(const int &type,
                       .arg(density)
                       .arg(elapsedTime));
 
-    if (type == FileType::GDELT_GKG)
+    if (type == FileType::GDELT_GKG || type == FileType::GDELT_EVENTS)
     {
         statusMessage(gdeltNote.isEmpty() ? tr("GDELT network created.")
                                           : tr("GDELT network created. %1").arg(gdeltNote));

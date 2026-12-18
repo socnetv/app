@@ -28,6 +28,7 @@
 #include <memory>
 #include "graph/io/graph_parse_sink.h"
 #include "graph/io/gdelt/gdelt_gkg.h"
+#include "graph/io/gdelt/gdelt_events.h"
 
 class QXmlStreamReader;
 class QXmlStreamAttributes;
@@ -144,6 +145,7 @@ private:
     bool fileContainsLinkLabels;
     double randX, randY;
     GdeltGkg::Options m_gdeltOptions;
+    GdeltEvents::Options m_gdeltEventOptions;
     const std::atomic<bool> *m_cancelFlag = nullptr;
 
 public:
@@ -153,6 +155,8 @@ public:
     void setOwnedParseSink(std::unique_ptr<SocNetV::IO::IGraphParseSink> sink);
     /// Options for FileType::GDELT_GKG; ignored by other formats.
     void setGdeltOptions(const GdeltGkg::Options &options) { m_gdeltOptions = options; }
+    /// Options for FileType::GDELT_EVENTS; ignored by other formats.
+    void setGdeltEventOptions(const GdeltEvents::Options &options) { m_gdeltEventOptions = options; }
     /// A flag, owned by the caller and outliving the parser, that stops a GDELT build after the
     /// file it is reading when set.
     void setCancelFlag(const std::atomic<bool> *flag) { m_cancelFlag = flag; }
@@ -173,6 +177,7 @@ public:
     bool parseAsEdgeListWeighted(const QByteArray &rawData, const QString &delimiter);
     bool parseAsTwoModeSociomatrix(const QByteArray &rawData);
     bool parseAsGdeltGkg(const QByteArray &rawData);
+    bool parseAsGdeltEvents(const QByteArray &rawData);
 
     bool readDLKeywords(QStringList &strList,
                         int &N,

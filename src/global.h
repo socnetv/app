@@ -97,6 +97,7 @@ enum FileType
     EDGELIST_SIMPLE = 8,   ///< .csv / .txt / .list / .lst
     TWOMODE = 9,           ///< .2sm / .aff
     GDELT_GKG = 10,        ///< GDELT GKG 2.1 file (.gkg.csv / .zip)
+    GDELT_EVENTS = 11,     ///< GDELT 2.0 Event file (.export.CSV / .zip)
     UNRECOGNIZED = -1      ///< Unrecognised format
 };
 
