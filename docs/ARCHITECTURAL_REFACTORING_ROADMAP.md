@@ -160,10 +160,10 @@ Roadmap: [`docs/roadmaps/roadmap_ws20_gdelt_import.md`](roadmaps/roadmap_ws20_gd
 
 Co-mention networks (people, organizations, themes, locations) from GDELT's Global Knowledge Graph
 raw files, then actor-event networks and a bipartite article-entity view. Raw files only, no query
-API. Needs a vendored zip reader (miniz). **In progress:** P1 (headless core) started; the bundled
-miniz and the in-memory zip extraction wrapper (`src/graph/io/gdelt/gdelt_zip.*`) are in. Next: GKG
-parser and co-mention builder, then the CLI kernel and fixture. P2 (GUI), P3 (events) and P4
-(bipartite view) follow.
+API. Needs a vendored zip reader (miniz). **In progress:** P1 (headless core: zip reader, GKG
+parser, co-mention builder, `gdelt` CLI kernel) and P2 (GUI: Network > Create from GDELT, download
+with progress and cancel, local files, tone coloring, macOS curl fallback for TLS 1.3) are
+implemented. P3 (events) and P4 (bipartite view) follow.
 
 ---
 

@@ -12,16 +12,24 @@ All notable changes to this project are documented in this file.
 
 ### Improvements
 
-  - **GDELT GKG co-mention networks** (WS20, headless first step): a new file type (`-f 10` in
-    `socnetv-cli`) reads a GDELT Global Knowledge Graph file, unzipped or as the `.zip` GDELT
-    publishes, and builds an undirected network in which two persons (or organizations, themes
-    or locations) are tied by the number of articles mentioning both. Each tie carries the mean
-    article tone as the edge attribute `avg_tone`. Options:
-    `--gdelt-entity`, `--gdelt-min-weight`, `--gdelt-max-entities`. Several files can be read into one network (`--gdelt-add-file`, an
-    article seen in more than one file counts once), and ties can be colored by tone
-    (`--gdelt-color-by-tone`, red = negative, blue = positive). A new `gdelt` kernel in the
-    regression tool covers the network, the zip reader and the file naming. The GUI import comes
-    later.
+  - **GDELT co-mention networks** (WS20): *Network > Create from GDELT...* (also in the *Auto
+    Create* box) builds a network from the GDELT Global Knowledge Graph. Download a window of
+    GDELT's 15-minute files (English, translated, or both; a *Latest* button; a size estimate that
+    warns above about 100 MB) or open GKG files from disk. Persons, organizations, themes or
+    locations become nodes, and two are tied by the number of articles mentioning both. Each tie
+    carries the mean article tone as the edge attribute `avg_tone`, and ties can be colored from
+    red (negative) to blue (positive) by it. Files GDELT has not published are retried and then
+    skipped, and a download can be cancelled. On macOS the download goes through the system
+    `curl`, because the macOS Qt TLS library has no TLS 1.3, which GDELT requires. The data is from
+    The GDELT Project (https://www.gdeltproject.org/); the network name carries the citation.
+    A co-mention network shows media representation, not direct relationships.
+
+    The same file type is available in `socnetv-cli` (`-f 10`), unzipped or as the `.zip` GDELT
+    publishes. Options: `--gdelt-entity`, `--gdelt-min-weight`, `--gdelt-max-entities`,
+    `--gdelt-add-file` (several files into one network; an article seen in more than one file
+    counts once) and `--gdelt-color-by-tone`. A new `gdelt` kernel in the regression tool covers
+    the network, the zip reader and the file naming. Interactive scripts get `gdelt-import` and
+    `gdelt-open`.
 
   - **Zip archive reading** (WS20, groundwork for GDELT import): SocNetV now bundles
     [miniz](https://github.com/richgel999/miniz) 3.1.2 (MIT license) and can extract a one-entry

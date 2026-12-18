@@ -11,10 +11,10 @@ interactions between the actors. The dialog and the documentation must say so.
 
 ## Status
 
-**In progress (started 2026-12-12).** Scoping and feasibility checked against the live feeds
-(2026-12-11).
+**In progress (started 2026-12-12).** P1 (headless core) and P2 (GUI) are implemented; P3, P4
+and E are not started. Scoping and feasibility checked against the live feeds (2026-12-11).
 
-P1 steps:
+P1 and P2 steps:
 
 | Step | Content | State |
 |------|---------|-------|
@@ -24,6 +24,10 @@ P1 steps:
 | 3 | `gdelt` CLI kernel (schema v11): parser fixture plus zip fixtures, independently verified baselines | done |
 | P2.1 | `GdeltFeed`: slot names, URLs and index parsing (pure functions), golden-covered | done |
 | P2.2 | Several files in one build (`Options::additionalFiles`), tone coloring (`Options::colorByTone`), `--gdelt-add-file`, `--gdelt-color-by-tone`, golden-covered | done |
+| P2.3 | `GdeltFetcher`: parallel download with 404 and error retries, cancel, latest-slot lookup; macOS curl fallback for TLS 1.3 | done |
+| P2.4 | `DialogGdeltImport`, Network menu and Auto Create entries, download-then-load flow, derived-network handling in `Graph::graphFileLoaded` and `slotNetworkFileLoaded` | done |
+| P2.5 | Interactive-script commands `gdelt-import` and `gdelt-open`, `SOCNETV_GDELT_BASE_URL` override; manual GUI testing | done |
+| P2.6 | Docs: CHANGELOG, CLI regression doc, website manual (written, not yet committed in the website repository) | done |
 
 ## Scope
 
@@ -235,9 +239,18 @@ before starting. Cancel must work between files and inside a file's parse loop (
   `<YYYYMMDDHHMMSS>.translation.gkg.csv.zip` (translated), UTC, every 15 minutes. Names off the grid
   return 404. Sizes vary a lot (1.8 to 14.7 MB observed), so the estimate is rough.
   `masterfilelist.txt` is 130 MB and is not used.
-- **Testing:** the fetcher and dialog are driven through `--interactive-script` with a new
-  `import-gdelt` command and a base-URL override (for tests only) pointing at a local HTTP server
-  that serves the synthetic zips under slot names, one slot deliberately missing.
+- **TLS (macOS):** `data.gdeltproject.org` accepts TLS 1.3 only, and Qt's macOS backend (Secure
+  Transport, Qt 6.10.1) has no TLS 1.3, so a request fails with an SSL handshake error (-9836).
+  On macOS only, such a request is repeated with `/usr/bin/curl` (a `QProcess`; progress from the
+  file size on disk), and the rest of the fetcher's requests go straight to curl. No other error
+  uses curl. When curl is unavailable the failure reason is shown, with a hint to download the
+  files in a browser and open them from disk. Windows and Linux were not tested against GDELT.
+- **Testing:** the fetcher and dialog are driven through `--interactive-script` with the
+  commands `gdelt-import` and `gdelt-open` and a base-URL override (`SOCNETV_GDELT_BASE_URL`, for
+  tests) pointing at a local HTTP server that serves the synthetic zips under slot names, one slot
+  deliberately missing. The curl path was checked against a local TLS 1.3-only HTTPS server and
+  against the real feed (one slot: 416 nodes, 1,503 ties at minimum weight 2). The fetcher and
+  dialog have no automated regression test; they were checked by hand.
 
 ## Documentation
 
