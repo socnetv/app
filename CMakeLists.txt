@@ -119,6 +119,7 @@ set(GRAPH_SOURCES
     src/graph/io/table_import.cpp
     src/graph/io/gdelt/gdelt_zip.cpp
     src/graph/io/gdelt/gdelt_gkg.cpp
+    src/graph/io/gdelt/gdelt_events.cpp
     src/graph/io/gdelt/gdelt_feed.cpp
     src/graph/io/gdelt/gdelt_fetcher.cpp
     src/graph/relations/graph_relations.cpp

@@ -101,6 +101,7 @@ HEADERS += src/mainwindow.h \
     src/graph/io/table_import.h \
     src/graph/io/gdelt/gdelt_zip.h \
     src/graph/io/gdelt/gdelt_gkg.h \
+    src/graph/io/gdelt/gdelt_events.h \
     src/graph/io/gdelt/gdelt_feed.h \
     src/graph/io/gdelt/gdelt_fetcher.h \
     src/3rdparty/miniz/miniz.h \
@@ -183,6 +184,7 @@ SOURCES += src/main.cpp \
     src/graph/io/table_import.cpp \
     src/graph/io/gdelt/gdelt_zip.cpp \
     src/graph/io/gdelt/gdelt_gkg.cpp \
+    src/graph/io/gdelt/gdelt_events.cpp \
     src/graph/io/gdelt/gdelt_feed.cpp \
     src/graph/io/gdelt/gdelt_fetcher.cpp \
     src/3rdparty/miniz/miniz.c \
