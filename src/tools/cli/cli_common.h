@@ -25,6 +25,14 @@ namespace cli
         int gdeltMaxEntities = 40; // 0 = no limit
         QStringList gdeltAddFiles; // -f 10: further GKG files read into the same network
         bool gdeltColorByTone = false;
+        // WS20 P3: options for -f 11 (GDELT event files, actor network); --gdelt-min-weight and
+        // --gdelt-add-file apply too (the minimum is the number of events of a tie)
+        QString gdeltActors = "full";      // full|country
+        QString gdeltWeight = "events";    // events|goldstein
+        QString gdeltEventClass = "all";   // all|cooperation|conflict
+        bool gdeltRootOnly = false;
+        bool gdeltUndirected = false;
+        bool gdeltColorByGoldstein = false;
         QString gdeltSlots;        // --kernel gdelt: "START,COUNT" (START = 14-digit UTC timestamp)
         QString gdeltIndexDir;     // --kernel gdelt: directory of index files (*.txt) to parse
         QString gdeltZipDir;       // --kernel gdelt: directory of .zip fixtures to run through GdeltZip

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SocNetV - Social Network Visualizer
 //
-// GDELT GKG co-mention kernel (schema v11) for socnetv-cli. See kernel_gdelt_v11.h.
+// GDELT kernel (schema v11) for socnetv-cli: GKG co-mention networks (-f 10) and event actor
+// networks (-f 11). See kernel_gdelt_v11.h.
 //
 // Sections of the JSON:
 //   options       the GdeltGkg::Options the run used
@@ -18,6 +19,7 @@
 #include "graph.h"
 #include "graphvertex.h"
 #include "graph/io/gdelt/gdelt_feed.h"
+#include "graph/io/gdelt/gdelt_events.h"
 #include "graph/io/gdelt/gdelt_gkg.h"
 #include "graph/io/gdelt/gdelt_zip.h"
 #include "tools/headless_graph_loader.h"
@@ -163,6 +165,139 @@ QJsonObject statsToJson(const GdeltGkg::Stats &s)
     o["oversized_articles"] = s.oversizedArticles;
     o["articles_used"] = s.articlesUsed;
     o["articles_without_tone"] = s.articlesWithoutTone;
+    o["ties_before_filter"] = s.tiesBeforeFilter;
+    return o;
+}
+
+// ---- Event files (-f 11) ------------------------------------------------------------------------
+
+// The actor network as the loaded Graph holds it. Directed: every arc. Undirected: each tie once
+// (smaller number first), plus whether the reverse arc carries the same attributes and color.
+QJsonObject eventsNetworkFromGraph(Graph &g, bool directed, bool withColors)
+{
+    QList<int> order = g.verticesList();
+    std::sort(order.begin(), order.end());
+
+    QJsonArray nodes;
+    for (int id : order)
+    {
+        const QHash<QString, QString> a = g.vertexCustomAttributes(id);
+        QJsonObject o;
+        o["id"] = id;
+        o["label"] = g.vertexLabel(id);
+        o["events"] = a.value("events").toInt();
+        o["name"] = stringOrNull(a.value("name"));
+        o["country"] = stringOrNull(a.value("country"));
+        o["type"] = stringOrNull(a.value("type"));
+        nodes.append(o);
+    }
+
+    auto edgeJson = [&](int u, int v, const QHash<int, qreal> &out) {
+        const QHash<QString, QString> a = g.edgeCustomAttributes(u, v);
+        QJsonObject o;
+        o["u"] = u;
+        o["v"] = v;
+        o["weight"] = d2s(static_cast<double>(out.value(v)));
+        o["events"] = a.value("events").toInt();
+        o["mentions"] = a.value("mentions");
+        o["avg_goldstein"] = stringOrNull(a.value("avg_goldstein"));
+        o["avg_tone"] = stringOrNull(a.value("avg_tone"));
+        if (withColors && !a.value("avg_goldstein").isEmpty())
+            o["color"] = g.edgeColor(u, v);
+        return o;
+    };
+
+    QJsonArray edges;
+    for (int u : order)
+    {
+        GraphVertex *gv = g.vertexPtr(u);
+        if (!gv)
+            continue;
+        const QHash<int, qreal> out = gv->outEdgesEnabledHash(false);
+        QList<int> targets = out.keys();
+        std::sort(targets.begin(), targets.end());
+        for (int v : targets)
+        {
+            if (!directed && v <= u)
+                continue;
+            QJsonObject o = edgeJson(u, v, out);
+            if (!directed)
+            {
+                GraphVertex *gw = g.vertexPtr(v);
+                const QHash<int, qreal> back = gw ? gw->outEdgesEnabledHash(false) : QHash<int, qreal>();
+                const QJsonObject r = edgeJson(v, u, back);
+                o["reverse_same"] = (r.value("weight") == o.value("weight")
+                                     && r.value("events") == o.value("events")
+                                     && r.value("mentions") == o.value("mentions")
+                                     && r.value("avg_goldstein") == o.value("avg_goldstein")
+                                     && r.value("avg_tone") == o.value("avg_tone")
+                                     && r.value("color") == o.value("color"));
+            }
+            edges.append(o);
+        }
+    }
+
+    QJsonObject net;
+    net["nodes"] = nodes;
+    net["edges"] = edges;
+    return net;
+}
+
+// The same network straight from the builder, formatted as the parser formats it.
+QJsonObject eventsNetworkFromBuilder(const GdeltEvents::Network &n, bool directed, bool withColors)
+{
+    QJsonArray nodes;
+    for (int i = 0; i < n.actors.size(); ++i)
+    {
+        const GdeltEvents::Actor &a = n.actors.at(i);
+        QJsonObject o;
+        o["id"] = i + 1;
+        o["label"] = a.code;
+        o["events"] = a.events;
+        o["name"] = stringOrNull(a.name);
+        o["country"] = stringOrNull(a.country);
+        o["type"] = stringOrNull(a.type);
+        nodes.append(o);
+    }
+
+    QJsonArray edges;
+    for (const GdeltEvents::Edge &e : n.edges)
+    {
+        QJsonObject o;
+        o["u"] = e.source;
+        o["v"] = e.target;
+        o["weight"] = d2s(GdeltEvents::round3(e.weight));
+        o["events"] = e.events;
+        o["mentions"] = QString::number(e.mentions);
+        o["avg_goldstein"] = e.hasGoldstein ? QJsonValue(QString::number(e.meanGoldstein, 'f', 3))
+                                            : QJsonValue();
+        o["avg_tone"] = e.hasTone ? QJsonValue(QString::number(e.meanTone, 'f', 3)) : QJsonValue();
+        if (withColors && e.hasGoldstein)
+            o["color"] = GdeltEvents::goldsteinColor(e.meanGoldstein);
+        if (!directed)
+            o["reverse_same"] = true;
+        edges.append(o);
+    }
+
+    QJsonObject net;
+    net["nodes"] = nodes;
+    net["edges"] = edges;
+    return net;
+}
+
+QJsonObject eventsStatsToJson(const GdeltEvents::Stats &s)
+{
+    QJsonObject o;
+    o["rows"] = s.rows;
+    o["bad_rows"] = s.badRows;
+    o["duplicate_events"] = s.duplicateEvents;
+    o["filtered_events"] = s.filteredEvents;
+    o["missing_actor"] = s.missingActor;
+    o["self_events"] = s.selfEvents;
+    o["events_used"] = s.eventsUsed;
+    o["events_without_goldstein"] = s.eventsWithoutGoldstein;
+    o["events_without_tone"] = s.eventsWithoutTone;
+    o["events_without_mentions"] = s.eventsWithoutMentions;
     o["ties_before_filter"] = s.tiesBeforeFilter;
     return o;
 }
@@ -339,6 +474,71 @@ bool compareSection(const QJsonObject &e, const QJsonObject &a, const QString &k
 
 } // namespace
 
+static void addSharedSections(QJsonObject &root, const CliConfig &cfg)
+{
+    if (!cfg.gdeltZipDir.isEmpty())
+        root["zip_fixtures"] = zipFixtures(cfg.gdeltZipDir);
+
+    if (!cfg.gdeltSlots.isEmpty())
+    {
+        QJsonObject slotInfo;
+        QString error;
+        if (slotsSection(cfg.gdeltSlots, &slotInfo, &error))
+            root["slots"] = slotInfo;
+    }
+
+    if (!cfg.gdeltIndexDir.isEmpty())
+        root["index_files"] = indexSection(cfg.gdeltIndexDir);
+}
+
+static QJsonObject buildEventsGoldenJson(const CliConfig &cfg,
+                                         const HeadlessLoadResult &load,
+                                         Graph &g,
+                                         const GdeltEvents::Options &opt,
+                                         const GdeltEvents::Network &built)
+{
+    QJsonObject root;
+    root["schema_version"] = 11;
+    root["kernel"] = "gdelt";
+
+    QJsonObject dataset;
+    dataset["path"] = cfg.inputPath;
+    dataset["name"] = QFileInfo(cfg.inputPath).fileName();
+    dataset["filetype"] = cfg.fileFormat;
+    root["dataset"] = dataset;
+
+    QJsonObject counts;
+    counts["nodes"] = load.totalNodes;
+    counts["ties_graph"] = load.tiesGraph;
+    root["counts"] = counts;
+
+    QJsonObject options;
+    options["actors"] = GdeltEvents::actorLevelToString(opt.actors);
+    options["weight"] = GdeltEvents::weightModeToString(opt.weight);
+    options["event_class"] = GdeltEvents::eventClassToString(opt.eventClass);
+    options["root_only"] = opt.rootOnly;
+    options["min_weight"] = std::max(1, opt.minEdgeWeight);
+    options["directed"] = opt.directed;
+    if (!opt.additionalFiles.isEmpty())
+        options["files"] = 1 + opt.additionalFiles.size();
+    if (opt.colorByGoldstein)
+        options["color_by_goldstein"] = true;
+    root["options"] = options;
+
+    root["network_name"] = load.netName;
+    root["stats"] = eventsStatsToJson(built.stats);
+    root["network"] = eventsNetworkFromGraph(g, opt.directed, opt.colorByGoldstein);
+
+    QJsonObject consistency;
+    consistency["builder_matches_graph"] =
+        (root.value("network").toObject()
+         == eventsNetworkFromBuilder(built, opt.directed, opt.colorByGoldstein));
+    root["consistency"] = consistency;
+
+    addSharedSections(root, cfg);
+    return root;
+}
+
 static QJsonObject buildGoldenJsonV11(const CliConfig &cfg,
                                       const HeadlessLoadResult &load,
                                       Graph &g,
@@ -382,19 +582,7 @@ static QJsonObject buildGoldenJsonV11(const CliConfig &cfg,
         (net == networkFromBuilder(built, cfg.gdeltColorByTone));
     root["consistency"] = consistency;
 
-    if (!cfg.gdeltZipDir.isEmpty())
-        root["zip_fixtures"] = zipFixtures(cfg.gdeltZipDir);
-
-    if (!cfg.gdeltSlots.isEmpty())
-    {
-        QJsonObject slotInfo;
-        QString error;
-        if (slotsSection(cfg.gdeltSlots, &slotInfo, &error))
-            root["slots"] = slotInfo;
-    }
-
-    if (!cfg.gdeltIndexDir.isEmpty())
-        root["index_files"] = indexSection(cfg.gdeltIndexDir);
+    addSharedSections(root, cfg);
 
     return root;
 }
@@ -454,14 +642,92 @@ static int compareGoldenV11(const QJsonObject &expected, const QJsonObject &actu
     return 0;
 }
 
+// Writes and/or compares the golden JSON as asked on the command line.
+static int dumpAndCompare(const CliConfig &cfg, const QJsonObject &actual)
+{
+    if (!cfg.dumpJsonPath.isEmpty())
+    {
+        QString err;
+        if (!writeJsonFile(cfg.dumpJsonPath, actual, &err))
+        {
+            QTextStream(stderr) << "ERROR: " << err << "\n";
+            return 2;
+        }
+        QTextStream(stderr) << "WROTE_JSON=" << cfg.dumpJsonPath << "\n";
+    }
+
+    if (!cfg.compareJsonPath.isEmpty())
+    {
+        QJsonObject expected;
+        QString err;
+        if (!readJsonFile(cfg.compareJsonPath, &expected, &err))
+        {
+            QTextStream(stderr) << "ERROR: " << err << "\n";
+            return 2;
+        }
+        return compareGoldenV11(expected, actual);
+    }
+
+    return 0;
+}
+
+static int runEventsV11(const CliConfig &cfg, const HeadlessLoadResult &load, Graph &g)
+{
+    GdeltEvents::Options options;
+    GdeltEvents::actorLevelFromString(cfg.gdeltActors, &options.actors);
+    GdeltEvents::weightModeFromString(cfg.gdeltWeight, &options.weight);
+    GdeltEvents::eventClassFromString(cfg.gdeltEventClass, &options.eventClass);
+    options.rootOnly = cfg.gdeltRootOnly;
+    options.minEdgeWeight = cfg.gdeltMinWeight;
+    options.directed = !cfg.gdeltUndirected;
+    options.additionalFiles = cfg.gdeltAddFiles;
+    options.colorByGoldstein = cfg.gdeltColorByGoldstein;
+
+    // Rebuild from the same files to get the row statistics, which the Graph does not keep.
+    // A file that cannot be read is skipped, as the parser does when there are several.
+    GdeltEvents::NetworkBuilder builder(options);
+    QString error;
+    int readable = 0;
+    QStringList paths;
+    paths << cfg.inputPath << cfg.gdeltAddFiles;
+    for (const QString &path : paths)
+    {
+        QByteArray text;
+        QString fileError;
+        if (GdeltGkg::readFile(path, &text, &fileError) && builder.addData(text, &fileError))
+            ++readable;
+        else if (error.isEmpty())
+            error = fileError;
+    }
+    if (readable == 0)
+    {
+        QTextStream(stderr) << "ERROR: " << error << "\n";
+        return 2;
+    }
+    const GdeltEvents::Network built = builder.build();
+
+    const QJsonObject actual = buildEventsGoldenJson(cfg, load, g, options, built);
+
+    printKV("GDELT_EVENTS_USED", built.stats.eventsUsed);
+    const bool matches = actual.value("consistency").toObject().value("builder_matches_graph").toBool();
+    printKV("GDELT_BUILDER_MATCHES_GRAPH", matches ? 1 : 0);
+    if (!matches)
+    {
+        QTextStream(stderr) << "ERROR: the loaded graph differs from the builder's network\n";
+        return 1;
+    }
+    return dumpAndCompare(cfg, actual);
+}
+
 int runKernelGdeltV11(const CliConfig &cfg,
                       const HeadlessLoadResult &load,
                       Graph &g)
 {
-    if (cfg.fileFormat != FileType::GDELT_GKG)
+    if (cfg.fileFormat != FileType::GDELT_GKG && cfg.fileFormat != FileType::GDELT_EVENTS)
     {
         QTextStream(stderr) << "ERROR: --kernel gdelt requires -f " << static_cast<int>(FileType::GDELT_GKG)
-                            << " (GDELT GKG file)\n";
+                            << " (GDELT GKG file) or -f " << static_cast<int>(FileType::GDELT_EVENTS)
+                            << " (GDELT event file)\n";
         return 2;
     }
 
@@ -475,6 +741,9 @@ int runKernelGdeltV11(const CliConfig &cfg,
             return 2;
         }
     }
+
+    if (cfg.fileFormat == FileType::GDELT_EVENTS)
+        return runEventsV11(cfg, load, g);
 
     // Rebuild from the same files to get the row statistics, which the Graph does not keep.
     // A file that cannot be read is skipped, as the parser does when there are several.
@@ -516,30 +785,7 @@ int runKernelGdeltV11(const CliConfig &cfg,
         return 1;
     }
 
-    if (!cfg.dumpJsonPath.isEmpty())
-    {
-        QString err;
-        if (!writeJsonFile(cfg.dumpJsonPath, actual, &err))
-        {
-            QTextStream(stderr) << "ERROR: " << err << "\n";
-            return 2;
-        }
-        QTextStream(stderr) << "WROTE_JSON=" << cfg.dumpJsonPath << "\n";
-    }
-
-    if (!cfg.compareJsonPath.isEmpty())
-    {
-        QJsonObject expected;
-        QString err;
-        if (!readJsonFile(cfg.compareJsonPath, &expected, &err))
-        {
-            QTextStream(stderr) << "ERROR: " << err << "\n";
-            return 2;
-        }
-        return compareGoldenV11(expected, actual);
-    }
-
-    return 0;
+    return dumpAndCompare(cfg, actual);
 }
 
 } // namespace cli

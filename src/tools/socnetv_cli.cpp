@@ -136,6 +136,26 @@ int main(int argc, char *argv[])
     QCommandLineOption gdeltColorByToneOpt(QStringList() << "gdelt-color-by-tone",
                                            "For -f 10 (GDELT GKG): color each tie by its mean tone "
                                            "(red = negative, blue = positive).");
+    QCommandLineOption gdeltActorsOpt(QStringList() << "gdelt-actors",
+                                      "For -f 11 (GDELT events): what a node is: full (the whole CAMEO actor "
+                                      "code) | country (the actor's country code only).",
+                                      "level", "full");
+    QCommandLineOption gdeltWeightOpt(QStringList() << "gdelt-weight",
+                                      "For -f 11 (GDELT events): the tie weight: events (number of events) | "
+                                      "goldstein (mean Goldstein scale, signed).",
+                                      "mode", "events");
+    QCommandLineOption gdeltEventClassOpt(QStringList() << "gdelt-event-class",
+                                          "For -f 11 (GDELT events): use all events, only cooperation "
+                                          "(quad class 1-2) or only conflict (3-4): all|cooperation|conflict.",
+                                          "class", "all");
+    QCommandLineOption gdeltRootOnlyOpt(QStringList() << "gdelt-root-only",
+                                        "For -f 11 (GDELT events): use only root events.");
+    QCommandLineOption gdeltUndirectedOpt(QStringList() << "gdelt-undirected",
+                                          "For -f 11 (GDELT events): one undirected tie per pair of actors, "
+                                          "merging both directions (default: directed, Actor1 -> Actor2).");
+    QCommandLineOption gdeltColorByGoldsteinOpt(QStringList() << "gdelt-color-by-goldstein",
+                                                "For -f 11 (GDELT events): color each tie by its mean Goldstein "
+                                                "scale (red = conflict, blue = cooperation).");
     QCommandLineOption gdeltSlotsOpt(QStringList() << "gdelt-slots",
                                      "For --kernel gdelt: START,COUNT - lists the file names of COUNT "
                                      "consecutive 15-minute slots from START (YYYYMMDDHHMMSS, UTC).",
@@ -228,6 +248,12 @@ int main(int argc, char *argv[])
     cli.addOption(gdeltZipDirOpt);
     cli.addOption(gdeltAddFileOpt);
     cli.addOption(gdeltColorByToneOpt);
+    cli.addOption(gdeltActorsOpt);
+    cli.addOption(gdeltWeightOpt);
+    cli.addOption(gdeltEventClassOpt);
+    cli.addOption(gdeltRootOnlyOpt);
+    cli.addOption(gdeltUndirectedOpt);
+    cli.addOption(gdeltColorByGoldsteinOpt);
     cli.addOption(gdeltSlotsOpt);
     cli.addOption(gdeltIndexDirOpt);
     cli.addOption(verifyNaiveOpt);
@@ -292,6 +318,12 @@ int main(int argc, char *argv[])
     cfg.gdeltZipDir = cli.value(gdeltZipDirOpt);
     cfg.gdeltAddFiles = cli.values(gdeltAddFileOpt);
     cfg.gdeltColorByTone = cli.isSet(gdeltColorByToneOpt);
+    cfg.gdeltActors = cli.value(gdeltActorsOpt);
+    cfg.gdeltWeight = cli.value(gdeltWeightOpt);
+    cfg.gdeltEventClass = cli.value(gdeltEventClassOpt);
+    cfg.gdeltRootOnly = cli.isSet(gdeltRootOnlyOpt);
+    cfg.gdeltUndirected = cli.isSet(gdeltUndirectedOpt);
+    cfg.gdeltColorByGoldstein = cli.isSet(gdeltColorByGoldsteinOpt);
     cfg.gdeltSlots = cli.value(gdeltSlotsOpt);
     cfg.gdeltIndexDir = cli.value(gdeltIndexDirOpt);
     cfg.verifyNaive = cli.isSet(verifyNaiveOpt);
@@ -397,6 +429,21 @@ int main(int argc, char *argv[])
     gdeltOptions.additionalFiles = cfg.gdeltAddFiles;
     gdeltOptions.colorByTone = cfg.gdeltColorByTone;
 
+    GdeltEvents::Options gdeltEventOptions;
+    if (!GdeltEvents::actorLevelFromString(cfg.gdeltActors, &gdeltEventOptions.actors) ||
+        !GdeltEvents::weightModeFromString(cfg.gdeltWeight, &gdeltEventOptions.weight) ||
+        !GdeltEvents::eventClassFromString(cfg.gdeltEventClass, &gdeltEventOptions.eventClass))
+    {
+        QTextStream(stderr) << "ERROR: --gdelt-actors must be full|country, --gdelt-weight "
+                               "events|goldstein, --gdelt-event-class all|cooperation|conflict\n";
+        return 2;
+    }
+    gdeltEventOptions.rootOnly = cfg.gdeltRootOnly;
+    gdeltEventOptions.minEdgeWeight = cfg.gdeltMinWeight;
+    gdeltEventOptions.directed = !cfg.gdeltUndirected;
+    gdeltEventOptions.additionalFiles = cfg.gdeltAddFiles;
+    gdeltEventOptions.colorByGoldstein = cfg.gdeltColorByGoldstein;
+
     Graph g;
 
     const auto load = loadGraphHeadless(
@@ -407,7 +454,8 @@ int main(int argc, char *argv[])
         cfg.delimiter,
         cfg.twoMode,
         cfg.hasLabels,
-        gdeltOptions);
+        gdeltOptions,
+        gdeltEventOptions);
 
     cli::printKV("LOAD_OK", load.ok ? "1" : "0");
     cli::printKV("FILE", QFileInfo(cfg.inputPath).fileName());
