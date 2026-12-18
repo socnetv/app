@@ -1,0 +1,120 @@
+{
+    "consistency": {
+        "builder_matches_graph": true
+    },
+    "counts": {
+        "nodes": 5,
+        "ties_graph": 4
+    },
+    "dataset": {
+        "filetype": 11,
+        "name": "GDELT_Events_Synthetic.export.CSV",
+        "path": "src/data/GDELT_Events_Synthetic.export.CSV"
+    },
+    "kernel": "gdelt",
+    "network": {
+        "edges": [
+            {
+                "avg_goldstein": "3.000",
+                "avg_tone": "1.000",
+                "events": 1,
+                "mentions": "2",
+                "u": 1,
+                "v": 2,
+                "weight": "1"
+            },
+            {
+                "avg_goldstein": "7.000",
+                "avg_tone": "2.000",
+                "events": 1,
+                "mentions": "1",
+                "u": 1,
+                "v": 5,
+                "weight": "1"
+            },
+            {
+                "avg_goldstein": "-0.400",
+                "avg_tone": "-1.625",
+                "events": 5,
+                "mentions": "15",
+                "u": 2,
+                "v": 1,
+                "weight": "5"
+            },
+            {
+                "avg_goldstein": "5.500",
+                "avg_tone": "1.500",
+                "events": 3,
+                "mentions": "5",
+                "u": 3,
+                "v": 4,
+                "weight": "3"
+            }
+        ],
+        "nodes": [
+            {
+                "country": null,
+                "events": 7,
+                "id": 1,
+                "label": "CHN",
+                "name": null,
+                "type": null
+            },
+            {
+                "country": null,
+                "events": 6,
+                "id": 2,
+                "label": "USA",
+                "name": null,
+                "type": null
+            },
+            {
+                "country": null,
+                "events": 3,
+                "id": 3,
+                "label": "DEU",
+                "name": null,
+                "type": null
+            },
+            {
+                "country": null,
+                "events": 3,
+                "id": 4,
+                "label": "FRA",
+                "name": null,
+                "type": null
+            },
+            {
+                "country": null,
+                "events": 1,
+                "id": 5,
+                "label": "RUS",
+                "name": null,
+                "type": null
+            }
+        ]
+    },
+    "network_name": "GDELT event network of countries (source: The GDELT Project, https://www.gdeltproject.org/)",
+    "options": {
+        "actors": "country",
+        "directed": true,
+        "event_class": "all",
+        "min_weight": 1,
+        "root_only": false,
+        "weight": "events"
+    },
+    "schema_version": 11,
+    "stats": {
+        "bad_rows": 1,
+        "duplicate_events": 1,
+        "events_used": 10,
+        "events_without_goldstein": 1,
+        "events_without_mentions": 1,
+        "events_without_tone": 2,
+        "filtered_events": 0,
+        "missing_actor": 8,
+        "rows": 20,
+        "self_events": 1,
+        "ties_before_filter": 4
+    }
+}

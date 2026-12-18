@@ -445,6 +445,10 @@ int main(int argc, char *argv[])
     gdeltEventOptions.colorByGoldstein = cfg.gdeltColorByGoldstein;
 
     Graph g;
+    // A GDELT event network with Goldstein weights can hold weight-0 ties; the GUI shows zero-weight
+    // edges by default (Settings), so the headless run does too.
+    if (cfg.fileFormat == FileType::GDELT_EVENTS)
+        g.showZeroWeightEdgesSet(true);
 
     const auto load = loadGraphHeadless(
         g,

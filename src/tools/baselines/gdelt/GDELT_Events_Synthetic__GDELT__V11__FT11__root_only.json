@@ -1,0 +1,204 @@
+{
+    "consistency": {
+        "builder_matches_graph": true
+    },
+    "counts": {
+        "nodes": 11,
+        "ties_graph": 8
+    },
+    "dataset": {
+        "filetype": 11,
+        "name": "GDELT_Events_Synthetic.export.CSV",
+        "path": "src/data/GDELT_Events_Synthetic.export.CSV"
+    },
+    "kernel": "gdelt",
+    "network": {
+        "edges": [
+            {
+                "avg_goldstein": "3.000",
+                "avg_tone": "1.000",
+                "events": 1,
+                "mentions": "2",
+                "u": 1,
+                "v": 6,
+                "weight": "1"
+            },
+            {
+                "avg_goldstein": "7.000",
+                "avg_tone": "2.000",
+                "events": 1,
+                "mentions": "1",
+                "u": 1,
+                "v": 11,
+                "weight": "1"
+            },
+            {
+                "avg_goldstein": "1.000",
+                "avg_tone": "0.000",
+                "events": 2,
+                "mentions": "2",
+                "u": 2,
+                "v": 3,
+                "weight": "2"
+            },
+            {
+                "avg_goldstein": "-6.500",
+                "avg_tone": "-5.000",
+                "events": 2,
+                "mentions": "8",
+                "u": 3,
+                "v": 2,
+                "weight": "2"
+            },
+            {
+                "avg_goldstein": "5.500",
+                "avg_tone": "1.500",
+                "events": 3,
+                "mentions": "5",
+                "u": 4,
+                "v": 5,
+                "weight": "3"
+            },
+            {
+                "avg_goldstein": "0.000",
+                "avg_tone": "-2.500",
+                "events": 2,
+                "mentions": "8",
+                "u": 6,
+                "v": 1,
+                "weight": "2"
+            },
+            {
+                "avg_goldstein": "0.000",
+                "avg_tone": "-0.500",
+                "events": 2,
+                "mentions": "6",
+                "u": 8,
+                "v": 7,
+                "weight": "2"
+            },
+            {
+                "avg_goldstein": "2.000",
+                "avg_tone": "1.000",
+                "events": 1,
+                "mentions": "1",
+                "u": 9,
+                "v": 10,
+                "weight": "1"
+            }
+        ],
+        "nodes": [
+            {
+                "country": "CHN",
+                "events": 4,
+                "id": 1,
+                "label": "CHN",
+                "name": "CHINA",
+                "type": null
+            },
+            {
+                "country": "SYR",
+                "events": 4,
+                "id": 2,
+                "label": "SYR",
+                "name": "SYRIA",
+                "type": null
+            },
+            {
+                "country": null,
+                "events": 4,
+                "id": 3,
+                "label": "UNO",
+                "name": "ALPHA",
+                "type": "IGO"
+            },
+            {
+                "country": "DEU",
+                "events": 3,
+                "id": 4,
+                "label": "DEU",
+                "name": "GERMANY",
+                "type": null
+            },
+            {
+                "country": "FRA",
+                "events": 3,
+                "id": 5,
+                "label": "FRA",
+                "name": "FRANCE",
+                "type": null
+            },
+            {
+                "country": "USA",
+                "events": 3,
+                "id": 6,
+                "label": "USA",
+                "name": "UNITED STATES",
+                "type": null
+            },
+            {
+                "country": "CHN",
+                "events": 2,
+                "id": 7,
+                "label": "CHNGOV",
+                "name": "PREMIER",
+                "type": "GOV"
+            },
+            {
+                "country": "USA",
+                "events": 2,
+                "id": 8,
+                "label": "USAGOV",
+                "name": "PRESIDENT",
+                "type": "GOV"
+            },
+            {
+                "country": null,
+                "events": 1,
+                "id": 9,
+                "label": "GOV",
+                "name": "MINISTER",
+                "type": "GOV"
+            },
+            {
+                "country": null,
+                "events": 1,
+                "id": 10,
+                "label": "LEG",
+                "name": "PARLIAMENT",
+                "type": "LEG"
+            },
+            {
+                "country": "RUS",
+                "events": 1,
+                "id": 11,
+                "label": "RUS",
+                "name": "RUSSIA",
+                "type": null
+            }
+        ]
+    },
+    "network_name": "GDELT event network of actors, root events only (source: The GDELT Project, https://www.gdeltproject.org/)",
+    "options": {
+        "actors": "full",
+        "directed": true,
+        "event_class": "all",
+        "min_weight": 1,
+        "root_only": true,
+        "weight": "events"
+    },
+    "schema_version": 11,
+    "stats": {
+        "bad_rows": 1,
+        "duplicate_events": 1,
+        "events_used": 14,
+        "events_without_goldstein": 1,
+        "events_without_mentions": 1,
+        "events_without_tone": 2,
+        "filtered_events": 3,
+        "missing_actor": 1,
+        "rows": 20,
+        "self_events": 1,
+        "ties_before_filter": 8
+    }
+}

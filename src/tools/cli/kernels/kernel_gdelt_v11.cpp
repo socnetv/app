@@ -202,7 +202,8 @@ QJsonObject eventsNetworkFromGraph(Graph &g, bool directed, bool withColors)
         o["mentions"] = a.value("mentions");
         o["avg_goldstein"] = stringOrNull(a.value("avg_goldstein"));
         o["avg_tone"] = stringOrNull(a.value("avg_tone"));
-        if (withColors && !a.value("avg_goldstein").isEmpty())
+        // A weight-0 edge takes the zero-weight color from the settings, not the tie's color.
+        if (withColors && !a.value("avg_goldstein").isEmpty() && out.value(v) != 0)
             o["color"] = g.edgeColor(u, v);
         return o;
     };
@@ -272,7 +273,7 @@ QJsonObject eventsNetworkFromBuilder(const GdeltEvents::Network &n, bool directe
         o["avg_goldstein"] = e.hasGoldstein ? QJsonValue(QString::number(e.meanGoldstein, 'f', 3))
                                             : QJsonValue();
         o["avg_tone"] = e.hasTone ? QJsonValue(QString::number(e.meanTone, 'f', 3)) : QJsonValue();
-        if (withColors && e.hasGoldstein)
+        if (withColors && e.hasGoldstein && GdeltEvents::round3(e.weight) != 0)
             o["color"] = GdeltEvents::goldsteinColor(e.meanGoldstein);
         if (!directed)
             o["reverse_same"] = true;

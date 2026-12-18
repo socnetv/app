@@ -1,0 +1,154 @@
+{
+    "consistency": {
+        "builder_matches_graph": true
+    },
+    "counts": {
+        "nodes": 8,
+        "ties_graph": 5
+    },
+    "dataset": {
+        "filetype": 11,
+        "name": "GDELT_Events_Synthetic_part1.export.CSV",
+        "path": "src/data/GDELT_Events_Synthetic_part1.export.CSV"
+    },
+    "kernel": "gdelt",
+    "network": {
+        "edges": [
+            {
+                "avg_goldstein": "3.000",
+                "avg_tone": "1.000",
+                "events": 1,
+                "mentions": "2",
+                "u": 1,
+                "v": 2,
+                "weight": "1"
+            },
+            {
+                "avg_goldstein": "-0.667",
+                "avg_tone": "-2.750",
+                "events": 3,
+                "mentions": "9",
+                "u": 2,
+                "v": 1,
+                "weight": "3"
+            },
+            {
+                "avg_goldstein": "0.000",
+                "avg_tone": "0.000",
+                "events": 2,
+                "mentions": "2",
+                "u": 4,
+                "v": 5,
+                "weight": "2"
+            },
+            {
+                "avg_goldstein": "0.000",
+                "avg_tone": "-0.500",
+                "events": 2,
+                "mentions": "6",
+                "u": 6,
+                "v": 3,
+                "weight": "2"
+            },
+            {
+                "avg_goldstein": "6.000",
+                "avg_tone": "2.000",
+                "events": 1,
+                "mentions": "2",
+                "u": 7,
+                "v": 8,
+                "weight": "1"
+            }
+        ],
+        "nodes": [
+            {
+                "country": "CHN",
+                "events": 4,
+                "id": 1,
+                "label": "CHN",
+                "name": "CHINA",
+                "type": null
+            },
+            {
+                "country": "USA",
+                "events": 4,
+                "id": 2,
+                "label": "USA",
+                "name": "UNITED STATES",
+                "type": null
+            },
+            {
+                "country": "CHN",
+                "events": 2,
+                "id": 3,
+                "label": "CHNGOV",
+                "name": "PREMIER",
+                "type": "GOV"
+            },
+            {
+                "country": null,
+                "events": 2,
+                "id": 4,
+                "label": "GOV",
+                "name": "MINISTER",
+                "type": "GOV"
+            },
+            {
+                "country": null,
+                "events": 2,
+                "id": 5,
+                "label": "LEG",
+                "name": "PARLIAMENT",
+                "type": "LEG"
+            },
+            {
+                "country": "USA",
+                "events": 2,
+                "id": 6,
+                "label": "USAGOV",
+                "name": "PRESIDENT",
+                "type": "GOV"
+            },
+            {
+                "country": "DEU",
+                "events": 1,
+                "id": 7,
+                "label": "DEU",
+                "name": "GERMANY",
+                "type": null
+            },
+            {
+                "country": "FRA",
+                "events": 1,
+                "id": 8,
+                "label": "FRA",
+                "name": "FRANCE",
+                "type": null
+            }
+        ]
+    },
+    "network_name": "GDELT event network of actors, 1 of 2 files unreadable (source: The GDELT Project, https://www.gdeltproject.org/)",
+    "options": {
+        "actors": "full",
+        "directed": true,
+        "event_class": "all",
+        "files": 2,
+        "min_weight": 1,
+        "root_only": false,
+        "weight": "events"
+    },
+    "schema_version": 11,
+    "stats": {
+        "bad_rows": 0,
+        "duplicate_events": 1,
+        "events_used": 9,
+        "events_without_goldstein": 0,
+        "events_without_mentions": 0,
+        "events_without_tone": 1,
+        "filtered_events": 0,
+        "missing_actor": 1,
+        "rows": 12,
+        "self_events": 1,
+        "ties_before_filter": 5
+    }
+}

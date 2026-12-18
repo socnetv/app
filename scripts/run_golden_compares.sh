@@ -1153,6 +1153,36 @@ run_case_gdelt "${GDELT_FIXTURE}" 10 --gdelt-slots 20261211181500,0 \
 run_case_gdelt "${GDELT_FIXTURE}" 10 --gdelt-index-dir "${DATA}/gdelt_feed" \
   "${BASE_GDELT}/GDELT_GKG_Synthetic__GDELT__V11__FT10__index_files.json"
 
+# GDELT event files (-f 11): actor networks. One synthetic file whose rows cover both directions,
+# role codes under a country, a mean Goldstein of exactly 0, a missing actor, a self event, a
+# repeated event id, non-numeric fields and an unreadable line. Expected values were recomputed
+# with an independent implementation of the rules (see docs/SOCNETV_CLI_REGRESSION_TOOL.md).
+EV_FIXTURE="${DATA}/GDELT_Events_Synthetic.export.CSV"
+EV_PART1="${DATA}/GDELT_Events_Synthetic_part1.export.CSV"
+EV_PART2="${DATA}/GDELT_Events_Synthetic_part2.export.CSV"
+BASE_EV="${BASE_GDELT}/GDELT_Events_Synthetic__GDELT__V11__FT11"
+run_case_gdelt "${EV_FIXTURE}" 11 "${BASE_EV}__default.json"
+run_case_gdelt "${EV_FIXTURE}" 11 --gdelt-weight goldstein "${BASE_EV}__goldstein.json"
+run_case_gdelt "${EV_FIXTURE}" 11 --gdelt-actors country "${BASE_EV}__country.json"
+run_case_gdelt "${EV_FIXTURE}" 11 --gdelt-undirected "${BASE_EV}__undirected.json"
+run_case_gdelt "${EV_FIXTURE}" 11 --gdelt-event-class cooperation "${BASE_EV}__cooperation.json"
+run_case_gdelt "${EV_FIXTURE}" 11 --gdelt-event-class conflict "${BASE_EV}__conflict.json"
+run_case_gdelt "${EV_FIXTURE}" 11 --gdelt-root-only "${BASE_EV}__root_only.json"
+run_case_gdelt "${EV_FIXTURE}" 11 --gdelt-min-weight 2 "${BASE_EV}__minw2.json"
+run_case_gdelt "${EV_FIXTURE}" 11 --gdelt-weight goldstein --gdelt-color-by-goldstein \
+  "${BASE_EV}__color_by_goldstein.json"
+run_case_gdelt "${EV_FIXTURE}" 11 --gdelt-actors country --gdelt-undirected --gdelt-weight goldstein \
+  "${BASE_EV}__country_undirected_goldstein.json"
+run_case_gdelt "${EV_FIXTURE}" 11 --gdelt-event-class conflict --gdelt-root-only --gdelt-min-weight 2 \
+  "${BASE_EV}__conflict_root_minw2.json"
+run_case_gdelt "${EV_PART1}" 11 --gdelt-add-file "${EV_PART2}" "${BASE_EV}__multi_part1_part2.json"
+run_case_gdelt "${EV_PART2}" 11 --gdelt-add-file "${EV_PART1}" "${BASE_EV}__multi_part2_part1.json"
+run_case_gdelt "${EV_PART1}" 11 --gdelt-add-file "${DATA}/gdelt_zip/truncated.zip" \
+  "${BASE_EV}__multi_unreadable_file.json"
+run_case_gdelt "${DATA}/gdelt_event_slots/20261211180000.export.CSV.zip" 11 \
+  --gdelt-add-file "${DATA}/gdelt_event_slots/20261211181500.export.CSV.zip" \
+  "${BASE_EV}__multi_slot_window.json"
+
 # CONCURRENCY STRESS (#312). The parallel degree centralities run one worker per vertex and, with
 # dropIsolates on, every worker asks every vertex whether it is isolated. A shared-state race
 # there is rare on a 4-vertex network (about 1 run in 120) but shows up in about 1 run in 4 on
