@@ -242,12 +242,11 @@ QProgressDialog QPushButton:default {
     color: #222;
 }
 
-QPushButton:disabled {
-    background-color: #32414B;
-    border: 1px solid #32414B;
-    color: #787878;
-    border-radius: 4px;
-    padding: 3px;
+QPushButton:disabled,
+QPushButton:default:disabled {
+    background-color: #eee;
+    border: 1px solid #ddd;
+    color: #999;
 }
 
 
