@@ -627,6 +627,7 @@ QRadioButton::indicator:disabled {
 
 QLineEdit,
 QSpinBox,
+QDateTimeEdit,
 QTextEdit,
 QListView,
 QPlainTextEdit,
@@ -648,6 +649,7 @@ QLineEdit, QTextEdit {
 QTableWidget:focus,QToolButton:focus,
 QDoubleSpinBox:focus, QDoubleSpinBox:hover,
 QSpinBox:focus, QSpinBox:hover,
+QDateTimeEdit:focus, QDateTimeEdit:hover,
 QLineEdit:focus, QLineEdit:hover,
 QPlainTextEdit:focus, QPlainTextEdit:hover,
 QTextEdit:focus, QTextEdit:hover{
@@ -656,11 +658,12 @@ QTextEdit:focus, QTextEdit:hover{
 
 
 /* Nice to have the background color change when hovered. */
-QPlainTextEdit:hover, QDoubleSpinBox:hover,QSpinBox:hover, QCheckBox:hover {
+QPlainTextEdit:hover, QDoubleSpinBox:hover,QSpinBox:hover, QDateTimeEdit:hover, QCheckBox:hover {
     background-color: #e2e2e2;
 }
 
 QSpinBox:disabled,
+QDateTimeEdit:disabled,
 QDoubleSpinBox:disabled,
 QTextEdit:disabled,
 QPlainTextEdit:disabled,
@@ -669,6 +672,17 @@ QLineEdit:disabled {
     color: #787878;
 }
 
+
+/* The popup calendar of a QDateTimeEdit */
+QCalendarWidget QWidget {
+    background-color: #fafafa;
+    color: #333;
+    selection-background-color: #0277BD;
+    selection-color: #fff;
+}
+QCalendarWidget QAbstractItemView:disabled {
+    color: #999;
+}
 
 /* -----------------------------------------------------------------------
  * Filter Bar (#219)
