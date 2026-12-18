@@ -32,6 +32,12 @@ enum class Feed {
     Translated  ///< the machine-translated feed
 };
 
+/// Which GDELT table a slot file belongs to.
+enum class Table {
+    Gkg,   ///< Global Knowledge Graph: `<ts>.gkg.csv.zip`
+    Events ///< Event database: `<ts>.export.CSV.zip`
+};
+
 constexpr int SlotMinutes = 15;
 
 /// Where the files and the index files live. Ends with a slash.
@@ -56,20 +62,23 @@ qint64 floorToSlot(qint64 minutes);
 /// @p count consecutive slots starting at the slot containing @p startMinutes. Empty if count < 1.
 QVector<qint64> slotRange(qint64 startMinutes, int count);
 
-/// "20261211181500.gkg.csv.zip" or "20261211181500.translation.gkg.csv.zip".
-QString fileName(qint64 slot, Feed feed);
+/// "20261211181500.gkg.csv.zip" or "20261211181500.translation.gkg.csv.zip" (Table::Gkg);
+/// "20261211181500.export.CSV.zip" or "20261211181500.translation.export.CSV.zip" (Table::Events).
+QString fileName(qint64 slot, Feed feed, Table table = Table::Gkg);
 
 /// baseUrl (a slash is added if missing) plus fileName().
-QString url(const QString &baseUrl, qint64 slot, Feed feed);
+QString url(const QString &baseUrl, qint64 slot, Feed feed, Table table = Table::Gkg);
 
-/// Reads the slot and feed out of a file name; false for any other name.
-bool slotFromFileName(const QString &name, qint64 *slot, Feed *feed);
+/// Reads the slot and feed out of a file name of @p table; false for any other name
+/// (including a file name of the other table).
+bool slotFromFileName(const QString &name, qint64 *slot, Feed *feed, Table table = Table::Gkg);
 
 /**
- * Finds the newest GKG slot of @p feed in the text of an index file (lines of "size md5 url").
- * Other files listed there (events, mentions) and the other feed's files are ignored.
+ * Finds the newest slot of @p table's files for @p feed in the text of an index file (lines of
+ * "size md5 url"). Files of other tables (mentions, the other of GKG and events) and the other
+ * feed's files are ignored.
  */
-bool latestSlotFromIndex(const QByteArray &indexText, Feed feed, qint64 *slot);
+bool latestSlotFromIndex(const QByteArray &indexText, Feed feed, qint64 *slot, Table table = Table::Gkg);
 
 /// "2026-12-11 18:00-19:00 UTC" for the window from the first slot's start to the last slot's end
 /// (same day) or "2026-12-11 23:00 - 2026-12-12 01:00 UTC" across days. Empty if slots is empty.

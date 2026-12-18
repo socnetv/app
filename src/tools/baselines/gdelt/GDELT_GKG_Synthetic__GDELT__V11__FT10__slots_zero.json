@@ -153,10 +153,14 @@
         "count": 0,
         "english": [
         ],
+        "english_events": [
+        ],
         "first_slot": "20261211181500",
         "first_url": "",
         "start": "20261211181500",
         "translated": [
+        ],
+        "translated_events": [
         ],
         "window": ""
     },

@@ -153,25 +153,29 @@ QVector<qint64> slotRange(qint64 startMinutes, int count)
     return out;
 }
 
-QString fileName(qint64 slot, Feed feed)
+QString fileName(qint64 slot, Feed feed, Table table)
 {
-    return timestamp(slot) + (feed == Feed::English ? QStringLiteral(".gkg.csv.zip")
-                                                    : QStringLiteral(".translation.gkg.csv.zip"));
+    const QString kind = table == Table::Gkg ? QStringLiteral("gkg.csv.zip")
+                                             : QStringLiteral("export.CSV.zip");
+    return timestamp(slot) + (feed == Feed::English ? QStringLiteral(".") : QStringLiteral(".translation."))
+           + kind;
 }
 
-QString url(const QString &baseUrl, qint64 slot, Feed feed)
+QString url(const QString &baseUrl, qint64 slot, Feed feed, Table table)
 {
     QString base = baseUrl;
     if (!base.endsWith(QLatin1Char('/')))
         base += QLatin1Char('/');
-    return base + fileName(slot, feed);
+    return base + fileName(slot, feed, table);
 }
 
-bool slotFromFileName(const QString &name, qint64 *slot, Feed *feed)
+bool slotFromFileName(const QString &name, qint64 *slot, Feed *feed, Table table)
 {
-    static const QRegularExpression re(
+    static const QRegularExpression gkg(
         QStringLiteral("^(\\d{14})\\.(translation\\.)?gkg\\.csv\\.zip$"));
-    const QRegularExpressionMatch m = re.match(name);
+    static const QRegularExpression events(
+        QStringLiteral("^(\\d{14})\\.(translation\\.)?export\\.CSV\\.zip$"));
+    const QRegularExpressionMatch m = (table == Table::Gkg ? gkg : events).match(name);
     if (!m.hasMatch())
         return false;
     qint64 minutes = 0;
@@ -184,7 +188,7 @@ bool slotFromFileName(const QString &name, qint64 *slot, Feed *feed)
     return true;
 }
 
-bool latestSlotFromIndex(const QByteArray &indexText, Feed feed, qint64 *slot)
+bool latestSlotFromIndex(const QByteArray &indexText, Feed feed, qint64 *slot, Table table)
 {
     bool found = false;
     qint64 best = 0;
@@ -199,7 +203,7 @@ bool latestSlotFromIndex(const QByteArray &indexText, Feed feed, qint64 *slot)
         const QString name = last.section(QLatin1Char('/'), -1);
         qint64 s = 0;
         Feed f = Feed::English;
-        if (!slotFromFileName(name, &s, &f) || f != feed)
+        if (!slotFromFileName(name, &s, &f, table) || f != feed)
             continue;
         if (!found || s > best)
         {

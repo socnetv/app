@@ -208,11 +208,12 @@ QString jsonText(const QJsonValue &v)
     return v.toVariant().toString();
 }
 
-QJsonArray namesOf(const QVector<qint64> &list, GdeltFeed::Feed feed)
+QJsonArray namesOf(const QVector<qint64> &list, GdeltFeed::Feed feed,
+                   GdeltFeed::Table table = GdeltFeed::Table::Gkg)
 {
     QJsonArray a;
     for (qint64 slot : list)
-        a.append(GdeltFeed::fileName(slot, feed));
+        a.append(GdeltFeed::fileName(slot, feed, table));
     return a;
 }
 
@@ -236,6 +237,8 @@ bool slotsSection(const QString &spec, QJsonObject *out, QString *error)
     o["first_slot"] = GdeltFeed::timestamp(GdeltFeed::floorToSlot(start));
     o["english"] = namesOf(list, GdeltFeed::Feed::English);
     o["translated"] = namesOf(list, GdeltFeed::Feed::Translated);
+    o["english_events"] = namesOf(list, GdeltFeed::Feed::English, GdeltFeed::Table::Events);
+    o["translated_events"] = namesOf(list, GdeltFeed::Feed::Translated, GdeltFeed::Table::Events);
     o["window"] = GdeltFeed::describeWindow(list);
     o["first_url"] = list.isEmpty() ? QString()
                                     : GdeltFeed::url(GdeltFeed::defaultBaseUrl(), list.first(),
@@ -260,6 +263,12 @@ QJsonArray indexSection(const QString &dirPath)
                            ? QJsonValue(GdeltFeed::timestamp(slot)) : QJsonValue();
         o["translated"] = GdeltFeed::latestSlotFromIndex(text, GdeltFeed::Feed::Translated, &slot)
                               ? QJsonValue(GdeltFeed::timestamp(slot)) : QJsonValue();
+        o["english_events"] = GdeltFeed::latestSlotFromIndex(text, GdeltFeed::Feed::English, &slot,
+                                                             GdeltFeed::Table::Events)
+                                  ? QJsonValue(GdeltFeed::timestamp(slot)) : QJsonValue();
+        o["translated_events"] = GdeltFeed::latestSlotFromIndex(text, GdeltFeed::Feed::Translated, &slot,
+                                                                GdeltFeed::Table::Events)
+                                     ? QJsonValue(GdeltFeed::timestamp(slot)) : QJsonValue();
         arr.append(o);
     }
     return arr;

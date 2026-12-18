@@ -14,28 +14,38 @@
     "index_files": [
         {
             "english": "20261211121500",
+            "english_events": null,
             "file": "lastupdate-malformed.txt",
-            "translated": null
+            "translated": null,
+            "translated_events": null
         },
         {
             "english": null,
+            "english_events": "20261211181500",
             "file": "lastupdate-no-gkg.txt",
-            "translated": null
+            "translated": null,
+            "translated_events": null
         },
         {
             "english": "20261211183000",
+            "english_events": null,
             "file": "lastupdate-several.txt",
-            "translated": "20261211184500"
+            "translated": "20261211184500",
+            "translated_events": null
         },
         {
             "english": null,
+            "english_events": null,
             "file": "lastupdate-translation.txt",
-            "translated": "20261211180000"
+            "translated": "20261211180000",
+            "translated_events": "20261211180000"
         },
         {
             "english": "20261211181500",
+            "english_events": "20261211181500",
             "file": "lastupdate.txt",
-            "translated": null
+            "translated": null,
+            "translated_events": null
         }
     ],
     "kernel": "gdelt",

@@ -157,6 +157,12 @@
             "20280229000000.gkg.csv.zip",
             "20280229001500.gkg.csv.zip"
         ],
+        "english_events": [
+            "20280228233000.export.CSV.zip",
+            "20280228234500.export.CSV.zip",
+            "20280229000000.export.CSV.zip",
+            "20280229001500.export.CSV.zip"
+        ],
         "first_slot": "20280228233000",
         "first_url": "https://data.gdeltproject.org/gdeltv2/20280228233000.gkg.csv.zip",
         "start": "20280228233100",
@@ -165,6 +171,12 @@
             "20280228234500.translation.gkg.csv.zip",
             "20280229000000.translation.gkg.csv.zip",
             "20280229001500.translation.gkg.csv.zip"
+        ],
+        "translated_events": [
+            "20280228233000.translation.export.CSV.zip",
+            "20280228234500.translation.export.CSV.zip",
+            "20280229000000.translation.export.CSV.zip",
+            "20280229001500.translation.export.CSV.zip"
         ],
         "window": "2028-02-28 23:30 - 2028-02-29 00:30 UTC"
     },
