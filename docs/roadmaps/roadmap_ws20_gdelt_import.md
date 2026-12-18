@@ -130,10 +130,10 @@ How it reaches the network, among the options the file formats and UI already of
   It keeps the number, not a rendering of it.
 - **Edge label (rejected as the carrier).** A label is display text. It would not be numeric for
   filters or export, and it competes with the weight shown on the canvas.
-- **Edge color (view option only, later).** Color loses the value (a handful of bins) and is a
+- **Edge color (view option only).** Color loses the value (a handful of bins) and is a
   styling choice that other commands overwrite. As an optional "color ties by tone" setting in the
-  import dialog (P2), using a diverging scale, it helps reading the map; the attribute stays the
-  data.
+  import dialog (`Options::colorByTone`, implemented in P2), using a diverging scale, it helps
+  reading the map; the attribute stays the data.
 
 Implemented as the edge attribute `avg_tone`, written with 3 decimals (exact binary ties round
 half up). Each pair accumulates the tone sum and the count of articles with a usable tone, where
@@ -190,8 +190,12 @@ source language is deferred until the translation-info field format is confirmed
 
 ### Window size
 
-No hard cap. The dialog shows an estimate (files x approximate size) and warns above a threshold
-before starting. Cancel must work between files and inside a file's parse loop (WS15 pattern).
+No hard cap. The dialog shows an estimate (files x approximate size) and, above 100 MB, shows a
+warning and asks for confirmation before starting. Cancel works during the download (the fetcher
+aborts and removes the partial files). The parser also checks a cancel flag between files
+(`Graph::gdeltBuildCancel()`), but the GUI offers no cancel for the build phase after the download
+(it takes seconds), and nothing is checked inside a file's parse loop; the WS15 progress and
+cancel pattern is not applied here.
 
 ## Testing
 
@@ -218,7 +222,8 @@ before starting. Cancel must work between files and inside a file's parse loop (
   11,630 ties; with minimum weight 2: 435 nodes, 1,246 ties). Repeat this by hand after changing
   the builder.
 - Fetcher/dialog (P2): driven through `--interactive-script` against the real app, with a local
-  test server standing in for the feed so runs do not depend on GDELT availability.
+  test server standing in for the feed so runs do not depend on GDELT availability (see the P2
+  design section for what was checked).
 
 ## P2 design (approved)
 
@@ -254,17 +259,23 @@ before starting. Cancel must work between files and inside a file's parse loop (
 
 ## Documentation
 
-The SocNetV manual on the website (`src/content/docs/manual/` in the website repository) must
-describe the GDELT import when it reaches users (P2): where it is in the menu, the dialog options,
-the citation, the size warning, what a co-mention network means and does not mean, and the
-`socnetv-cli -f 10` options. It also needs a GDELT page for the data source and its terms. A
-Parser/CLI-only release (P1) is documented in the changelog only.
+The SocNetV manual on the website (`src/content/docs/manual/` in the website repository) describes
+the import: `generate.mdx` (menu path, dialog options, what a co-mention network means and does
+not mean, size and missing-file behavior, the macOS download note, the citation), `cli.mdx`
+(`-f 10`, the `gdelt` kernel and its options) and `interactive-script.mdx` (`gdelt-import`,
+`gdelt-open`). The pages are written; they are committed in the website repository separately from
+this one. The repository docs: `CHANGELOG.md`, `docs/SOCNETV_CLI_REGRESSION_TOOL.md` and
+`docs/SOCNETV_INTERACTIVE_SCRIPT.md`.
 
 ## Open items
 
-- Parser-route option plumbing (see Design).
-- Translation-info field format and per-language filtering.
-- miniz upstream security status and version to pin.
+- Translation-info field format and per-language filtering (deferred until checked on real data).
+- Cancel for the build phase after the download, and progress inside a file (WS15 pattern).
+- Windows and Linux: the download path was not tested against the real feed; the Windows build
+  with the GUI code was not run by hand.
+- macOS downloads go through the system `curl`; a native implementation (`NSURLSession`) or an
+  OpenSSL-enabled Qt would remove that dependency.
+- No automated test for the fetcher and dialog (checked by hand and by scripted runs).
 - Whether P3 should require the signed-network guards of WS18 to be released first (Goldstein
   scale weights can be negative).
 
