@@ -118,6 +118,15 @@ report-triad-census [csv]
 `report-clustering-coefficient` and `report-triad-census` have no `weights` token (both fix
 `considerWeights = true`).
 
+## GDELT import
+
+| Command | Effect |
+|---|---|
+| `gdelt-import <start> <count> <english\|translated\|both> <entity> <minWeight> <tone\|plain>` | Network → Create from GDELT without its dialog. `<start>` is the first 15-minute slot as `YYYYMMDDHHMMSS` (UTC); `<entity>` is `persons`, `organizations`, `themes` or `locations`; `tone` colors the ties by tone. Advances when the network is built. |
+| `gdelt-open <entity> <minWeight> <tone\|plain> <file>...` | The same for GKG files on disk. |
+
+The environment variable `SOCNETV_GDELT_BASE_URL` replaces `https://data.gdeltproject.org/gdeltv2/` as the download address, so a script can be run against a local test server.
+
 ## Canvas / bulk edit
 
 | Command | Effect |
