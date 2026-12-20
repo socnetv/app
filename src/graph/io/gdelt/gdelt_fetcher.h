@@ -53,6 +53,7 @@ public:
     struct Item {
         qint64 slot = 0;
         GdeltFeed::Feed feed = GdeltFeed::Feed::English;
+        GdeltFeed::Table table = GdeltFeed::Table::Gkg;
     };
 
     /// What a finished fetch produced.
@@ -99,7 +100,7 @@ public:
     void cancel();
 
     /// Reads the index file of @p feed and reports the newest slot it lists.
-    void fetchLatestSlot(GdeltFeed::Feed feed);
+    void fetchLatestSlot(GdeltFeed::Feed feed, GdeltFeed::Table table = GdeltFeed::Table::Gkg);
 
 signals:
     /// @p filesDone of @p filesTotal resolved so far (downloaded, not available or failed);
@@ -141,7 +142,7 @@ private:
     void startJobCurl(int index);
     void onCurlFinished(int index, int exitCode, int exitStatus);
     void pollCurlProgress();
-    void fetchLatestSlotCurl(GdeltFeed::Feed feed);
+    void fetchLatestSlotCurl(GdeltFeed::Feed feed, GdeltFeed::Table table);
     qint64 totalBytes() const;
 
     QNetworkAccessManager m_nam;

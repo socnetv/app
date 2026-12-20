@@ -18,6 +18,7 @@
 
 #include "../graph/io/gdelt/gdelt_feed.h"
 #include "../graph/io/gdelt/gdelt_gkg.h"
+#include "../graph/io/gdelt/gdelt_events.h"
 
 class QCheckBox;
 class QComboBox;
@@ -26,6 +27,7 @@ class QLabel;
 class QPushButton;
 class QRadioButton;
 class QSpinBox;
+class QStackedWidget;
 class GdeltFetcher;
 
 /**
@@ -38,18 +40,26 @@ class DialogGdeltImport : public QDialog
 {
     Q_OBJECT
 public:
+    /// What kind of network to build.
+    enum class Kind {
+        CoMention, ///< entities tied by the articles that mention both (GKG files)
+        Events     ///< actors tied by the events between them (Event database files)
+    };
+
     /// Which feeds to download.
     enum class Language { English, Translated, Both };
 
     /// What the user chose. Valid after the dialog is accepted.
     struct Choices
     {
+        Kind kind = Kind::CoMention;
         bool useLocalFiles = false;
         QStringList localFiles;              ///< GKG files (.csv or .zip), when useLocalFiles
         Language language = Language::English;
         qint64 startSlot = 0;                ///< first slot, minutes since the epoch (UTC)
         int slotCount = 0;
-        GdeltGkg::Options options;           ///< additionalFiles is not filled in here
+        GdeltGkg::Options options;           ///< Kind::CoMention; additionalFiles is not filled in here
+        GdeltEvents::Options eventOptions;   ///< Kind::Events; additionalFiles is not filled in here
     };
 
     explicit DialogGdeltImport(QWidget *parent = nullptr);
@@ -61,12 +71,13 @@ public:
     QVector<qint64> slotList() const;
 
     /// Approximate download size in MB for @p slotCount slots of @p language.
-    static double estimatedMegabytes(int slotCount, Language language);
+    static double estimatedMegabytes(int slotCount, Language language, Kind kind = Kind::CoMention);
 
     /// Above this estimate the dialog shows a warning and asks for confirmation.
     static constexpr double WarnMegabytes = 100.0;
 
 private slots:
+    void onKindChanged();
     void onSourceChanged();
     void onChooseFiles();
     void onLatest();
@@ -76,6 +87,21 @@ private slots:
 private:
     void loadSettings();
     void saveSettings() const;
+
+    Kind kind() const;
+
+    QLabel *m_introLabel;
+    QComboBox *m_kindCombo;
+    QLabel *m_kindNote;
+    QStackedWidget *m_optionsStack;
+    // Events options
+    QComboBox *m_actorsCombo;
+    QComboBox *m_weightCombo;
+    QComboBox *m_eventClassCombo;
+    QCheckBox *m_rootOnlyCheck;
+    QComboBox *m_directionCombo;
+    QSpinBox *m_evMinSpin;
+    QCheckBox *m_goldsteinColorCheck;
 
     QRadioButton *m_downloadRadio;
     QRadioButton *m_localRadio;

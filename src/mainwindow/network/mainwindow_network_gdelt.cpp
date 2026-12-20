@@ -72,15 +72,25 @@ void MainWindow::gdeltImportStart(const DialogGdeltImport::Choices &choices)
     {
         if (files.isEmpty())
             return;
-        GdeltGkg::Options options = m_gdeltChoices.options;
-        options.additionalFiles = files.mid(1);
-
         initApp();
-        activeGraph->gdeltOptionsSet(options);
+        const bool events = m_gdeltChoices.kind == DialogGdeltImport::Kind::Events;
+        if (events)
+        {
+            GdeltEvents::Options options = m_gdeltChoices.eventOptions;
+            options.additionalFiles = files.mid(1);
+            activeGraph->gdeltEventOptionsSet(options);
+        }
+        else
+        {
+            GdeltGkg::Options options = m_gdeltChoices.options;
+            options.additionalFiles = files.mid(1);
+            activeGraph->gdeltOptionsSet(options);
+        }
         m_gdeltLoading = true;
         QApplication::setOverrideCursor(QCursor(Qt::WaitCursor));
         statusMessage(tr("Building the GDELT network..."));
-        activeGraph->loadFile(files.first(), QStringLiteral("UTF-8"), FileType::GDELT_GKG,
+        activeGraph->loadFile(files.first(), QStringLiteral("UTF-8"),
+                              events ? FileType::GDELT_EVENTS : FileType::GDELT_GKG,
                               QString(), 0, false);
     };
 
@@ -105,10 +115,12 @@ void MainWindow::gdeltImportStart(const DialogGdeltImport::Choices &choices)
 
     QVector<GdeltFetcher::Item> items;
     const QVector<qint64> slotList = GdeltFeed::slotRange(choices.startSlot, choices.slotCount);
+    const GdeltFeed::Table table = choices.kind == DialogGdeltImport::Kind::Events
+                                       ? GdeltFeed::Table::Events : GdeltFeed::Table::Gkg;
     auto addFeed = [&](GdeltFeed::Feed feed)
     {
         for (qint64 slot : slotList)
-            items.push_back({slot, feed});
+            items.push_back({slot, feed, table});
     };
     if (choices.language != DialogGdeltImport::Language::Translated)
         addFeed(GdeltFeed::Feed::English);

@@ -108,7 +108,7 @@ void GdeltFetcher::start(const QVector<Item> &items, const QString &targetDir)
     {
         Job job;
         job.item = items.at(i);
-        job.name = GdeltFeed::fileName(job.item.slot, job.item.feed);
+        job.name = GdeltFeed::fileName(job.item.slot, job.item.feed, job.item.table);
         job.path = QDir(targetDir).filePath(job.name);
         m_jobs.append(job);
         m_pending.append(i);
@@ -160,7 +160,7 @@ void GdeltFetcher::startJob(int index)
     }
 
     job.state = State::Running;
-    job.reply = m_nam.get(makeRequest(GdeltFeed::url(m_baseUrl, job.item.slot, job.item.feed)));
+    job.reply = m_nam.get(makeRequest(GdeltFeed::url(m_baseUrl, job.item.slot, job.item.feed, job.item.table)));
     connect(job.reply, &QNetworkReply::readyRead, this, [this, index]() { onReadyRead(index); });
     connect(job.reply, &QNetworkReply::downloadProgress, this,
             [this, index](qint64 received, qint64) { onProgress(index, received); });
@@ -296,7 +296,7 @@ void GdeltFetcher::startJobCurl(int index)
     QProcess *proc = new QProcess(this);
     job.proc = proc;
     proc->setProgram(m_curlPath);
-    proc->setArguments(curlArguments(GdeltFeed::url(m_baseUrl, job.item.slot, job.item.feed),
+    proc->setArguments(curlArguments(GdeltFeed::url(m_baseUrl, job.item.slot, job.item.feed, job.item.table),
                                      job.path, kMaxFileBytes));
     connect(proc, &QProcess::finished, this,
             [this, index](int code, QProcess::ExitStatus st) { onCurlFinished(index, code, int(st)); });
@@ -466,11 +466,11 @@ void GdeltFetcher::cancel()
     maybeFinish();
 }
 
-void GdeltFetcher::fetchLatestSlot(GdeltFeed::Feed feed)
+void GdeltFetcher::fetchLatestSlot(GdeltFeed::Feed feed, GdeltFeed::Table table)
 {
     if (m_useCurl && curlUsable())
     {
-        fetchLatestSlotCurl(feed);
+        fetchLatestSlotCurl(feed, table);
         return;
     }
     QNetworkReply *reply = m_nam.get(makeRequest(m_baseUrl + GdeltFeed::indexFileName(feed)));
@@ -479,14 +479,14 @@ void GdeltFetcher::fetchLatestSlot(GdeltFeed::Feed feed)
         if (reply->bytesAvailable() > kMaxIndexBytes)
             reply->abort();
     });
-    connect(reply, &QNetworkReply::finished, this, [this, reply, feed]() {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, feed, table]() {
         m_indexReplies.removeAll(reply);
         reply->deleteLater();
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         if (reply->error() == QNetworkReply::SslHandshakeFailedError && curlUsable())
         {
             m_useCurl = true;
-            fetchLatestSlotCurl(feed);
+            fetchLatestSlotCurl(feed, table);
             return;
         }
         if (reply->error() != QNetworkReply::NoError || status != 200)
@@ -497,19 +497,19 @@ void GdeltFetcher::fetchLatestSlot(GdeltFeed::Feed feed)
             return;
         }
         qint64 slot = 0;
-        if (GdeltFeed::latestSlotFromIndex(reply->readAll(), feed, &slot))
+        if (GdeltFeed::latestSlotFromIndex(reply->readAll(), feed, &slot, table))
             emit latestSlotFound(feed, slot);
         else
-            emit latestSlotFailed(feed, tr("The index file lists no GKG file"));
+            emit latestSlotFailed(feed, tr("The index file lists no file of the requested kind"));
     });
 }
 
-void GdeltFetcher::fetchLatestSlotCurl(GdeltFeed::Feed feed)
+void GdeltFetcher::fetchLatestSlotCurl(GdeltFeed::Feed feed, GdeltFeed::Table table)
 {
     QProcess *proc = new QProcess(this);
     proc->setProgram(m_curlPath);
     proc->setArguments(curlArguments(m_baseUrl + GdeltFeed::indexFileName(feed), QString(), kMaxIndexBytes));
-    auto done = [this, proc, feed](int code, QProcess::ExitStatus st) {
+    auto done = [this, proc, feed, table](int code, QProcess::ExitStatus st) {
         const QByteArray body = proc->readAllStandardOutput();
         const QString err = QString::fromLocal8Bit(proc->readAllStandardError()).trimmed();
         proc->deleteLater();
@@ -521,10 +521,10 @@ void GdeltFetcher::fetchLatestSlotCurl(GdeltFeed::Feed feed)
             return;
         }
         qint64 slot = 0;
-        if (GdeltFeed::latestSlotFromIndex(body, feed, &slot))
+        if (GdeltFeed::latestSlotFromIndex(body, feed, &slot, table))
             emit latestSlotFound(feed, slot);
         else
-            emit latestSlotFailed(feed, tr("The index file lists no GKG file"));
+            emit latestSlotFailed(feed, tr("The index file lists no file of the requested kind"));
     };
     connect(proc, &QProcess::finished, this, done);
     connect(proc, &QProcess::errorOccurred, this, [this, proc, feed](QProcess::ProcessError e) {
