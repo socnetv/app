@@ -153,16 +153,26 @@ void MainWindow::gdeltImportStart(const DialogGdeltImport::Choices &choices)
     connect(m_gdeltFetcher, &GdeltFetcher::progress, this,
             [this](int done, int total, qint64 bytes)
             {
-                if (!m_gdeltProgress)
+                // QProgressDialog::setValue() runs the event loop on a modal dialog and then
+                // reads its own progress bar again. Another transfer can end in that window and
+                // finished() would delete the dialog under it. So: no nested updates, and a
+                // dialog that finished() retires while an update is running is deleted here,
+                // after setValue() returns.
+                if (!m_gdeltProgress || m_gdeltProgressBusy)
                     return;
-                // setValue() runs the event loop on a modal dialog, so another transfer can end
-                // and finished() can delete the dialog before it returns: set the label first
-                // and touch nothing afterwards.
-                m_gdeltProgress->setMaximum(total);
-                m_gdeltProgress->setLabelText(
+                QProgressDialog *dialog = m_gdeltProgress;
+                m_gdeltProgressBusy = true;
+                dialog->setMaximum(total);
+                dialog->setLabelText(
                     tr("Downloading GDELT files... %1 of %2 (%3 MB)")
                         .arg(done).arg(total).arg(bytes / 1048576.0, 0, 'f', 1));
-                m_gdeltProgress->setValue(done);
+                dialog->setValue(done);
+                m_gdeltProgressBusy = false;
+                if (m_gdeltProgressRetired == dialog)
+                {
+                    m_gdeltProgressRetired = nullptr;
+                    dialog->deleteLater();
+                }
             });
 
     connect(m_gdeltFetcher, &GdeltFetcher::finished, this,
@@ -171,7 +181,10 @@ void MainWindow::gdeltImportStart(const DialogGdeltImport::Choices &choices)
                 if (m_gdeltProgress)
                 {
                     m_gdeltProgress->hide();
-                    m_gdeltProgress->deleteLater();
+                    if (m_gdeltProgressBusy)
+                        m_gdeltProgressRetired = m_gdeltProgress; // deleted by the progress handler
+                    else
+                        m_gdeltProgress->deleteLater();
                     m_gdeltProgress = nullptr;
                 }
 
@@ -196,7 +209,7 @@ void MainWindow::gdeltImportStart(const DialogGdeltImport::Choices &choices)
                         detail += tr("\n\nReason: %1").arg(result.lastError);
                     if (!result.failed.isEmpty())
                         detail += tr("\n\nYou can download the files in a browser and use "
-                                     "\"Open GKG file(s) from disk\".");
+                                     "the \"Open ... file(s) from disk\" option of this dialog.");
                     gdeltReportError(tr("Nothing to build the network from"), detail);
                     gdeltScriptStepDone();
                     return;

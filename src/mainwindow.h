@@ -682,6 +682,8 @@ private:
     DialogWebCrawler *m_WebCrawlerDialog;
     GdeltFetcher *m_gdeltFetcher = nullptr;
     QProgressDialog *m_gdeltProgress = nullptr;
+    QProgressDialog *m_gdeltProgressRetired = nullptr; ///< retired while its setValue() was running
+    bool m_gdeltProgressBusy = false;                  ///< inside QProgressDialog::setValue()
     std::unique_ptr<QTemporaryDir> m_gdeltTempDir; ///< holds the downloaded files until the load ends
     DialogGdeltImport::Choices m_gdeltChoices;
     QString m_gdeltNote;                           ///< "N of M files" summary for the status bar
