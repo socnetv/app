@@ -67,7 +67,8 @@ Golden baselines, dataset coverage, and benchmarking, supporting every other wor
 Roadmap: [`docs/roadmaps/roadmap_ws8_io_layer_stabilization.md`](roadmaps/roadmap_ws8_io_layer_stabilization.md)
 
 Consolidate per-format IO dispatch behind a single `FormatHandler` registry, replacing
-hand-maintained per-format switch statements.
+hand-maintained per-format switch statements, and replace the chain of file-open prompts with one
+"Open network" dialog (#314).
 
 ---
 

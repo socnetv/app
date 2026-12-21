@@ -24,13 +24,20 @@ truth: `Parser::load()`'s switch becomes a lookup + uniform call; `Graph::saveTo
 becomes the same; the two `mainwindow.cpp` switches become lookups into the same table's
 `displayName`/`fileDialogFilter`/`singleRelationOnly` fields.
 
+WS8 also covers the user-facing end of the same problem: the file-open flow (#314) is a chain of
+separate prompts that each re-derive the format. A single "Open network" dialog, fed by the registry's
+format metadata, replaces them (see "Unified Open network dialog" below).
+
 **Non-goals (matching WS4's own constraints):** no parsing behavior changes, no numeric/semantic
-output changes — this is purely consolidating *dispatch*, not touching what any format parser does
-internally. Golden regression parity required throughout, same as every other workstream.
+output changes — dispatch consolidation does not touch what any format parser does internally.
+The Open network dialog changes only how the user picks the format and options, and passes the same
+values to the parsers as today. Golden regression parity required throughout, same as every other
+workstream.
 
 ## Status
 
-📋 Design drafted, not yet started. Previously three aspirational bullet points in
+📋 Design drafted, not yet started. Amended 2026-12-21: GDELT formats added to the format list, the
+file-open flow added as W8.7–W8.10 (#314). Previously three aspirational bullet points in
 `ARCHITECTURAL_REFACTORING_ROADMAP.md` with no dedicated file — fleshed out here after confirming
 via direct code reading that the scope is real and distinct from WS4 (not a duplicate/leftover).
 
@@ -67,7 +74,28 @@ Confirmed by direct reading, not assumption:
    `EDGELIST_SIMPLE`) to a human-readable name, used only to warn the user that a multi-relation
    graph will lose relations on export to a single-relation-only format.
 
-Every one of these four locations must be updated by hand whenever a format is added, renamed, or
+5. **The file-open flow in `src/mainwindow/network/mainwindow_network_file.cpp`** repeats the
+   per-format knowledge in four more places, each hand-kept in sync:
+   - the filter-string → `FileType` matching in `slotNetworkFileDialogFilterSelected()`;
+   - the extension → `FileType` chain in `slotNetworkFileChoose()` (used for startup and recent files),
+     whose "known extension" test omits `.xml`, `.adj`, `.txt`, `.list` and `.lst`, so those files get
+     the "ambiguous extension" prompt although later branches handle them;
+   - the "ambiguous extension" format list, compared against untranslated strings (so it only works in
+     English), where the "Pajek" entry tests for `"GraphML"` a second time and can never be chosen;
+   - the `FileType` → format-name switch in `slotNetworkFileLoaded()` (a new `FileType` without a case
+     ends in an "Unrecognized format" error).
+
+   `slotNetworkImportEdgeList()` adds a weighted/simple prompt before the file dialog.
+
+   The format-dependent prompts after the file dialog (preview and encoding, "Node labels?", column
+   delimiter, two-mode import mode) live in `slotNetworkFilePreview()` and `slotNetworkFileLoad()`.
+
+Two formats were added after this roadmap was drafted: `GDELT_GKG` and `GDELT_EVENTS` (WS20). They are
+import-only, are parsed through `parseAsGdeltGkg()` / `parseAsGdeltEvents()`, and are opened through
+the GDELT dialog, not the file-dialog switch. The registry therefore has 11 import formats, not 9.
+Line numbers quoted above predate the `MainWindow` split; use the function names.
+
+Every one of these locations must be updated by hand whenever a format is added, renamed, or
 gains/loses a capability (e.g. export support, multi-relation support). Nothing enforces they stay
 in sync — the GML/TWOMODE export gap above is exactly the kind of drift this produces silently.
 
@@ -87,9 +115,15 @@ Nothing shipped yet.
   match. No dispatch changes yet — completion criteria: build passes, golden regression unchanged.
 
 - **W8.2 — Introduce `FormatHandler` struct and registry.** Add the struct above (see Goal) and a
-  `QList<FormatHandler>` populated with all 9 import formats + 7 export formats, built from the
-  actual current per-format metadata (extensions, display names, capability flags) gathered in
-  W8.1. Registry exists but nothing consumes it yet. Completion criteria: build passes.
+  `QList<FormatHandler>` populated with all 11 import formats (including the two GDELT formats) + 7
+  export formats, built from the actual current per-format metadata (extensions, display names,
+  capability flags) gathered in W8.1. The struct also gains the list of file extensions, so the
+  filter strings and the extension → format lookup both derive from it. Registry exists but nothing
+  consumes it yet. Completion criteria: build passes.
+
+  *Order note:* the metadata fields (names, extensions, filters, flags) can land and be consumed
+  (W8.5, W8.7–W8.9) before the `parse`/`exportTo` function pointers are wired in (W8.3, W8.4).
+  The Open network dialog needs only the metadata.
 
 - **W8.3 — Migrate `Parser::load()` to registry-backed dispatch.** Replace the `switch` with a
   lookup + uniform call through the registry. Completion criteria: `run_golden_compares.sh` and
@@ -98,9 +132,10 @@ Nothing shipped yet.
 - **W8.4 — Migrate `Graph::saveToFile()` to registry-backed dispatch.** Same treatment for export.
   Completion criteria: golden IO roundtrip baselines unchanged.
 
-- **W8.5 — Migrate both `mainwindow.cpp` switches to registry lookups.** File-dialog filter string
-  and the single-relation-only warning both read from the same registry instead of their own
-  hand-maintained copies. Completion criteria: manual smoke test — open each supported format via
+- **W8.5 — Migrate the `MainWindow` switches to registry lookups.** File-dialog filter string,
+  the single-relation-only warning, the format-name switch in `slotNetworkFileLoaded()` and the
+  filter-string / extension lookups in `mainwindow_network_file.cpp` all read from the registry
+  instead of their own hand-maintained copies. Completion criteria: manual smoke test — open each supported format via
   the file dialog, confirm filter strings unchanged; trigger the multi-relation export warning on
   one of the four affected formats, confirm the message is unchanged.
 
@@ -109,6 +144,67 @@ Nothing shipped yet.
   explicitly whether to implement the missing exporters or document why they're intentionally
   import-only, rather than leaving it as an undocumented gap only discoverable by reading two
   switches side by side.
+
+### Unified Open network dialog (#314)
+
+Replaces the current chain: file dialog (the filter picks the format) → preview and encoding dialog →
+"Node labels?" message box → delimiter text box, plus the edge-list weighted/simple prompt and the
+"ambiguous extension" prompt. After the native file picker, one dialog for **all formats**:
+
+- format (detected, overridable) and encoding;
+- format-specific options in a stacked panel, as in the GDELT dialog: adjacency (first line has
+  labels; delimiter: auto, space, tab, comma, semicolon, pipe, custom), edge lists (weighted or
+  simple; delimiter), two-mode (bipartite, person network or event network);
+- a live preview with the chosen encoding and delimiter, and a one-line check under it (for example
+  "row 4 has 23 columns, row 1 has 24: not a square matrix");
+- the options are remembered per format.
+
+The parsers already receive every one of these values through `ParseConfig`, and `socnetv-cli` does
+not go through the dialog, so it is unchanged. Startup files, recent files and the Import submenu all go
+through the same dialog (the Import entries pre-select the format). The interactive-script mode has no
+generic open command, only `gdelt-open`. `--encoding` currently skips the preview but not the later
+prompts; with the dialog it should skip the encoding choice only (to be settled in W8.8).
+
+- **W8.7 — Format and option detection helper (QtCore, no widgets).** Given the raw bytes and the file
+  name, returns the likely format (extension first, content to settle ambiguity), the delimiter, whether
+  the first line holds labels, and the column counts the preview needs. Lives in `src/graph/io/`.
+  Completion criteria: a `socnetv-cli` check that runs it over every file in `src/data/` (55) and
+  matches the known format of each, with negative controls (a GraphML file renamed `.csv`, a
+  tab-separated GDELT export, a ragged matrix), and the independent-verification step of WS6.8.
+  Depends on W8.2 (extensions come from the registry).
+
+- **W8.8 — The dialog.** Replaces `DialogPreviewFile`, the "Node labels?" box, the delimiter
+  `QInputDialog`, the edge-list prompt and the ambiguous-extension prompt; removes the three defects
+  listed in Background item 5 along with them. Subsumes the dialog-text part of #302 (trailing
+  delimiters; the title typo); the row-mismatch error hint stays in `parser_adjacency.cpp`.
+  Also adds one text-decoding helper, `decodeText(rawData, codecName)`, in the IO layer. The 12 parser
+  call sites that repeat `QTextCodec::codecForName(...)->toUnicode(rawData)` call it instead, and it
+  falls back to UTF-8 on an unknown name (today `codecForName` returns null and the next line
+  dereferences it). The dialog's encoding list comes from the same place.
+  Completion criteria: manual test list per format (open each of the 55 data files through the dialog,
+  recent files, startup file argument, Import submenu, cancel at every step), since the dialog is
+  GUI-only; a `socnetv-cli` check of `decodeText` (valid and unknown names, a non-UTF-8 file).
+
+- **W8.9 — GDELT files.** *Open decision.* A GDELT export opened through the generic dialog is today a
+  confusing failure. Options: (a) detection recognises `*.export.CSV[.zip]` / `*.gkg.csv[.zip]` and the
+  dialog offers "Open with the GDELT options", handing the file to the GDELT dialog in its from-disk
+  mode; (b) no hand-off, only a clear message that the file looks like GDELT data and where to open it;
+  (c) both GDELT formats become ordinary entries in the format list, with their options embedded.
+  (c) would duplicate the GDELT dialog's options and is not recommended; (a) or (b) to be decided.
+
+- **W8.10 — Cleanup.** Delete what the dialog made dead (`DialogPreviewFile`, the extension chains,
+  the string-matching slots), update the manual's file-formats and import pages and the changelog.
+
+Dependency order: W8.1 → W8.2 → W8.5 → W8.7 → W8.8 → W8.9 → W8.10. W8.3, W8.4 and W8.6 are independent
+of the dialog and can come before or after.
+
+**Open items.** Text decoding uses `QTextCodec` (Qt 5 compatibility module, `Core5Compat`). It stays
+for now: measured with Qt 6.10.1 on macOS, `QStringConverter` offers 8 encodings (UTF-8/16/32 and
+ISO-8859-1) against 59 for `QTextCodec`, because the official macOS Qt build has no ICU. A switch would
+drop 51, among them windows-1253 and ISO-8859-7 (Greek), the other windows-125x and KOI8 code pages and
+the CJK encodings. Linux builds with ICU would offer more; Windows was not measured. With `decodeText`
+as the single call site, a later move to `QStringConverter` with `QTextCodec` as the fallback changes
+one function.
 
 ### Related, but distinct — #8 Enhance GML format support
 
@@ -126,4 +222,6 @@ alongside or after the `FormatHandler` migration, not blocked on it.
   non-goals.
 - Migrate one switch at a time (W8.3 → W8.4 → W8.5), golden-regression-verified after each, not as
   one large combined change.
+- The Open network dialog (W8.7–W8.10) lands in small commits: the detection helper first, with its
+  CLI check, then the dialog, then the cleanup. No old prompt is removed before its replacement works.
 - `run_golden_compares.sh` and `run_golden_io_roundtrip.sh` must pass after every milestone.
