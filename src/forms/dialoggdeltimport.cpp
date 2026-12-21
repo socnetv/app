@@ -285,6 +285,8 @@ void DialogGdeltImport::onKindChanged()
 {
     const bool events = kind() == Kind::Events;
     m_optionsStack->setCurrentIndex(events ? 1 : 0);
+    m_localRadio->setText(events ? tr("Open GDELT event file(s) from disk")
+                                 : tr("Open GKG file(s) from disk"));
     if (events)
     {
         m_introLabel->setText(
@@ -424,7 +426,8 @@ void DialogGdeltImport::updateEstimate()
 
     const double mb = estimatedMegabytes(list.size(), Language(m_languageCombo->currentData().toInt()), kind());
     QString text = tr("%1 file(s) per feed, about %2 MB to download.")
-                       .arg(list.size()).arg(qRound(mb));
+                       .arg(list.size())
+                       .arg(mb < 1.0 ? QStringLiteral("<1") : QString::number(qRound(mb)));
     if (mb > WarnMegabytes)
         text += tr(" <b>This is a large download.</b>");
     m_estimateLabel->setText(text);
