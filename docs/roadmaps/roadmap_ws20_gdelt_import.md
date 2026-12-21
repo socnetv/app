@@ -11,8 +11,8 @@ interactions between the actors. The dialog and the documentation must say so.
 
 ## Status
 
-**In progress (started 2026-12-12).** P1 (headless core) and P2 (GUI) are implemented; P3, P4
-and E are not started. Scoping and feasibility checked against the live feeds (2026-12-11).
+**In progress (started 2026-12-12).** P1 (headless core), P2 (GUI) and P3 (event networks) are
+implemented; P4 and E are not started. Scoping and feasibility checked against the live feeds (2026-12-11).
 
 P1 and P2 steps:
 
@@ -28,6 +28,10 @@ P1 and P2 steps:
 | P2.4 | `DialogGdeltImport`, Network menu and Auto Create entries, download-then-load flow, derived-network handling in `Graph::graphFileLoaded` and `slotNetworkFileLoaded` | done |
 | P2.5 | Interactive-script commands `gdelt-import` and `gdelt-open`, `SOCNETV_GDELT_BASE_URL` override; manual GUI testing | done |
 | P2.6 | Docs: CHANGELOG, CLI regression doc, website manual (written, not yet committed in the website repository) | done |
+| P3.1 | `GdeltEvents::NetworkBuilder`, `FileType::GDELT_EVENTS = 11`, `parser_gdelt_events.cpp`, options on `Graph` and the headless loader | done |
+| P3.2 | `gdelt` kernel `-f 11`, CLI options, synthetic fixtures, 15 baselines, independent verification | done |
+| P3.3 | Dialog network type with event options and tooltips, `GdeltFeed::Table`, fetcher table kind, `gdelt-events-import` / `gdelt-events-open` | done |
+| P3.4 | Docs: CHANGELOG, CLI regression doc, this file, website manual (not committed until a release) | done |
 
 ## Scope
 
@@ -35,7 +39,7 @@ P1 and P2 steps:
 |-------|---------|------------|
 | P1 | Headless core: zip reading, GKG parser, co-mention builder, CLI kernel, frozen fixture | - |
 | P2 | GUI: Network menu entry, dialog, background download with progress, cancel, size warning | P1 |
-| P3 | Event Database importer: actor1 -> actor2 directed network, CAMEO codes, Goldstein scale as signed weight | P1 |
+| P3 | Event Database importer: actor1 -> actor2 directed network, CAMEO codes, Goldstein scale as signed weight (done) | P1 |
 | P4 | Bipartite article <-> entity network, alongside the one-mode projection | P1 |
 | E (deferred) | One network per time slice (day/week) | #222, #25 |
 
@@ -257,13 +261,62 @@ cancel pattern is not applied here.
   against the real feed (one slot: 416 nodes, 1,503 ties at minimum weight 2). The fetcher and
   dialog have no automated regression test; they were checked by hand.
 
+## Event networks (P3)
+
+### Definition
+
+- **Source:** the events file of a slot (`<ts>.export.CSV.zip`, `<ts>.translation.export.CSV.zip`),
+  61 tab-separated columns, no header. Columns used (0-based): 0 GlobalEventID, 5/6/7/12 Actor1
+  code/name/country/type1, 15/16/17/22 Actor2, 25 IsRootEvent, 29 QuadClass, 30 GoldsteinScale,
+  31 NumMentions, 34 AvgTone. The mentions table is not used; NumMentions comes from the events file.
+- **Nodes:** actor codes (CAMEO: `USA`, `GOV`, `USAGOV`, ...). Label = code. Attributes `events`,
+  `name` (the most frequent name; ties go to the smaller string), `country`, `type`. "Country level"
+  uses the actor country columns instead and drops events without a country. Events with no actor on
+  one side, and events with the same actor on both sides, make no tie (counted in the stats).
+- **Ties:** one per ordered pair (Actor1 -> Actor2), aggregating the events. The undirected option
+  merges both directions (events summed, means over all events). Attributes `events`, `mentions`
+  (sum of NumMentions), `avg_goldstein`, `avg_tone`, each with 3 decimals.
+- **Weight:** the number of events (default) or the mean Goldstein score (signed).
+- **Filters:** event class (all; cooperation = quad class 1-2; conflict = 3-4), root events only,
+  minimum events per tie. An event ID in more than one file counts once (first wins).
+- **Coloring:** optional, from the mean Goldstein score, red (conflict) to blue (cooperation),
+  saturated at +-5 (the same scale function as tone).
+
+### Edge direction (documented in the dialog, its tooltips and the manual)
+
+A -> B means A is the actor who acts (the subject of the report, Actor1) and B the actor the action
+is directed at (Actor2). It is meaningful for one-sided actions (criticize, threaten, aid, sanction,
+attack). For mutual events (meetings, negotiations, joint statements) the order mostly follows the
+wording of the report and carries little information: in a real file, 88 of 96 "consult" pairs
+also exist in reverse. A -> B does not mean influence or power. The actors are CAMEO categories
+(countries, roles, organizations), not named individuals.
+
+### Findings during P3
+
+- **Zero-weight ties.** Many real events have a Goldstein score of exactly 0 (29 of 276 ties in the
+  real file have a mean of 0). With the Goldstein weight those become weight-0 edges. `Graph::edgeCreate`
+  skips weight-0 edges unless "show zero-weight edges" is on (the GUI default); they are not counted
+  as ties (`TIES_GRAPH`) and take the zero-weight edge color. The dialog tooltip and the manual say so.
+- **Uninitialized setting.** `Graph::initShowZeroWeightEdges` has no initial value in the
+  constructor and is only set from the GUI settings, so a headless run reads an indeterminate value.
+  The CLI sets it explicitly for `-f 11`. The member itself is not changed here.
+
+### Testing
+
+Same method as the co-mention network: committed synthetic fixtures, golden baselines, an independent
+script (shared nothing with SocNetV) matching all 15 baselines and a real 939-event file in seven
+option combinations, and negative controls. The GUI path was driven with `gdelt-events-import` and
+`gdelt-events-open` against a local server serving the slot-named zips (12 nodes and 9 arcs for the
+two-slot window, the same as the `multi_slot_window` baseline) and matched the CLI for the country,
+undirected, Goldstein and conflict cases.
+
 ## Documentation
 
 The SocNetV manual on the website (`src/content/docs/manual/` in the website repository) describes
 the import: `generate.mdx` (menu path, dialog options, what a co-mention network means and does
-not mean, size and missing-file behavior, the macOS download note, the citation), `cli.mdx`
-(`-f 10`, the `gdelt` kernel and its options) and `interactive-script.mdx` (`gdelt-import`,
-`gdelt-open`). The pages are written; they are committed in the website repository separately from
+not mean, the event network and how to read its arcs, size and missing-file behavior, the macOS
+download note, the citation), `cli.mdx` (`-f 10`, `-f 11`, the `gdelt` kernel and its options) and
+`interactive-script.mdx` (`gdelt-import`, `gdelt-open`, `gdelt-events-import`, `gdelt-events-open`). The pages are written; they are committed in the website repository separately from
 this one. The repository docs: `CHANGELOG.md`, `docs/SOCNETV_CLI_REGRESSION_TOOL.md` and
 `docs/SOCNETV_INTERACTIVE_SCRIPT.md`.
 
@@ -276,8 +329,8 @@ this one. The repository docs: `CHANGELOG.md`, `docs/SOCNETV_CLI_REGRESSION_TOOL
 - macOS downloads go through the system `curl`; a native implementation (`NSURLSession`) or an
   OpenSSL-enabled Qt would remove that dependency.
 - No automated test for the fetcher and dialog (checked by hand and by scripted runs).
-- Whether P3 should require the signed-network guards of WS18 to be released first (Goldstein
-  scale weights can be negative).
+- Event networks with the Goldstein weight are signed; the WS18 signed-network guards decide which
+  analyses are meaningful on them (check before recommending any).
 
 ## Related
 

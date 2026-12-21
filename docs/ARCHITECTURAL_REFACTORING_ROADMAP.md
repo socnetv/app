@@ -163,7 +163,8 @@ raw files, then actor-event networks and a bipartite article-entity view. Raw fi
 API. Needs a vendored zip reader (miniz). **In progress:** P1 (headless core: zip reader, GKG
 parser, co-mention builder, `gdelt` CLI kernel) and P2 (GUI: Network > Create from GDELT, download
 with progress and cancel, local files, tone coloring, macOS curl fallback for TLS 1.3) are
-implemented. P3 (events) and P4 (bipartite view) follow.
+implemented. P3 (actor networks from the Event Database: `-f 11`, dialog network type, signed
+Goldstein weights) is implemented. P4 (bipartite view) follows.
 
 ---
 

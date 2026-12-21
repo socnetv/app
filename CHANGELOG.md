@@ -31,6 +31,27 @@ All notable changes to this project are documented in this file.
     the network, the zip reader and the file naming. Interactive scripts get `gdelt-import` and
     `gdelt-open`.
 
+  - **GDELT actor networks** (WS20): *Network > Create from GDELT...* also builds networks from
+    GDELT's Event Database (*Network type: Actor interactions (from events)*). Nodes are the
+    actors the events name, as CAMEO codes (`USA`, `GOV`, `USAGOV`, ...) or, optionally, their
+    countries. An arc A -> B means A is the actor that acts (the subject of the report) and B the
+    actor it is directed at. That is informative for one-sided actions (criticize, threaten, aid,
+    sanction, attack); for mutual events (meetings, negotiations, joint statements) the order mostly
+    follows the wording of the report, so *Undirected* merges both directions. It does not mean
+    influence or power, and the actors are categories, not named individuals. The tie weight is the
+    number of events or the mean Goldstein score (-10 conflict to +10 cooperation, signed); each
+    tie also carries `events`, `mentions`, `avg_goldstein` and `avg_tone` as edge attributes. Events
+    can be limited to cooperation or conflict, to root events, and to ties with a minimum number of
+    events, and ties can be colored red (conflict) to blue (cooperation). An event listed in more
+    than one file counts once. With the mean Goldstein weight, a tie whose mean is exactly 0 has
+    weight 0 and shows only when zero-weight edges are shown. Event files are small (about 40 KB
+    per 15 minutes).
+
+    In `socnetv-cli`: `-f 11`, with `--gdelt-actors`, `--gdelt-weight`, `--gdelt-event-class`,
+    `--gdelt-root-only`, `--gdelt-undirected` and `--gdelt-color-by-goldstein`, plus the shared
+    `--gdelt-min-weight` and `--gdelt-add-file`. The `gdelt` kernel gained 15 event-network
+    baselines. Interactive scripts get `gdelt-events-import` and `gdelt-events-open`.
+
   - **Zip archive reading** (WS20, groundwork for GDELT import): SocNetV now bundles
     [miniz](https://github.com/richgel999/miniz) 3.1.2 (MIT license) and can extract a one-entry
     `.zip` archive in memory, with a size limit checked before anything is allocated, CRC-32

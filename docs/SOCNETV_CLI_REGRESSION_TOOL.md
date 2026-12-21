@@ -518,9 +518,11 @@ Notes:
 * Kernel: `gdelt`
 * JSON schema: `schema_version = 11`
 
-Protects the GDELT GKG import (WS20): the co-mention network built from a Global Knowledge Graph
-file (`-f 10`, the unzipped `.gkg.csv` or the `.zip` as published), and the zip reader. Requires
-`-f 10`; any other format exits with code 2.
+Protects the GDELT import (WS20): the co-mention network built from a Global Knowledge Graph
+file (`-f 10`, the unzipped `.gkg.csv` or the `.zip` as published), the actor network built from an
+Event Database file (`-f 11`, `.export.CSV` or its `.zip`), and the zip reader. Requires `-f 10`
+or `-f 11`; any other format exits with code 2. The sections below describe `-f 10`; `-f 11` is
+described after them.
 
 Sections:
 
@@ -559,6 +561,49 @@ empty and non-numeric tones) and the archives in `src/data/gdelt_zip/`, regenera
 (`GDELT_GKG_Synthetic_part1/2.gkg.csv`) and the slot-named zips in `src/data/gdelt_slots/`; index
 fixtures for the slot parsing are in `src/data/gdelt_feed/`. The `.zip` fixtures cover valid, truncated, bad CRC, two
 entries, a directory only, encrypted flag, declared size above the cap, and not an archive.
+
+### Event networks (`-f 11`)
+
+The same section names, with these differences:
+
+* `options` — `actors` (`full` or `country`), `weight` (`events` or `goldstein`), `event_class`
+  (`all`, `cooperation`, `conflict`), `root_only`, `min_weight`, `directed`; `files` and
+  `color_by_goldstein` appear only when set.
+* `stats` — rows, short rows skipped, duplicate events (same GlobalEventID), events filtered out by
+  class or root-only, events missing an actor, events with the same actor on both sides, events
+  used, ties before the minimum filter, and events without a usable Goldstein score, tone or mention
+  count.
+* `network` — nodes (`id`, `label`, `events`, `name`, `country`, `type`) and ties (`u`, `v`,
+  `weight`, `events`, `mentions`, `avg_goldstein`, `avg_tone`); an undirected tie has `u` < `v` and
+  carries `reverse_same`. With `--gdelt-color-by-goldstein` each tie with a nonzero weight also
+  records `color`.
+* `consistency` — `builder_matches_graph`, as for `-f 10`.
+
+Rules the baselines pin: an event whose GlobalEventID was seen in an earlier file counts once; a
+tie's weight is the event count or the mean Goldstein score; the undirected option merges the two
+directions (events summed, means over all events); in country mode events without an actor country
+are dropped; nodes are ordered by event count (descending), then code. Ties whose weight is exactly
+0 (a mean Goldstein score of 0) are kept: for `-f 11` the CLI turns on "show zero-weight edges", the
+GUI default.
+
+Fixtures: `src/data/GDELT_Events_Synthetic.export.CSV` (21 lines: 20 well-formed rows and one short line; both directions between the same actors, the same pair under different codes, actors without a country, a mean Goldstein of exactly 0, a missing actor, the same actor on both sides, a repeated GlobalEventID, non-numeric Goldstein/tone/NumMentions values, root and non-root events, all four quad classes, a code with several names), the two overlapping parts `..._part1/2.export.CSV`, and
+the slot-named zips `src/data/gdelt_event_slots/`, all written by
+`scripts/make_gdelt_events_fixtures.py`. 15 baselines
+(`GDELT_Events_Synthetic__GDELT__V11__FT11__<case>.json`) cover the default, Goldstein weight,
+country level, undirected, cooperation, conflict, root only, minimum weight, coloring, combinations,
+the two parts in both orders, an unreadable file, and a two-slot window.
+
+Verification: every baseline was recomputed by a separate script that reads the raw event file and
+shares no code with SocNetV, and the same script matched a real 15-minute event file (939 events) in
+seven option combinations. Negative controls (no event-ID de-duplication, quad class 3 counted as
+cooperation, undirected merge off) each made the golden run fail.
+
+Options for `-f 11`:
+
+* `--gdelt-actors full|country`, `--gdelt-weight events|goldstein`
+* `--gdelt-event-class all|cooperation|conflict`, `--gdelt-root-only`
+* `--gdelt-undirected`, `--gdelt-color-by-goldstein`
+* `--gdelt-min-weight N` and `--gdelt-add-file PATH` as for `-f 10`
 
 Allowed:
 
