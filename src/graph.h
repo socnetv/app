@@ -1818,7 +1818,7 @@ private:
 
     QString m_fileName, m_graphName, initEdgeColor, initEdgeColorZero,
         initVertexColor, initVertexNumberColor, initVertexLabelColor;
-    bool initShowZeroWeightEdges;
+    bool initShowZeroWeightEdges = false; ///< GUI sets it from the settings (default on); headless runs keep false unless a loader turns it on
     QString initVertexShape, initVertexIconPath;
     QString htmlHead, htmlHeadLight, htmlEnd;
 
