@@ -11,6 +11,7 @@
  */
 
 #include "dialoggdeltimport.h"
+#include <QShowEvent>
 
 #include "../graph/io/gdelt/gdelt_fetcher.h"
 #include "../global.h"
@@ -73,6 +74,12 @@ DialogGdeltImport::DialogGdeltImport(QWidget *parent)
     m_downloadRadio = new QRadioButton(tr("Download from GDELT"), this);
     m_localRadio = new QRadioButton(tr("Open GKG file(s) from disk"), this);
     m_downloadRadio->setChecked(true);
+    m_downloadRadio->setToolTip(
+        tr("<p>Download GDELT's 15-minute files for the window below. GDELT publishes a new file "
+           "every 15 minutes, in UTC.</p>"));
+    m_localRadio->setToolTip(
+        tr("<p>Build the network from GDELT files you already have on disk, as published (<i>.zip</i>) "
+           "or unzipped. Several files are combined into one network.</p>"));
 
     // Download group
     m_languageCombo = new QComboBox(this);
@@ -80,7 +87,17 @@ DialogGdeltImport::DialogGdeltImport(QWidget *parent)
     m_languageCombo->addItem(tr("Translated (machine-translated sources)"), int(Language::Translated));
     m_languageCombo->addItem(tr("Both"), int(Language::Both));
 
+    m_languageCombo->setToolTip(
+        tr("<p>Which of GDELT's two feeds to read:</p>"
+           "<p><b>English:</b> the main feed, sources in English.<br>"
+           "<b>Translated:</b> sources in about 65 other languages, machine-translated by GDELT.<br>"
+           "<b>Both:</b> the two feeds together; an article or event listed twice counts once.</p>"));
+
     m_startEdit = new QDateTimeEdit(this);
+    m_startEdit->setToolTip(
+        tr("<p>Start of the time window, in UTC. GDELT's files cover 15 minutes each, so the start "
+           "is rounded down to a quarter of an hour. Use the calendar button to pick a day.</p>"
+           "<p>Files for the last few minutes may not be published yet; missing files are skipped.</p>"));
     m_startEdit->setTimeSpec(Qt::UTC);
     m_startEdit->setDisplayFormat(QStringLiteral("yyyy-MM-dd HH:mm 'UTC'"));
     m_startEdit->setCalendarPopup(true);
@@ -89,12 +106,20 @@ DialogGdeltImport::DialogGdeltImport(QWidget *parent)
     m_countSpin->setRange(1, MaxSlotCount);
     m_countSpin->setValue(DefaultSlotCount);
     m_countSpin->setSuffix(tr(" x 15 min"));
-
+    m_countSpin->setToolTip(
+        tr("<p>How many consecutive 15-minute files to read, starting at the start time "
+           "(4 = one hour, 96 = one day).</p>"
+           "<p>The window and an estimate of the download size are shown below. A large window "
+           "takes longer to download and to build, and gives a larger network.</p>"));
     m_latestButton = new QPushButton(tr("Latest"), this);
     m_latestButton->setToolTip(tr("Ask GDELT for its newest file and end the window there"));
 
     m_windowLabel = new QLabel(this);
+    m_windowLabel->setToolTip(tr("The time window the chosen start and length cover, in UTC"));
     m_estimateLabel = new QLabel(this);
+    m_estimateLabel->setToolTip(
+        tr("<p>Rough size of the download. File sizes vary a lot between times of day. Above about "
+           "100 MB you are asked to confirm; there is no hard limit.</p>"));
     m_estimateLabel->setWordWrap(true);
 
     auto *downloadLayout = new QFormLayout();
@@ -109,6 +134,7 @@ DialogGdeltImport::DialogGdeltImport(QWidget *parent)
 
     // Local group
     m_chooseFilesButton = new QPushButton(tr("Choose files..."), this);
+    m_chooseFilesButton->setToolTip(tr("Choose one or more GDELT files from disk"));
     m_filesLabel = new QLabel(tr("No files chosen."), this);
     m_filesLabel->setWordWrap(true);
     auto *localLayout = new QHBoxLayout();
@@ -121,11 +147,20 @@ DialogGdeltImport::DialogGdeltImport(QWidget *parent)
     m_entityCombo->addItem(tr("Organizations"), QStringLiteral("organizations"));
     m_entityCombo->addItem(tr("Themes"), QStringLiteral("themes"));
     m_entityCombo->addItem(tr("Locations"), QStringLiteral("locations"));
+    m_entityCombo->setToolTip(
+        tr("<p>Which kind of entity becomes a node, as GDELT extracts them from each article:</p>"
+           "<p><b>Persons</b> (names of people), <b>Organizations</b>, <b>Themes</b> (GDELT's topic "
+           "codes, e.g. taxation, protest) or <b>Locations</b> (places).</p>"
+           "<p>The extraction is automatic: some places are tagged as persons and the same entity "
+           "can appear under more than one spelling.</p>"));
 
     m_minWeightSpin = new QSpinBox(this);
     m_minWeightSpin->setRange(1, 1000);
     m_minWeightSpin->setValue(1);
-    m_minWeightSpin->setToolTip(tr("Keep only ties seen in at least this many articles"));
+    m_minWeightSpin->setToolTip(
+        tr("<p>Keep only ties seen in at least this many articles. A tie's weight is the number "
+           "of articles that mention both entities.</p>"
+           "<p>Raising it removes most of the noise and shrinks the network a lot.</p>"));
 
     m_maxEntitiesSpin = new QSpinBox(this);
     m_maxEntitiesSpin->setRange(0, 10000);
@@ -135,6 +170,12 @@ DialogGdeltImport::DialogGdeltImport(QWidget *parent)
         tr("Skip articles listing more entities than this: one long list makes n(n-1)/2 ties"));
 
     m_toneColorCheck = new QCheckBox(tr("Color ties by tone (red = negative, blue = positive)"), this);
+    m_toneColorCheck->setToolTip(
+        tr("<p>Color each tie by the mean tone of the articles that mention both entities: red for "
+           "negative coverage, grey for neutral, blue for positive. Fully saturated at a mean tone "
+           "of &plusmn;5.</p>"
+           "<p>The mean tone is stored as the edge attribute <i>avg_tone</i> whether or not you "
+           "color.</p>"));
 
     auto *optionsLayout = new QFormLayout();
     optionsLayout->addRow(tr("Entities:"), m_entityCombo);
@@ -313,6 +354,25 @@ void DialogGdeltImport::onKindChanged()
         m_chooseFilesButton->setToolTip(tr("GKG files: <i>.gkg.csv</i> or <i>.gkg.csv.zip</i>"));
     }
     onSourceChanged();
+    fitHeight();
+}
+
+/// The two network types have different texts and option pages: keep the dialog tall enough
+/// for the current one (word-wrapped labels grow as the dialog narrows, so ask the layout for
+/// the height at the minimum width, the tallest case).
+void DialogGdeltImport::fitHeight()
+{
+    layout()->activate();
+    const int needed = layout()->totalHeightForWidth(qMax(width(), minimumWidth()));
+    setMinimumHeight(layout()->totalHeightForWidth(minimumWidth()));
+    if (height() < needed)
+        resize(width(), needed);
+}
+
+void DialogGdeltImport::showEvent(QShowEvent *event)
+{
+    QDialog::showEvent(event);
+    fitHeight();
 }
 
 double DialogGdeltImport::estimatedMegabytes(int slotCount, Language language, Kind kind)

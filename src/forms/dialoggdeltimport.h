@@ -76,6 +76,12 @@ public:
     /// Above this estimate the dialog shows a warning and asks for confirmation.
     static constexpr double WarnMegabytes = 100.0;
 
+protected:
+    void showEvent(QShowEvent *event) override;
+
+private:
+    void fitHeight();
+
 private slots:
     void onKindChanged();
     void onSourceChanged();
