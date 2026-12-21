@@ -228,6 +228,65 @@ a milestone carries `[ci]`. Every new source file goes into both `CMakeLists.txt
 - `src/data/` holds 79 network files and 6 GDELT files, not the "55" quoted in the docs; fix the
   number in W8.10.
 
+### W8.1 inventory (2026-12-22)
+
+**Import: `Parser::load()` (16 arguments) → `switch (fileFormat)` in `parser.cpp`.**
+
+| FileType | Call in `load()` | Reads from `Parser` members | Notes |
+|---|---|---|---|
+| GRAPHML | `parseAsGraphML(raw)` | `m_textCodecName` | also the `default:` branch: `UNRECOGNIZED` and `NOT_SAVED` are parsed as GraphML |
+| PAJEK | `parseAsPajek(raw)` | `m_textCodecName` | |
+| ADJACENCY | `parseAsAdjacency(raw, cfg, delimiter)` | `cfg.sm_has_labels` | `delimiter` is the member, copied from `cfg.delim` (default `" "`) |
+| GRAPHVIZ | `parseAsDot(raw)` | `m_textCodecName` | |
+| UCINET | `parseAsDL(raw)` | `m_textCodecName` | |
+| GML | `parseAsGML(raw)` | `m_textCodecName` | |
+| EDGELIST_WEIGHTED | `parseAsEdgeListWeighted(raw, delimiter)` | `m_textCodecName` | |
+| EDGELIST_SIMPLE | `parseAsEdgeListSimple(raw, delimiter)` | `m_textCodecName` | |
+| TWOMODE | `parseAsTwoModeSociomatrix(raw)` | `two_sm_mode` (from `cfg.sm_mode`; written back to 1 if unknown) | |
+| GDELT_GKG | `parseAsGdeltGkg(raw)` | `m_gdeltOptions` (set by `setGdeltOptions()`), `m_cancelFlag` | |
+| GDELT_EVENTS | `parseAsGdeltEvents(raw)` | `m_gdeltEventOptions` (set by `setGdeltEventOptions()`), `m_cancelFlag` | |
+
+- The `delimiter` argument is redundant: the parsers pass the member they already hold. All values the
+  parsers need are in `ParseConfig` (`delim`, `sm_mode`, `sm_has_labels`) except the two GDELT option
+  structs, which are typed per format.
+- The `parseAs*` functions are `Parser` member functions that share about 50 member variables, and they
+  write through the member `m_parseSink`. They cannot become free functions.
+- `Parser::load()` is reached from `Graph::loadFile()` and `loadGraphHeadless()`; both pass the same
+  arguments.
+
+**Export: `Graph::saveToFile(fileName, fileType, saveEdgeWeights, saveZeroWeightEdges)` → `switch`.**
+
+| FileType | Call | Extra arguments |
+|---|---|---|
+| PAJEK | `saveToPajekFormat(fileName, getName(), canvasWidth, canvasHeight)` | name and canvas size |
+| ADJACENCY | `saveToAdjacencyFormat(fileName, saveEdgeWeights)` | weights flag |
+| GRAPHVIZ | `saveToDotFormat(fileName)` | none |
+| GRAPHML | `saveToGraphMLFormat(fileName, saveZeroWeightEdges)` | zero-weight flag |
+| UCINET | `saveToUCINETDLFormat(fileName)` | none |
+| EDGELIST_WEIGHTED | `saveToEdgeListWeightedFormat(fileName)` | none |
+| EDGELIST_SIMPLE | `saveToEdgeListSimpleFormat(fileName)` | none |
+
+GML, TWOMODE and both GDELT types have no case: `default:` sets the file format to `UNRECOGNIZED` and
+emits `signalGraphSavedStatus(UNRECOGNIZED)`. `m_graphFileFormatExportSupported` (`graph.cpp`) lists the
+same seven types separately.
+
+**Consequences for the design:**
+
+- The registry sketch in the Goal (`std::function<bool(const QByteArray&, const ParseConfig&,
+  IGraphParseSink*)>`) does not fit: the sink is a `Parser` member and the parse functions are `Parser`
+  members. The dispatch table is a map from `FileType` to a pointer-to-member `bool
+  (Parser::*)(const QByteArray&, const ParseConfig&)` and lives in `parser.cpp`.
+- The registry in `src/graph/io/` (metadata: names, extensions, filters, flags) therefore must not
+  depend on `Parser`. W8.2 builds the metadata registry; W8.3 builds the dispatch table next to the
+  parsers and checks it against the registry.
+- Uniform parse signature: `bool parseAsX(const QByteArray &raw, const ParseConfig &cfg)`; the GDELT
+  option structs stay in `Parser` (set through their setters), because they are not meaningful for any
+  other format.
+- Uniform export: `bool saveToX(const QString &fileName, const ExportOptions &opts)`, with `ExportOptions`
+  holding the network name, canvas size and the two flags; each function reads what it needs.
+- The `default:` branch of `load()` should stop parsing unknown formats as GraphML; that is a behaviour
+  change and is decided in W8.3.
+
 ### Format signatures (W8.7)
 
 Derived from what each parser accepts, checked against the files in `src/data/`. The sample is the first
@@ -259,6 +318,25 @@ Container and byte-level signatures, handled before the table above:
 | `PK 03 04` (zip) | recognised by the name of its inner file (`*.export.CSV`, `*.gkg.csv`); other zips are reported as unsupported |
 | `1F 8B` (gzip), other binary (NUL bytes, no text) | reported as compressed or binary, not a network file |
 | LF, CRLF and lone CR line endings | all accepted (two GKG fixtures already contain CR) |
+
+Recognised but not supported: the dialog names them instead of failing with a parse error. Byte
+signatures were cross-checked with the system `file` database; it identifies every one below, but not
+UTF-16 without a BOM, so that heuristic (NUL bytes at every other position) is ours and is tested
+directly.
+
+| Signature | Name shown |
+|---|---|
+| `<gexf` root element | GEXF |
+| `nodedef>` first line | GDF |
+| `*Node data` or `*Tie data` first line | VNA (NetDraw) |
+| first non-space byte `{` or `[` and valid JSON | JSON |
+| `PK 03 04`, `PK 05 06` | zip (xlsx, docx and other containers by inner file name) |
+| `1F 8B`; `BZh`; `FD 37 7A 58 5A 00`; `37 7A BC AF 27 1C`; `28 B5 2F FD` | gzip; bzip2; xz; 7-zip; zstd |
+| `25 50 44 46` | PDF |
+| `89 50 4E 47 0D 0A 1A 0A`; `FF D8 FF`; `47 49 46 38` | PNG; JPEG; GIF |
+| `53 51 4C 69 74 65 20 66 6F 72 6D 61 74 20 33 00` | SQLite database |
+| `D0 CF 11 E0 A1 B1 1A E1` | OLE2 document (xls, doc) |
+| `7F 45 4C 46`; `4D 5A` | executable |
 
 ### Detection check (W8.7)
 
