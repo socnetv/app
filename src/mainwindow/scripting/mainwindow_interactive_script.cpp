@@ -1341,6 +1341,95 @@ void MainWindow::processNextInteractiveCommand()
         m_gdeltScriptStep = true;
         gdeltImportStart(choices);
     }
+    else if (line.startsWith("gdelt-events-import ") || line.startsWith("gdelt-events-open "))
+    {
+        // gdelt-events-import <start YYYYMMDDHHMMSS> <count> <english|translated|both> [key=value]...
+        // gdelt-events-open [key=value]... <file>...
+        // Runs the "Create from GDELT" flow for actor-interaction networks without its dialog.
+        // Keys: actors=full|country  weight=events|goldstein  class=all|cooperation|conflict
+        //       root=yes|no  undirected=yes|no  min=<n>  color=yes|no
+        // Tokens without '=' are file names (gdelt-events-open only). Downloads come from
+        // SOCNETV_GDELT_BASE_URL if set. Advances once the network is built (or the import ended).
+        const bool download = line.startsWith("gdelt-events-import ");
+        const QStringList parts = line.mid(download ? 20 : 18).trimmed().split(' ', Qt::SkipEmptyParts);
+        DialogGdeltImport::Choices choices;
+        choices.kind = DialogGdeltImport::Kind::Events;
+        bool ok = true;
+        int next = 0;
+        if (download)
+        {
+            qint64 startMinutes = 0;
+            const QString language = parts.value(2);
+            ok = parts.size() >= 3 && GdeltFeed::parseTimestamp(parts.value(0), &startMinutes);
+            choices.startSlot = startMinutes;
+            choices.slotCount = parts.value(1).toInt();
+            ok = ok && choices.slotCount > 0
+                 && (language == "english" || language == "translated" || language == "both");
+            choices.language = language == "translated" ? DialogGdeltImport::Language::Translated
+                               : language == "both"     ? DialogGdeltImport::Language::Both
+                                                        : DialogGdeltImport::Language::English;
+            next = 3;
+        }
+        else
+        {
+            choices.useLocalFiles = true;
+        }
+        const auto yesNo = [](const QString &value, bool *out)
+        {
+            if (value != "yes" && value != "no")
+                return false;
+            *out = (value == "yes");
+            return true;
+        };
+        GdeltEvents::Options &ev = choices.eventOptions;
+        for (int i = next; ok && i < parts.size(); ++i)
+        {
+            const int eq = parts.at(i).indexOf('=');
+            if (eq < 0)
+            {
+                if (download)
+                    ok = false;
+                else
+                    choices.localFiles << parts.at(i);
+                continue;
+            }
+            const QString key = parts.at(i).left(eq);
+            const QString value = parts.at(i).mid(eq + 1);
+            bool flag = false;
+            if (key == "actors")
+                ok = GdeltEvents::actorLevelFromString(value, &ev.actors);
+            else if (key == "weight")
+                ok = GdeltEvents::weightModeFromString(value, &ev.weight);
+            else if (key == "class")
+                ok = GdeltEvents::eventClassFromString(value, &ev.eventClass);
+            else if (key == "root")
+                ok = yesNo(value, &ev.rootOnly);
+            else if (key == "undirected")
+            {
+                ok = yesNo(value, &flag);
+                ev.directed = !flag;
+            }
+            else if (key == "color")
+                ok = yesNo(value, &ev.colorByGoldstein);
+            else if (key == "min")
+            {
+                ev.minEdgeWeight = value.toInt(&ok);
+                ok = ok && ev.minEdgeWeight >= 1;
+            }
+            else
+                ok = false;
+        }
+        if (!download && choices.localFiles.isEmpty())
+            ok = false;
+        if (!ok)
+        {
+            qWarning() << "Malformed 'gdelt-events' command, skipping:" << line;
+            processNextInteractiveCommand();
+            return;
+        }
+        m_gdeltScriptStep = true;
+        gdeltImportStart(choices);
+    }
     else if (line == "quit")
     {
         // Ends the app cleanly so a scripted run doesn't need to be killed externally. Goes

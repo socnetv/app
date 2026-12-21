@@ -124,6 +124,8 @@ report-triad-census [csv]
 |---|---|
 | `gdelt-import <start> <count> <english\|translated\|both> <entity> <minWeight> <tone\|plain>` | Network → Create from GDELT without its dialog. `<start>` is the first 15-minute slot as `YYYYMMDDHHMMSS` (UTC); `<entity>` is `persons`, `organizations`, `themes` or `locations`; `tone` colors the ties by tone. Advances when the network is built. |
 | `gdelt-open <entity> <minWeight> <tone\|plain> <file>...` | The same for GKG files on disk. |
+| `gdelt-events-import <start> <count> <english\|translated\|both> [key=value]...` | Network → Create from GDELT, "Actor interactions (from events)", without its dialog. Keys: `actors=full\|country`, `weight=events\|goldstein`, `class=all\|cooperation\|conflict`, `root=yes\|no`, `undirected=yes\|no`, `min=<n>`, `color=yes\|no`. Omitted keys keep the defaults (full actors, event count, all events, directed, no minimum). |
+| `gdelt-events-open [key=value]... <file>...` | The same for event files (`*.export.CSV`, or zipped) on disk; tokens without `=` are file names. |
 
 The environment variable `SOCNETV_GDELT_BASE_URL` replaces `https://data.gdeltproject.org/gdeltv2/` as the download address, so a script can be run against a local test server.
 
