@@ -297,9 +297,15 @@ also exist in reverse. A -> B does not mean influence or power. The actors are C
   real file have a mean of 0). With the Goldstein weight those become weight-0 edges. `Graph::edgeCreate`
   skips weight-0 edges unless "show zero-weight edges" is on (the GUI default); they are not counted
   as ties (`TIES_GRAPH`) and take the zero-weight edge color. The dialog tooltip and the manual say so.
-- **Uninitialized setting.** `Graph::initShowZeroWeightEdges` has no initial value in the
-  constructor and is only set from the GUI settings, so a headless run reads an indeterminate value.
-  The CLI sets it explicitly for `-f 11`. The member itself is not changed here.
+- **Uninitialized setting.** `Graph::initShowZeroWeightEdges` had no initial value in the
+  constructor and is only set from the GUI settings, so a headless run read an indeterminate value.
+  It now defaults to false; the GUI still sets it from the settings (default on) and the CLI sets it
+  explicitly for `-f 11`.
+- **Progress dialog crash.** `QProgressDialog::setValue()` runs the event loop and then reads its own
+  progress bar. A download finishing inside that window deleted the dialog, and Qt read freed memory
+  (SIGSEGV in `QProgressBar::maximum()`, seen in the macOS build). The progress callback now skips
+  nested updates and the dialog is deleted only after `setValue()` returns. The crash was not
+  reproduced locally; a multi-file download in the GUI no longer crashes.
 
 ### Testing
 
