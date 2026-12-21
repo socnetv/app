@@ -185,12 +185,10 @@ prompts; with the dialog it should skip the encoding choice only (to be settled 
   recent files, startup file argument, Import submenu, cancel at every step), since the dialog is
   GUI-only; a `socnetv-cli` check of `decodeText` (valid and unknown names, a non-UTF-8 file).
 
-- **W8.9 — GDELT files.** *Open decision.* A GDELT export opened through the generic dialog is today a
-  confusing failure. Options: (a) detection recognises `*.export.CSV[.zip]` / `*.gkg.csv[.zip]` and the
-  dialog offers "Open with the GDELT options", handing the file to the GDELT dialog in its from-disk
-  mode; (b) no hand-off, only a clear message that the file looks like GDELT data and where to open it;
-  (c) both GDELT formats become ordinary entries in the format list, with their options embedded.
-  (c) would duplicate the GDELT dialog's options and is not recommended; (a) or (b) to be decided.
+- **W8.9 — GDELT files.** Decided: detection recognises GDELT event and GKG files (unzipped by content,
+  zipped by the name of the inner file) and the dialog offers "Open with the GDELT options", handing the
+  file to the GDELT dialog in its from-disk mode. The alternatives (a message only; GDELT as ordinary
+  entries in the format list) were rejected.
 
 - **W8.10 — Cleanup.** Delete what the dialog made dead (`DialogPreviewFile`, the extension chains,
   the string-matching slots), update the manual's file-formats and import pages and the changelog.
@@ -205,6 +203,116 @@ drop 51, among them windows-1253 and ISO-8859-7 (Greek), the other windows-125x 
 the CJK encodings. Linux builds with ICU would offer more; Windows was not measured. With `decodeText`
 as the single call site, a later move to `QStringConverter` with `QTextCodec` as the fallback changes
 one function.
+
+### Execution plan (agreed 2026-12-22)
+
+**Order:** W8.1 → W8.2 → W8.5 → W8.7 → W8.8 → W8.9 → W8.10, then W8.3, W8.4, W8.6. The dialog comes
+before the parse/export dispatch migration because it needs only registry metadata. Each milestone is
+several short commits, the old prompts stay until their replacement works, and only the last commit of
+a milestone carries `[ci]`. Every new source file goes into both `CMakeLists.txt` and `socnetv.pro`.
+
+**Found while planning:**
+
+- **W8.5 covers about nine places, not two.** Besides the dialog-filter and single-relation switches:
+  `Graph::m_graphFileFormatExportSupported` (`graph.cpp`, read in `graph_metadata.cpp`); the save-format
+  mapping and warning in `mainwindow_edit_shared.cpp`; the extension → format chain in
+  `slotNetworkDataSetRecreate()` (`mainwindow_network_random.cpp`); the format switch in
+  `kernel_io_roundtrip_v5.cpp`; and the numeric `-f` values in the CLI and its docs. One site per commit.
+- **GDELT options are not in `ParseConfig`.** They reach the parser through `setGdeltOptions()` and
+  `setGdeltEventOptions()`. W8.1 decides whether the uniform signature moves them into the config.
+- **Tab and empty fields cannot be parsed.** The adjacency and edge-list parsers call `simplified()` on
+  every line before `split(delimiter)`, which turns tabs into spaces and collapses empty fields (#315).
+  The dialog offers "space or tab" as one delimiter, plus custom single characters, until #315 is fixed.
+- **Some files cannot be told apart by content**: a 3x3 adjacency matrix and a 3-line weighted edge
+  list are identical. Detection returns ranked candidates and uses the extension as the tie-break.
+- `src/data/` holds 79 network files and 6 GDELT files, not the "55" quoted in the docs; fix the
+  number in W8.10.
+
+### Format signatures (W8.7)
+
+Derived from what each parser accepts, checked against the files in `src/data/`. The sample is the first
+64 KB, after any byte-order mark, skipping blank lines and comment lines (`#`, `%`, `//`, `/*`, as
+`Parser::isComment()` does).
+
+| Format | Signature | Notes |
+|---|---|---|
+| GraphML | a `<graphml` element, after an optional `<?xml ...?>`, comments and DOCTYPE | The declared `encoding=` is reported |
+| GML | first token `graph` followed by `[`, after optional `Creator`/`Version` entries | Distinguished from DOT by `[` against `{` |
+| Pajek | first line starts with `*vertices` or `*network`, case-insensitive | The parser's own rule |
+| UCINET DL | first line starts with `DL`, case-insensitive | `FORMAT` other than FULLMATRIX or EDGELIST1 is reported as unsupported; two-mode DL (`NR`/`NC`) is still UCINET |
+| GraphViz | first token `strict`? `graph` or `digraph`, an optional name, then `{`; also the one-line form | The parser itself only looks for the word `graph` |
+| GDELT events | 61 or more tab-separated columns, no header, first field digits | `.export.CSV` name raises the score |
+| GDELT GKG | 27 or more tab-separated columns, no header, first field `YYYYMMDDHHMMSS-n` | `.gkg.csv` name raises the score |
+| Adjacency | rows of equal length, all numeric, square; optional first-line `#` labels | |
+| Two-mode | same as adjacency but rectangular | |
+| Edge list, simple | 2 columns, or a node followed by neighbours | Layout to confirm in W8.1 |
+| Edge list, weighted | 3 columns, numeric third | |
+
+Container and byte-level signatures, handled before the table above:
+
+| Signature | Result |
+|---|---|
+| `EF BB BF` | UTF-8 with BOM; the BOM is skipped |
+| `FF FE`, `FE FF` | UTF-16 LE, BE; `FF FE 00 00`, `00 00 FE FF` UTF-32 LE, BE |
+| NUL bytes at every other position, no BOM | UTF-16 without BOM |
+| invalid UTF-8 | suggest ISO-8859-1 and say so |
+| `PK 03 04` (zip) | recognised by the name of its inner file (`*.export.CSV`, `*.gkg.csv`); other zips are reported as unsupported |
+| `1F 8B` (gzip), other binary (NUL bytes, no text) | reported as compressed or binary, not a network file |
+| LF, CRLF and lone CR line endings | all accepted (two GKG fixtures already contain CR) |
+
+### Detection check (W8.7)
+
+A new `socnetv-cli` kernel `format_detect` (schema v12, the twelfth family):
+
+- A manifest in `src/tools/baselines/format_detect/` lists the true format of each of the 85 files,
+  labelled by hand and checked by loading each file with that `-f` value. A wrong `-f` must fail.
+- Ambiguous files must list the right format among the candidates; every other file must be right at
+  top-1.
+- Variants are produced at run time from the committed files, so no new fixtures: with a UTF-8 BOM, as
+  UTF-16 LE/BE (with and without BOM), with CRLF and with CR line endings, truncated at 64 KB, with the
+  extension swapped, a GraphML file named `.csv`, a ragged matrix, an empty file, a binary file, a zip,
+  and a gzip header.
+- An independent script (Python, sharing no code with SocNetV) classifies the same files and must agree.
+- Update the "eleven kernel families" line in the docs to twelve.
+
+### Open network dialog layout (W8.8)
+
+```
++-- Open network ------------------------------------------------------+
+| File: ~/socnetv/app/src/data/Signed_Dir_N4_NoCycle.adj               |
+|                                                                      |
+| Format:   [ Adjacency matrix              v]  detected from content  |
+| Encoding: [ UTF-8                         v]  no byte-order mark     |
+|                                                                      |
+| +-- Options: Adjacency matrix -------------------------------------+ |
+| | [x] First line holds the node labels (# a b c)                    | |
+| | Delimiter: [ Space or tab v]   Custom: [      ]                   | |
+| +-------------------------------------------------------------------+ |
+|                                                                      |
+| (!) Row 4 has 23 columns, row 1 has 24: not a square matrix.         |
+|                                                                      |
+| Preview (first 50 rows, split with the options above)                |
+| +----+----+----+----+                                                |
+| |  0 |  3 |  0 | 10 |                                                |
+| |  0 |  0 | -2 |  0 |                                                |
+| |  0 |  0 |  0 |  4 |                                                |
+| |  0 |  0 |  0 |  0 |                                                |
+| +----+----+----+----+                                                |
+|                                                                      |
+|                                         [ Cancel ]  [ Open ]        |
++----------------------------------------------------------------------+
+```
+
+- The options panel is a stacked page per format. Adjacency: labels and delimiter. Edge list: weighted
+  or simple, and delimiter. Two-mode: bipartite, person network or event network. GraphML, GML, Pajek,
+  GraphViz and UCINET: no options, only the encoding.
+- The preview is a table for delimited formats and plain text for the others; it updates when the
+  format, encoding or options change. Changing the format re-guesses the options for that format.
+- A message line under the options reports problems found by the detection helper. Messages warn and
+  never block **Open**; the parser still reports its own errors.
+- A GDELT file shows, in the same place, "This looks like a GDELT event file. [Open with the GDELT
+  options...]" (W8.9).
+- Choices are remembered per format. A recent file or a startup file opens the same dialog.
 
 ### Related, but distinct — #8 Enhance GML format support
 
