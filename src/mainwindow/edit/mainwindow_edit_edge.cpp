@@ -387,7 +387,15 @@ void MainWindow::slotEditEdgePropertiesDialog()
         return;
     }
 
-    const QList<SelectedEdge> selectedEdges = activeGraph->getSelectedEdges();
+    QList<SelectedEdge> selectedEdges = activeGraph->getSelectedEdges();
+    if (selectedEdges.isEmpty())
+    {
+        // Opened from the right-click menu: the clicked edge counts even when the selection
+        // does not hold it.
+        const MyEdge clicked = activeGraph->edgeClicked();
+        if (clicked.source != 0 && clicked.target != 0)
+            selectedEdges << qMakePair(clicked.source, clicked.target);
+    }
     const int selectedEdgesCount = selectedEdges.size();
 
     if (selectedEdgesCount == 0)

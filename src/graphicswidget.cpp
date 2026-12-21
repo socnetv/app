@@ -1560,6 +1560,9 @@ void GraphicsWidget::mousePressEvent( QMouseEvent * e ) {
                 }
                 else if ( e->button()==Qt::RightButton ) {
                     qCDebug(lcGW) << "This was a right click on the edge. Signaling to open context menu...";
+                    // Like a node: the right-clicked edge is part of the selection while its menu is open.
+                    if (!edge->isSelected())
+                        edge->setSelected(true);
                     setEdgeClicked(edge, true);
                 }
                 else {
