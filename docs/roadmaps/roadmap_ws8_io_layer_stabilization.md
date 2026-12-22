@@ -414,6 +414,61 @@ A new `socnetv-cli` kernel `format_detect` (schema v12, the twelfth family):
   options...]" (W8.9).
 - Choices are remembered per format. A recent file or a startup file opens the same dialog.
 
+### W8.5 plan: migrating the lookups (drafted 2026-12-22)
+
+None of the file-dialog filter strings is translated (all entries in `socnetv_es.ts` and
+`socnetv_de.ts` are `unfinished`), so building them from the registry loses nothing. Only the word
+"All" is wrapped in `tr()` at the call site.
+
+**Step 0 — registry additions** (so the sites below need no local rules):
+- `FormatInfo::defaultForExtensions`: the extensions for which a format is the default, as the
+  startup and recent-files chain decides today: `graphml xml`, `net paj pajek`, `dl dat`,
+  `sm csv adj txt` (Adjacency), `dot`, `gml`, `list lst` (Simple), `wlist wlst` (Weighted), `2sm aff`.
+  `defaultFormatForFileName()` returns that format, or `UNRECOGNIZED` (`.edgelist` and unknown
+  extensions stay unresolved, as now).
+- `importFilter(type)` and `exportFilter(type)` return the filter entry without "All", for example
+  `Pajek (*.paj *.net *.pajek)`, and `fileFormatForFilter(text)` maps a selected filter back.
+- `--check-formats` compares every builder output with the literal strings the dialogs use today
+  (copied into the check), so "strings unchanged" is automatic, and checks the default-format table
+  on the dataset names the Recreate menu uses.
+
+**Sites**, one commit each, in this order:
+
+| # | Site | Change | Visible change |
+|---|---|---|---|
+| 1 | `Graph::m_graphFileFormatExportSupported` (`graph.cpp`) | filled from the registry's `canExport`. The `canExport` check in `--check-formats` becomes circular, so it is replaced by a real one: save a small graph in every format to a temporary folder, and expect success exactly for the exportable ones | none |
+| 2 | status name switch in `slotNetworkFileLoaded()` | `statusName` from the registry; the "Unrecognized format" error stays for a type with no entry | none |
+| 3 | Import dialogs: per-format filter switch and the all-formats list in `slotNetworkFileChoose()`; filter → type matching in `slotNetworkFileDialogFilterSelected()` | `importFilter()` and `fileFormatForFilter()`. The matching stops using `contains("DL")`-style tests | extensions in the all-formats list follow registry order (cosmetic); decision D1 |
+| 4 | extension chain and "ambiguous extension" prompt in `slotNetworkFileChoose()` | `defaultFormatForFileName()`; the prompt list is built from the registry and the choice is read by index, not by comparing text | `.xml`, `.adj`, `.txt`, `.list`, `.lst` now load directly instead of showing the prompt (they were wrongly "ambiguous"); the prompt's Pajek entry works; two prompt labels change to the registry names |
+| 5 | `slotNetworkDataSetRecreate()` | `defaultFormatForFileName()`. Dataset names use `.2sm .csv .dl .lst .paj .pajek`, all of which resolve | none; the match becomes case-insensitive |
+| 6 | Export and Save As dialogs: Pajek, Adjacency, GraphViz, UCINET, edge lists, GraphML; the appended default extension and the "I will use .x" messages | `exportFilter()`, `defaultExportExtension` | none, except decision D3 |
+| 7 | Save Subgraph (`mainwindow_edit_shared.cpp`): filters, filter → type mapping, default extension, "custom attributes lost" test, single-relation test and name | all from the registry (`preservesCustomAttributes`, `singleRelationOnly`, `exportFilterName`) | decision D2 |
+| 8 | `socnetv-cli -f` help text | lists the numbers and names from the registry | CLI help only |
+
+Left alone on purpose: `suffixForFileType()` in `kernel_io_roundtrip_v5.cpp` (a test helper that
+names temporary files; it stays independent of what it tests) and the edge-list export message in
+`slotNetworkExportList()` (its own text, not a lookup).
+
+**Decisions for each quirk:**
+
+- **D1.** The all-formats Import dialog lists `*.xml` under GML, but the chain and the GraphML entry
+  send `.xml` to GraphML. Proposal: GML lists only `*.gml`, so that `.xml` appears once, under GraphML.
+- **D2.** Save Subgraph offers one extension per format and defaults Pajek to `.net`. Proposal: it uses
+  the same lists and default extensions as the Export menu (Pajek defaults to `.paj`, Adjacency to
+  `.csv`).
+- **D3.** The Adjacency Export dialog lists `*.net`, but `.net` is Pajek; an adjacency file saved as
+  `.net` would be opened as Pajek on the next startup or recent-files load. Proposal: drop `net` from
+  the Adjacency export list.
+- **D4.** The weighted and simple edge-list Export dialogs list `*.csv` and `*.txt`; a list saved as
+  `.csv` reopens as Adjacency through the startup and recent-files chain. Proposal: keep (the
+  content-based detection of W8.7 and the Open dialog of W8.8 settle it).
+- **D5.** `.wlist` is recognised on a file name but is in no dialog filter. Proposal: keep it that way.
+
+**Checks per commit:** build, `run_golden_compares.sh` (includes `--check-formats`),
+`run_golden_io_roundtrip.sh`. The dialog strings are checked by `--check-formats`; what remains for
+you is looking at the dialogs themselves, with a numbered list per commit (sites 3, 4, 6 and 7; sites
+1, 2, 5 and 8 need only a load, a save and the Recreate menu). Only the last commit carries `[ci]`.
+
 ### Related, but distinct — #8 Enhance GML format support
 
 Not a dispatch-consolidation item like W8.1–W8.6 above — this is parsing-*depth* work on the GML
