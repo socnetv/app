@@ -169,6 +169,7 @@ public:
     void initComboBoxes();
 
     void setLastPath(const QString &filePath);
+    void adoptSavedFileName(const QString &filePath);
     QString getLastPath();
     void createFortuneCookies();
 

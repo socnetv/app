@@ -405,6 +405,21 @@ void MainWindow::slotNetworkSaveAs()
 }
 
 /**
+ * @brief Makes filePath the current network's file name.
+ *
+ * Every save and export writes through Graph::saveToFile(), which makes the
+ * written file the graph's file. This keeps the window's copy of the name
+ * (used by the status message and window title) in step. Call it just before
+ * saveToFile().
+ */
+void MainWindow::adoptSavedFileName(const QString &filePath)
+{
+    fileName = filePath;
+    fileNameNoPath = QFileInfo(filePath).fileName();
+    setLastPath(filePath);
+}
+
+/**
  * @brief Updates the 'save' status of the network
  *
  * Updates Save icon and window title (if saved)

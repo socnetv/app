@@ -403,10 +403,6 @@ void MainWindow::slotNetworkExportPajek()
                                   tr("Appending an extension %1 to the given filename...").arg(suffix));
             fn.append(suffix);
         }
-        fileName = fn;
-        setLastPath(fileName);
-        QFileInfo fileInfo(fileName);
-        fileNameNoPath = fileInfo.fileName();
     }
     else
     {
@@ -414,6 +410,7 @@ void MainWindow::slotNetworkExportPajek()
         return;
     }
 
+    adoptSavedFileName(fn);
     activeGraph->saveToFile(fileName, FileType::PAJEK);
 }
 
@@ -447,10 +444,6 @@ void MainWindow::slotNetworkExportSM()
 
             fn.append(suffix);
         }
-        fileName = fn;
-        setLastPath(fileName);
-        QFileInfo fileInfo(fileName);
-        fileNameNoPath = fileInfo.fileName();
     }
     else
     {
@@ -488,6 +481,7 @@ void MainWindow::slotNetworkExportSM()
         }
     }
 
+    adoptSavedFileName(fn);
     activeGraph->saveToFile(fileName, FileType::ADJACENCY, saveEdgeWeights);
 }
 
@@ -532,7 +526,7 @@ void MainWindow::slotNetworkExportDot()
     if (QFileInfo(fn).suffix().isEmpty())
         fn.append(SocNetV::IO::defaultExportSuffix(FileType::GRAPHVIZ));
 
-    setLastPath(fn);
+    adoptSavedFileName(fn);
     activeGraph->saveToFile(fn, FileType::GRAPHVIZ);
 }
 
@@ -566,7 +560,7 @@ bool MainWindow::slotNetworkExportDL()
     if (QFileInfo(fn).suffix().isEmpty())
         fn.append(SocNetV::IO::defaultExportSuffix(FileType::UCINET));
 
-    setLastPath(fn);
+    adoptSavedFileName(fn);
     activeGraph->saveToFile(fn, FileType::UCINET);
     return true;
 }
@@ -670,7 +664,7 @@ bool MainWindow::slotNetworkExportList()
     if (QFileInfo(fn).suffix().isEmpty())
         fn.append(defaultExt);
 
-    setLastPath(fn);
+    adoptSavedFileName(fn);
     activeGraph->saveToFile(fn, listType);
     return true;
 }
