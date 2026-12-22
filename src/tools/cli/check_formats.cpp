@@ -286,6 +286,36 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat)
     check(fileFormatForFilter(QStringLiteral("GraphViz DOT (*.dot)"), false) == FileType::UNRECOGNIZED,
           QStringLiteral("export label matched as an import label"));
 
+    // Status-bar names: the strings the switch in slotNetworkFileLoaded() used before it read the
+    // registry (taken from that code).
+    struct StatusCase
+    {
+        int fileType;
+        const char *name;
+    };
+    const QList<StatusCase> statusNames = {
+        {FileType::GRAPHML, "GraphML"},
+        {FileType::PAJEK, "Pajek"},
+        {FileType::ADJACENCY, "Adjacency"},
+        {FileType::GRAPHVIZ, "GraphViz"},
+        {FileType::UCINET, "UCINET"},
+        {FileType::GML, "GML"},
+        {FileType::EDGELIST_WEIGHTED, "Weighted list"},
+        {FileType::EDGELIST_SIMPLE, "Simple list"},
+        {FileType::TWOMODE, "Two-mode affiliation"},
+        {FileType::GDELT_GKG, "GDELT GKG"},
+        {FileType::GDELT_EVENTS, "GDELT events"},
+    };
+    for (const StatusCase &c : statusNames)
+    {
+        const FormatInfo *info = fileFormatInfo(c.fileType);
+        check(info && info->statusName == QString::fromLatin1(c.name),
+              QStringLiteral("statusName of type %1 is '%2', expected '%3'")
+                  .arg(c.fileType)
+                  .arg(info ? info->statusName : QString(), QString::fromLatin1(c.name)));
+    }
+    printKV("STATUS_CASES", statusNames.size());
+
     printKV("FILTER_CASES", filters.size());
     printKV("DEFAULT_CASES", defaults.size());
     printKV("FORMATS_COUNT", formats.size());

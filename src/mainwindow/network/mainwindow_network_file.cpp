@@ -14,6 +14,7 @@
  */
 
 #include "mainwindow.h"
+#include "graph/io/format_registry.h"
 #include "graph.h"
 #include "graphicswidget.h"
 #include "texteditor.h"
@@ -870,8 +871,8 @@ void MainWindow::slotNetworkFileLoad(const QString &fileNameToLoad,
  *
  * Success:
  *  - stores the file name and window title, and remembers the path as the last used one;
- *  - maps `type` to a human-readable format name for the status message (a type with no case
- *    here ends in an "Unrecognized format" error, so a new FileType needs a case);
+ *  - takes the human-readable format name for the status message from the format registry (a type
+ *    with no registry entry ends in an "Unrecognized format" error, so a new FileType needs an entry);
  *  - updates the node, edge and density counters in the right panel and the status bar;
  *  - sets the Save action to "nothing to save", and refreshes the data table if it is visible.
  *
@@ -980,50 +981,21 @@ void MainWindow::slotNetworkFileLoaded(const int &type,
 
     QString fileFormatHuman;
 
-    switch (type)
+    if (type != FileType::NOT_SAVED)
     {
-    case FileType::NOT_SAVED:
-        break;
-    case FileType::GRAPHML:
-        fileFormatHuman = "GraphML";
-        break;
-    case FileType::PAJEK:
-        fileFormatHuman = "Pajek";
-        break;
-    case FileType::ADJACENCY:
-        fileFormatHuman = "Adjacency";
-        break;
-    case FileType::GRAPHVIZ:
-        fileFormatHuman = "GraphViz";
-        break;
-    case FileType::UCINET:
-        fileFormatHuman = "UCINET";
-        break;
-    case FileType::GML:
-        fileFormatHuman = "GML";
-        break;
-    case FileType::EDGELIST_WEIGHTED:
-        fileFormatHuman = "Weighted list";
-        break;
-    case FileType::EDGELIST_SIMPLE:
-        fileFormatHuman = "Simple list";
-        break;
-    case FileType::TWOMODE:
-        fileFormatHuman = "Two-mode affiliation";
-        break;
-    case FileType::GDELT_GKG:
-        fileFormatHuman = "GDELT GKG";
-        break;
-    case FileType::GDELT_EVENTS:
-        fileFormatHuman = "GDELT events";
-        break;
-    default: // Every non-expected case
-        slotHelpMessageToUser(USER_MSG_CRITICAL,
-                              tr("Error"),
-                              tr("Error"),
-                              tr("Unrecognized format. Please specify the file-format using the Import Menu."));
-
-        break;
+        const SocNetV::IO::FormatInfo *format = SocNetV::IO::fileFormatInfo(type);
+        if (format)
+        {
+            fileFormatHuman = format->statusName;
+        }
+        else
+        {
+            // A FileType with no registry entry.
+            slotHelpMessageToUser(USER_MSG_CRITICAL,
+                                  tr("Error"),
+                                  tr("Error"),
+                                  tr("Unrecognized format. Please specify the file-format using the Import Menu."));
+        }
     }
 
     // Update LCDs
