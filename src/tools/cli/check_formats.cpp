@@ -167,6 +167,39 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat)
                   .arg(QString::fromLatin1(c.name), typesToString(got), typesToString(c.expected)));
     }
 
+    // Opening a file by name (startup, recent files, the "All" filter): the formats that open
+    // without a question. Before the registry, a fixed list of extensions did; the list left out
+    // .xml and .adj, which were asked about although the code beside it handled them.
+    const int none = FileType::UNRECOGNIZED;
+    struct OpenCase
+    {
+        const char *name;
+        int expected;
+    };
+    const QList<OpenCase> openCases = {
+        {"a.graphml", FileType::GRAPHML}, {"a.net", FileType::PAJEK}, {"a.paj", FileType::PAJEK},
+        {"a.pajek", FileType::PAJEK}, {"a.dl", FileType::UCINET}, {"a.dat", FileType::UCINET},
+        {"a.sm", FileType::ADJACENCY}, {"a.csv", FileType::ADJACENCY}, {"a.dot", FileType::GRAPHVIZ},
+        {"a.gml", FileType::GML}, {"a.wlst", FileType::EDGELIST_WEIGHTED},
+        {"a.wlist", FileType::EDGELIST_WEIGHTED}, {"a.2sm", FileType::TWOMODE},
+        {"a.aff", FileType::TWOMODE}, {"A.GRAPHML", FileType::GRAPHML},
+        // now opened without a question
+        {"a.xml", FileType::GRAPHML}, {"a.adj", FileType::ADJACENCY},
+        // still asked: shared or unknown extensions, and GDELT names
+        {"a.txt", none}, {"a.lst", none}, {"a.list", none}, {"a.edgelist", none}, {"a.zip", none},
+        {"a", none}, {"a.gkg.csv", none}, {"a.gkg.csv.zip", none}, {"a.export.CSV", none},
+    };
+    for (const OpenCase &c : openCases)
+    {
+        const int got = unambiguousFormatForFileName(QString::fromLatin1(c.name));
+        check(got == c.expected,
+              QStringLiteral("unambiguousFormatForFileName('%1') = %2, expected %3")
+                  .arg(QString::fromLatin1(c.name))
+                  .arg(got)
+                  .arg(c.expected));
+    }
+    printKV("OPEN_CASES", openCases.size());
+
     // Save a small network in every format: a file must appear exactly for the exportable formats.
     int savesChecked = 0;
     if (!sampleNetwork.isEmpty())
@@ -207,7 +240,6 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat)
         const char *name;
         int expected;
     };
-    const int none = FileType::UNRECOGNIZED;
     const QList<DefaultCase> defaults = {
         {"a.graphml", FileType::GRAPHML}, {"a.xml", FileType::GRAPHML}, {"A.XML", FileType::GRAPHML},
         {"a.net", FileType::PAJEK}, {"a.paj", FileType::PAJEK}, {"a.pajek", FileType::PAJEK},

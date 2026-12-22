@@ -153,47 +153,42 @@ void MainWindow::slotNetworkFileChoose(QString m_fileName,
      * - User selects a file in a previous slotNetworkFileChoose call
      *
      * If checkSelectFileType==TRUE (that is on app start or Recent File),
-     * it tries to understand fileType by file extension. If file has unknown
-     * file extension or an ambiguous file extension used by many different file
-     * formats, then it asks the user to provide the fileType. Then it loads the
-     * file
+     * it tries to understand fileType by file extension, using the format registry.
+     * If file has unknown file extension or an ambiguous file extension used by
+     * many different file formats (.txt, .lst), then it asks the user to provide
+     * the fileType. Then it loads the file
      *
      * If checkSelectFileType==FALSE, then it loads the file with given fileType.
      *
      */
     if (checkSelectFileType || fileFormat == FileType::UNRECOGNIZED)
     {
+        // This happens only on application startup, on loading a recent file, or when the
+        // "All" filter was used. The format is the one that claims the extension, if exactly
+        // one does. GDELT files are opened through their own dialog and are not considered.
+        const int byExtension = SocNetV::IO::unambiguousFormatForFileName(m_fileName);
 
-        // This happens only on application startup or on loading a recent file.
-        if (!m_fileName.endsWith(".graphml", Qt::CaseInsensitive) &&
-            !m_fileName.endsWith(".net", Qt::CaseInsensitive) &&
-            !m_fileName.endsWith(".paj", Qt::CaseInsensitive) &&
-            !m_fileName.endsWith(".pajek", Qt::CaseInsensitive) &&
-            !m_fileName.endsWith(".dl", Qt::CaseInsensitive) &&
-            !m_fileName.endsWith(".dat", Qt::CaseInsensitive) &&
-            !m_fileName.endsWith(".gml", Qt::CaseInsensitive) &&
-            !m_fileName.endsWith(".wlst", Qt::CaseInsensitive) &&
-            !m_fileName.endsWith(".wlist", Qt::CaseInsensitive) &&
-            !m_fileName.endsWith(".dot", Qt::CaseInsensitive) &&
-            !m_fileName.endsWith(".2sm", Qt::CaseInsensitive) &&
-            !m_fileName.endsWith(".sm", Qt::CaseInsensitive) &&
-            !m_fileName.endsWith(".csv", Qt::CaseInsensitive) &&
-            !m_fileName.endsWith(".aff", Qt::CaseInsensitive))
+        if (byExtension != FileType::UNRECOGNIZED)
         {
-            // ambigious file type. Open an input dialog for the user to choose
-            //  what kind of network file this is.
-
+            fileFormat = byExtension;
+        }
+        else
+        {
+            // Unknown extension, or one used by several formats (.txt, .lst, .list, .edgelist):
+            // ask the user what kind of network file this is.
             tempFileNameNoPath = m_fileName.split("/");
+            const QList<int> formats = SocNetV::IO::importDialogFormats();
             QStringList fileTypes;
-            fileTypes << tr("GraphML")
-                      << tr("GML")
-                      << tr("Pajek")
-                      << tr("UCINET")
-                      << tr("Adjacency")
-                      << tr("GraphViz")
-                      << tr("Edge List (weighted)")
-                      << tr("Edge List (simple, non-weighted)")
-                      << tr("Two-mode sociomatrix");
+            QStringList formatLines;
+            for (int type : formats)
+            {
+                const SocNetV::IO::FormatInfo *info = SocNetV::IO::fileFormatInfo(type);
+                fileTypes << info->filterName;
+                QStringList extensions;
+                for (const QString &ext : info->importExtensions + info->otherExtensions)
+                    extensions << "." + ext;
+                formatLines << "- " + info->filterName + " (" + extensions.join(", ") + ")";
+            }
 
             bool ok;
             QString userFileType = QInputDialog::getItem(
@@ -206,58 +201,16 @@ void MainWindow::slotNetworkFileChoose(QString m_fileName,
 
                    "SocNetV supports the following social network file "
                    "formats. \nIn parentheses the expected extension. \n"
-                   "- GraphML (.graphml or .xml)\n"
-                   "- GML (.gml or .xml)\n"
-                   "- Pajek (.paj or .pajek or .net)\n"
-                   "- UCINET (.dl .dat) \n"
-                   "- GraphViz (.dot)\n"
-                   "- Adjacency Matrix (.csv, .txt, .sm or .adj)\n"
-                   "- Simple Edge List (.list or .lst)\n"
-                   "- Weighted Edge List (.wlist or .wlst)\n"
-                   "- Two-Mode / affiliation (.2sm or .aff) \n\n"
+                   "%2\n\n"
 
                    "If you are sure the file is of a supported format, please \n"
                    "select the right format from the list below.")
-                    .arg(tempFileNameNoPath.last()),
+                    .arg(tempFileNameNoPath.last(), formatLines.join("\n")),
                 fileTypes, 0, false, &ok);
-            if (ok && !userFileType.isEmpty())
+            const int chosen = fileTypes.indexOf(userFileType);
+            if (ok && chosen >= 0)
             {
-                if (userFileType == "GraphML")
-                {
-                    fileFormat = FileType::GRAPHML;
-                }
-                else if (userFileType == "GraphML")
-                {
-                    fileFormat = FileType::PAJEK;
-                }
-                else if (userFileType == "GML")
-                {
-                    fileFormat = FileType::GML;
-                }
-                else if (userFileType == "UCINET")
-                {
-                    fileFormat = FileType::UCINET;
-                }
-                else if (userFileType == "Adjacency")
-                {
-                    fileFormat = FileType::ADJACENCY;
-                }
-                else if (userFileType == "GraphViz")
-                {
-                    fileFormat = FileType::GRAPHVIZ;
-                }
-                else if (userFileType == "Edge List (weighted)")
-                {
-                    fileFormat = FileType::EDGELIST_WEIGHTED;
-                }
-                else if (userFileType == "Edge List (simple, non-weighted)")
-                {
-                    fileFormat = FileType::EDGELIST_SIMPLE;
-                }
-                else if (userFileType == "Two-mode sociomatrix")
-                {
-                    fileFormat = FileType::TWOMODE;
-                }
+                fileFormat = formats.at(chosen);
             }
             else
             {
@@ -270,55 +223,6 @@ void MainWindow::slotNetworkFileChoose(QString m_fileName,
                 return;
             }
         }
-
-        else if (m_fileName.endsWith(".graphml", Qt::CaseInsensitive) ||
-                 m_fileName.endsWith(".xml", Qt::CaseInsensitive))
-        {
-            fileFormat = FileType::GRAPHML;
-        }
-        else if (m_fileName.endsWith(".net", Qt::CaseInsensitive) ||
-                 m_fileName.endsWith(".paj", Qt::CaseInsensitive) ||
-                 m_fileName.endsWith(".pajek", Qt::CaseInsensitive))
-        {
-            fileFormat = FileType::PAJEK;
-        }
-        else if (m_fileName.endsWith(".dl", Qt::CaseInsensitive) ||
-                 m_fileName.endsWith(".dat", Qt::CaseInsensitive))
-        {
-            fileFormat = FileType::UCINET;
-        }
-        else if (m_fileName.endsWith(".sm", Qt::CaseInsensitive) ||
-                 m_fileName.endsWith(".csv", Qt::CaseInsensitive) ||
-                 m_fileName.endsWith(".adj", Qt::CaseInsensitive) ||
-                 m_fileName.endsWith(".txt", Qt::CaseInsensitive))
-        {
-            fileFormat = FileType::ADJACENCY;
-        }
-        else if (m_fileName.endsWith(".dot", Qt::CaseInsensitive))
-        {
-            fileFormat = FileType::GRAPHVIZ;
-        }
-        else if (m_fileName.endsWith(".gml", Qt::CaseInsensitive))
-        {
-            fileFormat = FileType::GML;
-        }
-        else if (m_fileName.endsWith(".list", Qt::CaseInsensitive) ||
-                 m_fileName.endsWith(".lst", Qt::CaseInsensitive))
-        {
-            fileFormat = FileType::EDGELIST_SIMPLE;
-        }
-        else if (m_fileName.endsWith(".wlist", Qt::CaseInsensitive) ||
-                 m_fileName.endsWith(".wlst", Qt::CaseInsensitive))
-        {
-            fileFormat = FileType::EDGELIST_WEIGHTED;
-        }
-        else if (m_fileName.endsWith(".2sm", Qt::CaseInsensitive) ||
-                 m_fileName.endsWith(".aff", Qt::CaseInsensitive))
-        {
-            fileFormat = FileType::TWOMODE;
-        }
-        else
-            fileFormat = FileType::UNRECOGNIZED;
     }
 
     qCDebug(lcMainWindow) << "Calling slotNetworkFilePreview"

@@ -256,16 +256,31 @@ QString importFilter(int fileType)
     return info ? filterEntry(info->filterName, info->importExtensions) : QString();
 }
 
+int unambiguousFormatForFileName(const QString &fileName)
+{
+    QList<int> candidates = fileFormatsForFileName(fileName);
+    for (int i = candidates.size() - 1; i >= 0; --i)
+    {
+        const FormatInfo *info = fileFormatInfo(candidates.at(i));
+        if (!info || !info->viaFileDialog)
+            candidates.removeAt(i);
+    }
+    return candidates.size() == 1 ? candidates.first() : FileType::UNRECOGNIZED;
+}
+
+QList<int> importDialogFormats()
+{
+    return {FileType::GRAPHML,           FileType::GML,
+            FileType::PAJEK,             FileType::UCINET,
+            FileType::ADJACENCY,         FileType::GRAPHVIZ,
+            FileType::EDGELIST_WEIGHTED, FileType::EDGELIST_SIMPLE,
+            FileType::TWOMODE};
+}
+
 QString allImportFilters()
 {
-    // The order of the entries in the dropdown.
-    static const int order[] = {FileType::GRAPHML,           FileType::GML,
-                                FileType::PAJEK,             FileType::UCINET,
-                                FileType::ADJACENCY,         FileType::GRAPHVIZ,
-                                FileType::EDGELIST_WEIGHTED, FileType::EDGELIST_SIMPLE,
-                                FileType::TWOMODE};
     QStringList entries;
-    for (int type : order)
+    for (int type : importDialogFormats())
         entries << importFilter(type);
     return entries.join(QStringLiteral(";;"));
 }

@@ -89,6 +89,23 @@ int defaultFormatForFileName(const QString &fileName);
 QString importFilter(int fileType);
 
 /**
+ * @brief The format a file name opens as without asking the user: the one format of the Import
+ *        dialogs that claims its extension, or FileType::UNRECOGNIZED.
+ *
+ * UNRECOGNIZED means the user has to choose: the extension is unknown or shared (".txt", ".lst",
+ * ".list", ".edgelist" are claimed by several formats), or the name is a GDELT file, which has its
+ * own dialog. Case-insensitive.
+ */
+int unambiguousFormatForFileName(const QString &fileName);
+
+/**
+ * @brief The formats the Import dialog that offers every format lists, in the order of its dropdown:
+ *        GraphML, GML, Pajek, UCINET, Adjacency, GraphViz, both edge lists, Two-Mode. The formats
+ *        opened through their own dialog (GDELT) are not in it.
+ */
+QList<int> importDialogFormats();
+
+/**
  * @brief The entries of the Import dialog that offers every format, without "All", separated by
  *        ";;": GraphML, GML, Pajek, UCINET, Adjacency, GraphViz, both edge lists, Two-Mode.
  *        Formats opened through their own dialog (GDELT) are not in it.
