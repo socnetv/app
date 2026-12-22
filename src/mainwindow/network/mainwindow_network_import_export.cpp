@@ -14,6 +14,7 @@
  */
 
 #include "mainwindow.h"
+#include "graph/io/format_registry.h"
 #include "graph.h"
 #include "graphicswidget.h"
 #include "texteditor.h"
@@ -389,16 +390,18 @@ void MainWindow::slotNetworkExportPajek()
     QString fn = QFileDialog::getSaveFileName(
         this,
         tr("Export Network to File Named..."),
-        getLastPath(), tr("Pajek (*.paj *.net *.pajek);;All (*)"));
+        getLastPath(),
+        SocNetV::IO::exportFilter(FileType::PAJEK) + ";;" + tr("All (*)"));
     if (!fn.isEmpty())
     {
         if (QFileInfo(fn).suffix().isEmpty())
         {
+            const QString suffix = SocNetV::IO::defaultExportSuffix(FileType::PAJEK);
             slotHelpMessageToUser(USER_MSG_INFO,
-                                  tr("Missing file extension. I will use .paj instead."),
-                                  tr("Missing file extension. I will use the .paj extension."),
-                                  tr("Appending an extension .paj to the given filename..."));
-            fn.append(".paj");
+                                  tr("Missing file extension. I will use %1 instead.").arg(suffix),
+                                  tr("Missing file extension. I will use the %1 extension.").arg(suffix),
+                                  tr("Appending an extension %1 to the given filename...").arg(suffix));
+            fn.append(suffix);
         }
         fileName = fn;
         setLastPath(fileName);
@@ -430,17 +433,19 @@ void MainWindow::slotNetworkExportSM()
     QString fn = QFileDialog::getSaveFileName(
         this,
         tr("Export Network to File Named..."),
-        getLastPath(), tr("Adjacency (*.csv *.txt *.adj *.sm *.net);;All (*)"));
+        getLastPath(),
+        SocNetV::IO::exportFilter(FileType::ADJACENCY) + ";;" + tr("All (*)"));
     if (!fn.isEmpty())
     {
         if (QFileInfo(fn).suffix().isEmpty())
         {
+            const QString suffix = SocNetV::IO::defaultExportSuffix(FileType::ADJACENCY);
             slotHelpMessageToUser(USER_MSG_INFO,
-                                  tr("Missing file extension. I will use .csv instead."),
-                                  tr("Missing file extension. I will use the .csv  extension."),
-                                  tr("Appending an extension .csv  to the given filename..."));
+                                  tr("Missing file extension. I will use %1 instead.").arg(suffix),
+                                  tr("Missing file extension. I will use the %1 extension.").arg(suffix),
+                                  tr("Appending an extension %1 to the given filename...").arg(suffix));
 
-            fn.append(".csv");
+            fn.append(suffix);
         }
         fileName = fn;
         setLastPath(fileName);
@@ -517,7 +522,7 @@ void MainWindow::slotNetworkExportDot()
         this,
         tr("Export Network to GraphViz DOT File…"),
         getLastPath(),
-        tr("GraphViz DOT (*.dot);;All (*)"));
+        SocNetV::IO::exportFilter(FileType::GRAPHVIZ) + ";;" + tr("All (*)"));
 
     if (fn.isEmpty())
     {
@@ -525,7 +530,7 @@ void MainWindow::slotNetworkExportDot()
         return;
     }
     if (QFileInfo(fn).suffix().isEmpty())
-        fn.append(".dot");
+        fn.append(SocNetV::IO::defaultExportSuffix(FileType::GRAPHVIZ));
 
     setLastPath(fn);
     activeGraph->saveToFile(fn, FileType::GRAPHVIZ);
@@ -551,7 +556,7 @@ bool MainWindow::slotNetworkExportDL()
         this,
         tr("Export Network to UCINET DL File…"),
         getLastPath(),
-        tr("UCINET DL (*.dl *.dat);;All (*)"));
+        SocNetV::IO::exportFilter(FileType::UCINET) + ";;" + tr("All (*)"));
 
     if (fn.isEmpty())
     {
@@ -559,7 +564,7 @@ bool MainWindow::slotNetworkExportDL()
         return false;
     }
     if (QFileInfo(fn).suffix().isEmpty())
-        fn.append(".dl");
+        fn.append(SocNetV::IO::defaultExportSuffix(FileType::UCINET));
 
     setLastPath(fn);
     activeGraph->saveToFile(fn, FileType::UCINET);
@@ -650,10 +655,9 @@ bool MainWindow::slotNetworkExportList()
 
     statusMessage(tr("Exporting active relation to Edge List file…"));
 
-    const QString filter = weighted
-                               ? tr("Weighted Edge List (*.wlst *.csv *.txt);;All (*)")
-                               : tr("Simple Edge List (*.lst *.csv *.txt);;All (*)");
-    const QString defaultExt = weighted ? ".wlst" : ".lst";
+    const int listType = weighted ? FileType::EDGELIST_WEIGHTED : FileType::EDGELIST_SIMPLE;
+    const QString filter = SocNetV::IO::exportFilter(listType) + ";;" + tr("All (*)");
+    const QString defaultExt = SocNetV::IO::defaultExportSuffix(listType);
 
     QString fn = QFileDialog::getSaveFileName(
         this, tr("Export Network to Edge List File…"), getLastPath(), filter);
@@ -667,9 +671,7 @@ bool MainWindow::slotNetworkExportList()
         fn.append(defaultExt);
 
     setLastPath(fn);
-    activeGraph->saveToFile(
-        fn,
-        weighted ? FileType::EDGELIST_WEIGHTED : FileType::EDGELIST_SIMPLE);
+    activeGraph->saveToFile(fn, listType);
     return true;
 }
 

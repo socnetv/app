@@ -119,6 +119,12 @@ QString allImportFilters();
 QString exportFilter(int fileType);
 
 /**
+ * @brief The extension, with its dot, appended to an export file name that has none (".paj"), or an
+ *        empty string if the format cannot be exported.
+ */
+QString defaultExportSuffix(int fileType);
+
+/**
  * @brief The FileType a selected filter entry belongs to, or FileType::UNRECOGNIZED.
  *
  * @param filter    the text of the selected entry, as QFileDialog reports it ("Pajek (*.net)"; a

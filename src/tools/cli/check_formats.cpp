@@ -284,7 +284,7 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat)
     const QList<FilterCase> filters = {
         {FileType::GRAPHML, "GraphML (*.graphml *.xml)", "GraphML (*.graphml *.xml)"},
         {FileType::PAJEK, "Pajek (*.net *.paj *.pajek)", "Pajek (*.paj *.net *.pajek)"},
-        {FileType::ADJACENCY, "Adjacency (*.csv *.sm *.adj *.txt)", "Adjacency (*.csv *.txt *.adj *.sm *.net)"},
+        {FileType::ADJACENCY, "Adjacency (*.csv *.sm *.adj *.txt)", "Adjacency (*.csv *.txt *.adj *.sm)"},
         {FileType::GRAPHVIZ, "GraphViz (*.dot)", "GraphViz DOT (*.dot)"},
         {FileType::UCINET, "UCINET (*.dl *.dat)", "UCINET DL (*.dl *.dat)"},
         {FileType::GML, "GML (*.gml)", ""},
@@ -388,6 +388,28 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat)
     }
     check(allImportFilters().contains(QStringLiteral("gkg")) == false,
           QStringLiteral("allImportFilters() lists a GDELT format"));
+
+    // The extension appended to an export file name without one: what the export slots appended
+    // before they read the registry.
+    struct SuffixCase
+    {
+        int fileType;
+        const char *suffix;
+    };
+    const QList<SuffixCase> suffixes = {
+        {FileType::GRAPHML, ".graphml"}, {FileType::PAJEK, ".paj"},
+        {FileType::ADJACENCY, ".csv"},   {FileType::GRAPHVIZ, ".dot"},
+        {FileType::UCINET, ".dl"},       {FileType::EDGELIST_WEIGHTED, ".wlst"},
+        {FileType::EDGELIST_SIMPLE, ".lst"}, {FileType::GML, ""},
+        {FileType::TWOMODE, ""},         {FileType::GDELT_GKG, ""},
+        {FileType::GDELT_EVENTS, ""},    {FileType::UNRECOGNIZED, ""},
+    };
+    for (const SuffixCase &c : suffixes)
+        check(defaultExportSuffix(c.fileType) == QString::fromLatin1(c.suffix),
+              QStringLiteral("defaultExportSuffix(%1) = '%2', expected '%3'")
+                  .arg(c.fileType)
+                  .arg(defaultExportSuffix(c.fileType), QString::fromLatin1(c.suffix)));
+    printKV("SUFFIX_CASES", suffixes.size());
 
     printKV("FILTER_CASES", filters.size());
     printKV("DEFAULT_CASES", defaults.size());

@@ -57,8 +57,9 @@ QList<FormatInfo> buildRegistry()
     adjacency.filterName = adjacency.exportFilterName = adjacency.statusName = QStringLiteral("Adjacency");
     adjacency.importExtensions = {QStringLiteral("csv"), QStringLiteral("sm"), QStringLiteral("adj"),
                                   QStringLiteral("txt")};
+    // ".net" is not offered: it is Pajek's extension and a file saved under it would reopen as Pajek.
     adjacency.exportExtensions = {QStringLiteral("csv"), QStringLiteral("txt"), QStringLiteral("adj"),
-                                  QStringLiteral("sm"), QStringLiteral("net")};
+                                  QStringLiteral("sm")};
     adjacency.defaultExportExtension = QStringLiteral("csv");
     adjacency.defaultForExtensions = adjacency.importExtensions;
     adjacency.canImport = adjacency.canExport = true;
@@ -289,6 +290,12 @@ QString exportFilter(int fileType)
 {
     const FormatInfo *info = fileFormatInfo(fileType);
     return (info && info->canExport) ? filterEntry(info->exportFilterName, info->exportExtensions) : QString();
+}
+
+QString defaultExportSuffix(int fileType)
+{
+    const FormatInfo *info = fileFormatInfo(fileType);
+    return (info && info->canExport) ? QLatin1Char('.') + info->defaultExportExtension : QString();
 }
 
 int fileFormatForFilter(const QString &filter, bool forExport)

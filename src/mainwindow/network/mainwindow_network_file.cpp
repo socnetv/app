@@ -363,7 +363,8 @@ void MainWindow::slotNetworkSaveAs()
     QString fn = QFileDialog::getSaveFileName(
         this,
         tr("Save Network to GraphML File Named..."),
-        getLastPath(), tr("GraphML (*.graphml *.xml);;All (*)"));
+        getLastPath(),
+        SocNetV::IO::exportFilter(FileType::GRAPHML) + ";;" + tr("All (*)"));
 
     if (!fn.isEmpty())
     {
