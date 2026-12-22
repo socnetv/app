@@ -362,7 +362,7 @@ int main(int argc, char *argv[])
     cfg.pnMode = cli.value(pnModeOpt).trimmed().toLower();
 
     if (cli.isSet(checkFormatsOpt))
-        return cli::runCheckFormats();
+        return cli::runCheckFormats(cfg.inputPath, cfg.fileFormat);
 
     if (cfg.inputPath.isEmpty())
     {

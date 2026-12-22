@@ -6,9 +6,13 @@
 // inconsistency, then FORMATS_OK=1 or 0. Returns 0 if all checks pass, 1 otherwise.
 #pragma once
 
+#include <QString>
+
 namespace cli
 {
 
-int runCheckFormats();
+/// @p sampleNetwork and @p sampleFormat (a FileType) name a small network the check saves in every
+/// format; if @p sampleNetwork is empty that part is skipped.
+int runCheckFormats(const QString &sampleNetwork, int sampleFormat);
 
 } // namespace cli

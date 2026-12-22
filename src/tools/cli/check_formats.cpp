@@ -9,9 +9,12 @@
 #include "graph.h"
 #include "graph/io/format_registry.h"
 #include "tools/cli/cli_common.h"
+#include "tools/headless_graph_loader.h"
 
 #include <QRegularExpression>
+#include <QFileInfo>
 #include <QSet>
+#include <QTemporaryDir>
 
 namespace cli
 {
@@ -40,7 +43,7 @@ QString typesToString(const QList<int> &types)
 
 } // namespace
 
-int runCheckFormats()
+int runCheckFormats(const QString &sampleNetwork, int sampleFormat)
 {
     using namespace SocNetV::IO;
 
@@ -88,7 +91,8 @@ int runCheckFormats()
             seen.insert(ext);
         }
 
-        // The export side must agree with what Graph::saveToFile() supports.
+        // Graph's list of exportable formats is built from this registry; the saves below show
+        // that saveToFile() really writes exactly these.
         check(f.canExport == g.isFileFormatExportSupported(f.fileType),
               who + QStringLiteral(": canExport differs from Graph::isFileFormatExportSupported()"));
         check(f.canExport == !f.exportExtensions.isEmpty(),
@@ -162,6 +166,39 @@ int runCheckFormats()
               QStringLiteral("fileFormatsForFileName('%1') = [%2], expected [%3]")
                   .arg(QString::fromLatin1(c.name), typesToString(got), typesToString(c.expected)));
     }
+
+    // Save a small network in every format: a file must appear exactly for the exportable formats.
+    int savesChecked = 0;
+    if (!sampleNetwork.isEmpty())
+    {
+        QTemporaryDir tmp;
+        check(tmp.isValid(), QStringLiteral("could not create a temporary directory"));
+        for (const FormatInfo &f : formats)
+        {
+            Graph sample;
+            const HeadlessLoadResult loaded =
+                loadGraphHeadless(sample, sampleNetwork, "UTF-8", sampleFormat, QString(), 0, false);
+            check(loaded.ok, QStringLiteral("could not load %1 as type %2: %3")
+                                 .arg(sampleNetwork)
+                                 .arg(sampleFormat)
+                                 .arg(loaded.message));
+            if (!loaded.ok)
+                break;
+
+            const QString out = tmp.path() + QStringLiteral("/sample_%1.out").arg(f.id);
+            sample.saveToFile(out, f.fileType, true, false);
+            const QFileInfo info(out);
+            const bool written = info.exists() && info.size() > 0;
+            check(written == f.canExport,
+                  QStringLiteral("%1 (type %2): saveToFile() %3, canExport is %4")
+                      .arg(f.id)
+                      .arg(f.fileType)
+                      .arg(written ? QStringLiteral("wrote a file") : QStringLiteral("wrote no file"))
+                      .arg(f.canExport));
+            ++savesChecked;
+        }
+    }
+    printKV("SAVES_CHECKED", savesChecked);
 
     // Default format for a file name: what the startup and recent-files chain decides today, and the
     // dataset names the Recreate menu uses. Unresolved names give UNRECOGNIZED.

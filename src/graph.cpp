@@ -15,6 +15,7 @@
  */
 
 #include "graph.h"
+#include "graph/io/format_registry.h"
 
 #include <QtGlobal>
 #include <QFile>
@@ -157,13 +158,11 @@ Graph::Graph(const int &reserveVerticesSize, const int &reserveEdgesPerVertexSiz
 
     web_crawler = 0;
 
-    m_graphFileFormatExportSupported << FileType::GRAPHML
-                                     << FileType::PAJEK
-                                     << FileType::ADJACENCY
-                                     << FileType::GRAPHVIZ
-                                     << FileType::UCINET
-                                     << FileType::EDGELIST_WEIGHTED
-                                     << FileType::EDGELIST_SIMPLE;
+    for (const SocNetV::IO::FormatInfo &format : SocNetV::IO::fileFormats())
+    {
+        if (format.canExport)
+            m_graphFileFormatExportSupported << format.fileType;
+    }
 
     randomizeThings();
 
