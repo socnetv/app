@@ -89,6 +89,13 @@ int defaultFormatForFileName(const QString &fileName);
 QString importFilter(int fileType);
 
 /**
+ * @brief The entries of the Import dialog that offers every format, without "All", separated by
+ *        ";;": GraphML, GML, Pajek, UCINET, Adjacency, GraphViz, both edge lists, Two-Mode.
+ *        Formats opened through their own dialog (GDELT) are not in it.
+ */
+QString allImportFilters();
+
+/**
  * @brief One filter entry for the Export file dialog, without "All": "GraphViz DOT (*.dot)".
  *        Empty if the format cannot be exported.
  */

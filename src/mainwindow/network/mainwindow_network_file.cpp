@@ -105,49 +105,16 @@ void MainWindow::slotNetworkFileChoose(QString m_fileName,
 
         fileType = fileFormat;
 
-        // prepare supported filetype extensions
-        switch (fileType)
+        // prepare supported filetype extensions: the chosen format first, then "All"; or every
+        // format when no format was chosen
+        const SocNetV::IO::FormatInfo *chosenFormat = SocNetV::IO::fileFormatInfo(fileType);
+        if (chosenFormat && chosenFormat->viaFileDialog)
         {
-        case FileType::GRAPHML:
-            fileType_filter = tr("GraphML (*.graphml *.xml);;All (*)");
-            break;
-        case FileType::PAJEK:
-            fileType_filter = tr("Pajek (*.net *.paj *.pajek);;All (*)");
-            break;
-        case FileType::ADJACENCY:
-            fileType_filter = tr("Adjacency (*.csv *.sm *.adj *.txt);;All (*)");
-            break;
-        case FileType::GRAPHVIZ:
-            fileType_filter = tr("GraphViz (*.dot);;All (*)");
-            break;
-        case FileType::UCINET:
-            fileType_filter = tr("UCINET (*.dl *.dat);;All (*)");
-            break;
-        case FileType::GML:
-            fileType_filter = tr("GML (*.gml);;All (*)");
-            break;
-
-        case FileType::EDGELIST_WEIGHTED:
-            fileType_filter = tr("Weighted Edge List (*.txt *.list *.edgelist *.lst *.wlst);;All (*)");
-            break;
-        case FileType::EDGELIST_SIMPLE:
-            fileType_filter = tr("Simple Edge List (*.txt *.list *.edgelist *.lst);;All (*)");
-            break;
-        case FileType::TWOMODE:
-            fileType_filter = tr("Two-Mode Sociomatrix (*.2sm *.aff);;All (*)");
-            break;
-        default: // All
-            fileType_filter = tr("GraphML (*.graphml *.xml);;"
-                                 "GML (*.gml *.xml);;"
-                                 "Pajek (*.net *.pajek *.paj);;"
-                                 "UCINET (*.dl *.dat);;"
-                                 "Adjacency (*.csv *.adj *.sm *.txt);;"
-                                 "GraphViz (*.dot);;"
-                                 "Weighted Edge List (*.txt *.edgelist *.list *.lst *.wlst);;"
-                                 "Simple Edge List (*.txt *.edgelist *.list *.lst);;"
-                                 "Two-Mode Sociomatrix (*.2sm *.aff);;"
-                                 "All (*)");
-            break;
+            fileType_filter = SocNetV::IO::importFilter(fileType) + ";;" + tr("All (*)");
+        }
+        else
+        {
+            fileType_filter = SocNetV::IO::allImportFilters() + ";;" + tr("All (*)");
         }
         // prepare the filedialog
         QFileDialog *fileDialog = new QFileDialog(this);
@@ -377,57 +344,9 @@ void MainWindow::slotNetworkFileDialogRejected()
 void MainWindow::slotNetworkFileDialogFilterSelected(const QString &filter)
 {
     qCDebug(lcMainWindow) << "User selected network file filter" << filter;
-    if (filter.startsWith("GraphML", Qt::CaseInsensitive))
-    {
-        fileType = FileType::GRAPHML;
-        qCDebug(lcMainWindow) << "fileType FileType::GRAPHML";
-    }
-    else if (filter.contains("PAJEK", Qt::CaseInsensitive))
-    {
-        fileType = FileType::PAJEK;
-        qCDebug(lcMainWindow) << "fileType FileType::PAJEK";
-    }
-    else if (filter.contains("DL", Qt::CaseInsensitive) ||
-             filter.contains("UCINET", Qt::CaseInsensitive))
-    {
-        fileType = FileType::UCINET;
-        qCDebug(lcMainWindow) << "fileType FileType::UCINET";
-    }
-    else if (filter.contains("Adjacency", Qt::CaseInsensitive))
-    {
-        fileType = FileType::ADJACENCY;
-        qCDebug(lcMainWindow) << "fileType FileType::ADJACENCY";
-    }
-    else if (filter.contains("GraphViz", Qt::CaseInsensitive))
-    {
-        fileType = FileType::GRAPHVIZ;
-        qCDebug(lcMainWindow) << "fileType FileType::GRAPHVIZ";
-    }
-    else if (filter.contains("GML", Qt::CaseInsensitive))
-    {
-        fileType = FileType::GML;
-        qCDebug(lcMainWindow) << "fileType FileType::GML";
-    }
-    else if (filter.contains("Simple Edge List", Qt::CaseInsensitive))
-    {
-        fileType = FileType::EDGELIST_SIMPLE;
-        qCDebug(lcMainWindow) << "fileType FileType::EDGELIST_SIMPLE";
-    }
-    else if (filter.contains("Weighted Edge List", Qt::CaseInsensitive))
-    {
-        fileType = FileType::EDGELIST_WEIGHTED;
-        qCDebug(lcMainWindow) << "fileType FileType::EDGELIST_WEIGHTED";
-    }
-    else if (filter.contains("Two-Mode", Qt::CaseInsensitive))
-    {
-        fileType = FileType::TWOMODE;
-        qCDebug(lcMainWindow) << "fileType FileType::TWOMODE";
-    }
-    else
-    {
-        fileType = FileType::UNRECOGNIZED;
-        qCDebug(lcMainWindow) << "fileType FileType::UNRECOGNIZED";
-    }
+    // The entries come from the format registry; "All (*)" and anything else is not a format.
+    fileType = SocNetV::IO::fileFormatForFilter(filter, false);
+    qCDebug(lcMainWindow) << "fileType" << fileType;
 }
 
 /**

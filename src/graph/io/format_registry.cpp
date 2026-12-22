@@ -256,6 +256,20 @@ QString importFilter(int fileType)
     return info ? filterEntry(info->filterName, info->importExtensions) : QString();
 }
 
+QString allImportFilters()
+{
+    // The order of the entries in the dropdown.
+    static const int order[] = {FileType::GRAPHML,           FileType::GML,
+                                FileType::PAJEK,             FileType::UCINET,
+                                FileType::ADJACENCY,         FileType::GRAPHVIZ,
+                                FileType::EDGELIST_WEIGHTED, FileType::EDGELIST_SIMPLE,
+                                FileType::TWOMODE};
+    QStringList entries;
+    for (int type : order)
+        entries << importFilter(type);
+    return entries.join(QStringLiteral(";;"));
+}
+
 QString exportFilter(int fileType)
 {
     const FormatInfo *info = fileFormatInfo(fileType);

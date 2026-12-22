@@ -316,6 +316,47 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat)
     }
     printKV("STATUS_CASES", statusNames.size());
 
+    // The all-formats Import dialog: the entries the dialog showed before it read the registry, in
+    // order. The new list has the same entries and extensions; it differs by dropping "*.xml" from
+    // GML (".xml" opens as GraphML) and by listing each entry's extensions in the registry's order.
+    const QStringList oldAllFormats = {
+        QStringLiteral("GraphML (*.graphml *.xml)"),
+        QStringLiteral("GML (*.gml *.xml)"),
+        QStringLiteral("Pajek (*.net *.pajek *.paj)"),
+        QStringLiteral("UCINET (*.dl *.dat)"),
+        QStringLiteral("Adjacency (*.csv *.adj *.sm *.txt)"),
+        QStringLiteral("GraphViz (*.dot)"),
+        QStringLiteral("Weighted Edge List (*.txt *.edgelist *.list *.lst *.wlst)"),
+        QStringLiteral("Simple Edge List (*.txt *.edgelist *.list *.lst)"),
+        QStringLiteral("Two-Mode Sociomatrix (*.2sm *.aff)"),
+    };
+    const QStringList newAllFormats = allImportFilters().split(QStringLiteral(";;"));
+    check(newAllFormats.size() == oldAllFormats.size(),
+          QStringLiteral("allImportFilters() has %1 entries, expected %2")
+              .arg(newAllFormats.size())
+              .arg(oldAllFormats.size()));
+    auto labelOf = [](const QString &entry) { return entry.left(entry.indexOf(QStringLiteral(" ("))); };
+    auto extensionsOf = [](const QString &entry) {
+        QStringList list = entry.mid(entry.indexOf(QLatin1Char('(')) + 1).chopped(1).split(QLatin1Char(' '));
+        list.sort();
+        return list;
+    };
+    for (int i = 0; i < qMin(newAllFormats.size(), oldAllFormats.size()); ++i)
+    {
+        check(labelOf(newAllFormats.at(i)) == labelOf(oldAllFormats.at(i)),
+              QStringLiteral("allImportFilters() entry %1 is '%2', expected '%3'")
+                  .arg(i)
+                  .arg(labelOf(newAllFormats.at(i)), labelOf(oldAllFormats.at(i))));
+        QStringList expectedExt = extensionsOf(oldAllFormats.at(i));
+        if (labelOf(oldAllFormats.at(i)) == QStringLiteral("GML"))
+            expectedExt.removeAll(QStringLiteral("*.xml"));
+        check(extensionsOf(newAllFormats.at(i)) == expectedExt,
+              QStringLiteral("allImportFilters() entry '%1' has other extensions than before")
+                  .arg(labelOf(oldAllFormats.at(i))));
+    }
+    check(allImportFilters().contains(QStringLiteral("gkg")) == false,
+          QStringLiteral("allImportFilters() lists a GDELT format"));
+
     printKV("FILTER_CASES", filters.size());
     printKV("DEFAULT_CASES", defaults.size());
     printKV("FORMATS_COUNT", formats.size());
