@@ -124,6 +124,21 @@ in sync — the GML/TWOMODE export gap above is exactly the kind of drift this p
   but the GML Import dialog does not; the startup and recent-files chain sends `.txt` to Adjacency
   while all three formats list `.txt`; `.wlist` is recognised on a file name but not shown in any
   filter; Save Subgraph offers only one extension per format.
+- **W8.5 (in progress, 2026-12-22):** the `MainWindow` and `Graph` lookups move to the registry, one
+  site per commit, each checked by `socnetv-cli --check-formats` (which compares the registry output
+  with the strings the code used before) and the golden scripts, then tested by hand.
+  Done: step 0, the registry gains `defaultFormatForFileName()`, `unambiguousFormatForFileName()`,
+  `importFilter()`, `exportFilter()`, `allImportFilters()`, `importDialogFormats()`,
+  `defaultExportSuffix()` and `fileFormatForFilter()`; site 1, `Graph`'s exportable-format list, with a
+  real save check in place of a circular one; site 2, the status-bar format name; site 3, the Import
+  dialog filters and the filter matching; site 4, opening a file by name and the ambiguity prompt;
+  site 5, Recreate data set; site 6, the Export and Save As dialog filters and default extensions.
+  Decisions applied: D1 (GML no longer lists `*.xml` in the all-formats dialog) and D3 (the Adjacency
+  export dialog no longer offers `*.net`).
+  Deviation from the plan: `.txt`, `.lst`, `.list` and `.edgelist` still show the ambiguity prompt,
+  because it is how a user opens a simple or weighted edge list with those extensions; only `.xml` and
+  `.adj`, which the old code asked about although it handled them, now open directly. Left: site 7,
+  Save Subgraph (decision D2), and site 8, the `socnetv-cli -f` help text.
 
 ## What Remains Open
 
