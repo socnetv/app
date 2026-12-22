@@ -1221,6 +1221,16 @@ if (( ! UPDATE )); then
   run_stress_prominence "${DATA}/Stress_Isolates_Undir_N40.paj"
 fi
 
+# File format registry (WS8): entries match the FileType enum and Graph's export support, and file
+# names map to the formats the Import dialogs and the extension chain expect. Needs no baseline.
+if (( ! UPDATE )); then
+  echo "==> format registry self-check"
+  if ! "$CLI" --check-formats; then
+    echo "[FAIL] format registry self-check"
+    FAILS=$((FAILS+1))
+  fi
+fi
+
 echo
 if (( UPDATE )); then
   echo "[UPDATE] All registered baselines regenerated. Review the diff before committing."

@@ -15,6 +15,7 @@
 #include "tools/headless_graph_loader.h"
 
 #include "tools/cli/cli_common.h"
+#include "tools/cli/check_formats.h"
 #include "tools/cli/kernels/kernel_distance_v1.h"
 #include "tools/cli/kernels/kernel_reachability_v2.h"
 #include "tools/cli/kernels/kernel_walks_v3.h"
@@ -84,6 +85,9 @@ int main(int argc, char *argv[])
 
     QCommandLineOption dumpJsonOpt(QStringList() << "j" << "dump-json", "Write JSON.", "path");
     QCommandLineOption compareJsonOpt(QStringList() << "p" << "compare-json", "Compare JSON.", "path");
+
+    QCommandLineOption checkFormatsOpt(QStringList() << "check-formats",
+                                       "Self-check of the file format registry (needs no input file).");
 
     QCommandLineOption benchOpt(QStringList() << "bench",
                                 "Benchmark compute kernel (distance only).",
@@ -237,6 +241,7 @@ int main(int argc, char *argv[])
     cli.addOption(compareJsonOpt);
     cli.addOption(benchOpt);
     cli.addOption(kernelOpt);
+    cli.addOption(checkFormatsOpt);
     cli.addOption(walksLenOpt);
     cli.addOption(connTypeOpt);
     cli.addOption(connModeOpt);
@@ -355,6 +360,9 @@ int main(int argc, char *argv[])
     cfg.clusteringMethod = cli.value(clusteringMethodOpt).trimmed().toLower();
     cfg.clusteringInput = cli.value(clusteringInputOpt).trimmed().toLower();
     cfg.pnMode = cli.value(pnModeOpt).trimmed().toLower();
+
+    if (cli.isSet(checkFormatsOpt))
+        return cli::runCheckFormats();
 
     if (cfg.inputPath.isEmpty())
     {

@@ -1,0 +1,173 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// SocNetV - Social Network Visualizer
+//
+// Self-check of the file format registry (WS8) for socnetv-cli: --check-formats.
+
+#include "tools/cli/check_formats.h"
+
+#include "global.h"
+#include "graph.h"
+#include "graph/io/format_registry.h"
+#include "tools/cli/cli_common.h"
+
+#include <QRegularExpression>
+#include <QSet>
+
+namespace cli
+{
+
+namespace
+{
+
+int g_failures = 0;
+
+void check(bool ok, const QString &what)
+{
+    if (!ok)
+    {
+        ++g_failures;
+        printKV("CHECK_FAILED", what);
+    }
+}
+
+QString typesToString(const QList<int> &types)
+{
+    QStringList parts;
+    for (int t : types)
+        parts << QString::number(t);
+    return parts.join(QLatin1Char(','));
+}
+
+} // namespace
+
+int runCheckFormats()
+{
+    using namespace SocNetV::IO;
+
+    g_failures = 0;
+    const QList<FormatInfo> &formats = fileFormats();
+
+    // One entry per FileType value, 1..GDELT_EVENTS, in order. A new FileType must be added to the
+    // registry, and to this range.
+    const int lastType = FileType::GDELT_EVENTS;
+    check(formats.size() == lastType,
+          QStringLiteral("registry has %1 entries, expected %2").arg(formats.size()).arg(lastType));
+    for (int i = 0; i < formats.size(); ++i)
+        check(formats.at(i).fileType == i + 1,
+              QStringLiteral("entry %1 has fileType %2").arg(i).arg(formats.at(i).fileType));
+
+    check(fileFormatInfo(FileType::NOT_SAVED) == nullptr, QStringLiteral("NOT_SAVED has an entry"));
+    check(fileFormatInfo(FileType::UNRECOGNIZED) == nullptr, QStringLiteral("UNRECOGNIZED has an entry"));
+    check(fileFormatInfo(lastType + 1) == nullptr, QStringLiteral("a value past the last FileType has an entry"));
+
+    Graph g;
+    QSet<QString> ids;
+    const QRegularExpression idPattern(QStringLiteral("^[a-z][a-z0-9_]*$"));
+    const QRegularExpression extPattern(QStringLiteral("^[a-z0-9]+(\\.[a-z0-9]+)*$"));
+
+    for (const FormatInfo &f : formats)
+    {
+        const QString who = QStringLiteral("%1 (type %2)").arg(f.id).arg(f.fileType);
+
+        check(fileFormatInfo(f.fileType) == &f, who + QStringLiteral(": lookup by type"));
+        check(idPattern.match(f.id).hasMatch(), who + QStringLiteral(": id is not lower_snake_case"));
+        check(!ids.contains(f.id), who + QStringLiteral(": duplicate id"));
+        ids.insert(f.id);
+        check(!f.filterName.isEmpty() && !f.exportFilterName.isEmpty() && !f.statusName.isEmpty(),
+              who + QStringLiteral(": empty name"));
+        check(f.canImport, who + QStringLiteral(": not importable"));
+        check(!f.importExtensions.isEmpty(), who + QStringLiteral(": no import extensions"));
+
+        QSet<QString> seen;
+        QStringList all = f.importExtensions + f.otherExtensions + f.exportExtensions;
+        for (const QString &ext : all)
+            check(extPattern.match(ext).hasMatch(), who + QStringLiteral(": bad extension '%1'").arg(ext));
+        for (const QString &ext : f.importExtensions + f.otherExtensions)
+        {
+            check(!seen.contains(ext), who + QStringLiteral(": extension '%1' listed twice").arg(ext));
+            seen.insert(ext);
+        }
+
+        // The export side must agree with what Graph::saveToFile() supports.
+        check(f.canExport == g.isFileFormatExportSupported(f.fileType),
+              who + QStringLiteral(": canExport differs from Graph::isFileFormatExportSupported()"));
+        check(f.canExport == !f.exportExtensions.isEmpty(),
+              who + QStringLiteral(": export extensions and canExport disagree"));
+        check(f.canExport == !f.defaultExportExtension.isEmpty(),
+              who + QStringLiteral(": default export extension and canExport disagree"));
+        if (f.canExport)
+            check(f.exportExtensions.contains(f.defaultExportExtension),
+                  who + QStringLiteral(": default export extension not in the export list"));
+        if (!f.canExport)
+            check(!f.singleRelationOnly && !f.preservesCustomAttributes,
+                  who + QStringLiteral(": export flags set on an import-only format"));
+
+        printKV(QStringLiteral("FORMAT_%1").arg(f.id.toUpper()),
+                QStringLiteral("type=%1 import=%2 export=%3 single_relation=%4 attrs=%5 dialog=%6 ext=%7 other=%8 export_ext=%9")
+                    .arg(f.fileType)
+                    .arg(f.canImport)
+                    .arg(f.canExport)
+                    .arg(f.singleRelationOnly)
+                    .arg(f.preservesCustomAttributes)
+                    .arg(f.viaFileDialog)
+                    .arg(f.importExtensions.join(QLatin1Char(',')))
+                    .arg(f.otherExtensions.join(QLatin1Char(',')))
+                    .arg(f.exportExtensions.join(QLatin1Char(','))));
+    }
+
+    // Lookup by file name. Expected values come from the Import file dialog filters and from the
+    // extension chain in slotNetworkFileChoose(), read by hand.
+    struct NameCase
+    {
+        const char *name;
+        QList<int> expected;
+    };
+    const QList<NameCase> cases = {
+        {"a.graphml", {FileType::GRAPHML}},
+        {"a.XML", {FileType::GRAPHML}},
+        {"a.paj", {FileType::PAJEK}},
+        {"a.net", {FileType::PAJEK}},
+        {"a.pajek", {FileType::PAJEK}},
+        {"a.csv", {FileType::ADJACENCY}},
+        {"a.adj", {FileType::ADJACENCY}},
+        {"a.sm", {FileType::ADJACENCY}},
+        {"a.txt", {FileType::ADJACENCY, FileType::EDGELIST_WEIGHTED, FileType::EDGELIST_SIMPLE}},
+        {"a.dot", {FileType::GRAPHVIZ}},
+        {"a.dl", {FileType::UCINET}},
+        {"a.DAT", {FileType::UCINET}},
+        {"a.gml", {FileType::GML}},
+        {"a.lst", {FileType::EDGELIST_WEIGHTED, FileType::EDGELIST_SIMPLE}},
+        {"a.list", {FileType::EDGELIST_WEIGHTED, FileType::EDGELIST_SIMPLE}},
+        {"a.edgelist", {FileType::EDGELIST_WEIGHTED, FileType::EDGELIST_SIMPLE}},
+        {"a.wlst", {FileType::EDGELIST_WEIGHTED}},
+        {"a.wlist", {FileType::EDGELIST_WEIGHTED}},
+        {"a.2sm", {FileType::TWOMODE}},
+        {"a.aff", {FileType::TWOMODE}},
+        {"a.gkg.csv", {FileType::GDELT_GKG}},
+        {"a.gkg.csv.zip", {FileType::GDELT_GKG}},
+        {"20261218144500.export.CSV", {FileType::GDELT_EVENTS}},
+        {"20261218144500.export.CSV.zip", {FileType::GDELT_EVENTS}},
+        {"/data/dir.csv/file.graphml", {FileType::GRAPHML}},
+        {"a.zip", {}},
+        {"a.png", {}},
+        {"graphml", {}},
+        {".csv", {}},
+        {"a.", {}},
+        {"", {}},
+    };
+    for (const NameCase &c : cases)
+    {
+        const QList<int> got = fileFormatsForFileName(QString::fromLatin1(c.name));
+        check(got == c.expected,
+              QStringLiteral("fileFormatsForFileName('%1') = [%2], expected [%3]")
+                  .arg(QString::fromLatin1(c.name), typesToString(got), typesToString(c.expected)));
+    }
+
+    printKV("FORMATS_COUNT", formats.size());
+    printKV("NAME_CASES", cases.size());
+    printKV("FORMATS_FAILURES", g_failures);
+    printKV("FORMATS_OK", g_failures == 0 ? 1 : 0);
+    return g_failures == 0 ? 0 : 1;
+}
+
+} // namespace cli

@@ -114,6 +114,7 @@ set(GRAPH_SOURCES
     src/graph/storage/graph_edges.cpp
     src/graph/storage/graph_subgraphs.cpp
     src/graph/io/graph_io.cpp
+    src/graph/io/format_registry.cpp
     src/graph/io/graph_parse_sink_graph.cpp
     src/graph/io/table_export.cpp
     src/graph/io/table_import.cpp
@@ -213,6 +214,7 @@ set(PARSER_SOURCES
 set(CLI_SOURCES
     src/tools/socnetv_cli.cpp
     src/tools/cli/cli_common.cpp
+    src/tools/cli/check_formats.cpp
     src/tools/headless_graph_loader.cpp
     src/tools/cli/kernels/kernel_distance_v1.cpp
     src/tools/cli/kernels/kernel_reachability_v2.cpp

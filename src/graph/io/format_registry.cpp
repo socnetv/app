@@ -1,0 +1,210 @@
+/**
+ * @file format_registry.cpp
+ * @brief Implements the registry of network file formats (WS8).
+ * @author Dimitris B. Kalamaras
+ * @copyright
+ *   Copyright (C) 2005-2026 by Dimitris B. Kalamaras.
+ *   This file is part of SocNetV (Social Network Visualizer).
+ * @license
+ *   GNU GPL v3 or later. See <http://www.gnu.org/licenses/>.
+ * @see https://socnetv.org
+ */
+
+#include "format_registry.h"
+
+#include "global.h"
+
+namespace SocNetV::IO
+{
+
+namespace
+{
+
+QList<FormatInfo> buildRegistry()
+{
+    QList<FormatInfo> list;
+
+    // Import and export lists below are copied from the file dialogs: Import menu entries
+    // (slotNetworkFileChoose), Export and Save entries (mainwindow_network_import_export.cpp,
+    // mainwindow_network_file.cpp), and the status names (slotNetworkFileLoaded).
+
+    FormatInfo graphml;
+    graphml.fileType = FileType::GRAPHML;
+    graphml.id = QStringLiteral("graphml");
+    graphml.filterName = graphml.exportFilterName = graphml.statusName = QStringLiteral("GraphML");
+    graphml.importExtensions = {QStringLiteral("graphml"), QStringLiteral("xml")};
+    graphml.exportExtensions = graphml.importExtensions;
+    graphml.defaultExportExtension = QStringLiteral("graphml");
+    graphml.canImport = graphml.canExport = true;
+    graphml.preservesCustomAttributes = true;
+    list << graphml;
+
+    FormatInfo pajek;
+    pajek.fileType = FileType::PAJEK;
+    pajek.id = QStringLiteral("pajek");
+    pajek.filterName = pajek.exportFilterName = pajek.statusName = QStringLiteral("Pajek");
+    pajek.importExtensions = {QStringLiteral("net"), QStringLiteral("paj"), QStringLiteral("pajek")};
+    pajek.exportExtensions = {QStringLiteral("paj"), QStringLiteral("net"), QStringLiteral("pajek")};
+    pajek.defaultExportExtension = QStringLiteral("paj");
+    pajek.canImport = pajek.canExport = true;
+    list << pajek;
+
+    FormatInfo adjacency;
+    adjacency.fileType = FileType::ADJACENCY;
+    adjacency.id = QStringLiteral("adjacency");
+    adjacency.filterName = adjacency.exportFilterName = adjacency.statusName = QStringLiteral("Adjacency");
+    adjacency.importExtensions = {QStringLiteral("csv"), QStringLiteral("sm"), QStringLiteral("adj"),
+                                  QStringLiteral("txt")};
+    adjacency.exportExtensions = {QStringLiteral("csv"), QStringLiteral("txt"), QStringLiteral("adj"),
+                                  QStringLiteral("sm"), QStringLiteral("net")};
+    adjacency.defaultExportExtension = QStringLiteral("csv");
+    adjacency.canImport = adjacency.canExport = true;
+    adjacency.singleRelationOnly = true;
+    list << adjacency;
+
+    FormatInfo graphviz;
+    graphviz.fileType = FileType::GRAPHVIZ;
+    graphviz.id = QStringLiteral("graphviz");
+    graphviz.filterName = graphviz.statusName = QStringLiteral("GraphViz");
+    graphviz.exportFilterName = QStringLiteral("GraphViz DOT");
+    graphviz.importExtensions = {QStringLiteral("dot")};
+    graphviz.exportExtensions = graphviz.importExtensions;
+    graphviz.defaultExportExtension = QStringLiteral("dot");
+    graphviz.canImport = graphviz.canExport = true;
+    graphviz.singleRelationOnly = true;
+    graphviz.preservesCustomAttributes = true;
+    list << graphviz;
+
+    FormatInfo ucinet;
+    ucinet.fileType = FileType::UCINET;
+    ucinet.id = QStringLiteral("ucinet");
+    ucinet.filterName = ucinet.statusName = QStringLiteral("UCINET");
+    ucinet.exportFilterName = QStringLiteral("UCINET DL");
+    ucinet.importExtensions = {QStringLiteral("dl"), QStringLiteral("dat")};
+    ucinet.exportExtensions = ucinet.importExtensions;
+    ucinet.defaultExportExtension = QStringLiteral("dl");
+    ucinet.canImport = ucinet.canExport = true;
+    list << ucinet;
+
+    // The per-format Import dialog lists only "gml"; the all-formats dialog also lists "xml".
+    FormatInfo gml;
+    gml.fileType = FileType::GML;
+    gml.id = QStringLiteral("gml");
+    gml.filterName = gml.exportFilterName = gml.statusName = QStringLiteral("GML");
+    gml.importExtensions = {QStringLiteral("gml")};
+    gml.canImport = true;
+    list << gml;
+
+    FormatInfo weighted;
+    weighted.fileType = FileType::EDGELIST_WEIGHTED;
+    weighted.id = QStringLiteral("edgelist_weighted");
+    weighted.filterName = weighted.exportFilterName = QStringLiteral("Weighted Edge List");
+    weighted.statusName = QStringLiteral("Weighted list");
+    weighted.importExtensions = {QStringLiteral("txt"), QStringLiteral("list"), QStringLiteral("edgelist"),
+                                 QStringLiteral("lst"), QStringLiteral("wlst")};
+    weighted.otherExtensions = {QStringLiteral("wlist")};
+    weighted.exportExtensions = {QStringLiteral("wlst"), QStringLiteral("csv"), QStringLiteral("txt")};
+    weighted.defaultExportExtension = QStringLiteral("wlst");
+    weighted.canImport = weighted.canExport = true;
+    weighted.singleRelationOnly = true;
+    list << weighted;
+
+    FormatInfo simple;
+    simple.fileType = FileType::EDGELIST_SIMPLE;
+    simple.id = QStringLiteral("edgelist_simple");
+    simple.filterName = simple.exportFilterName = QStringLiteral("Simple Edge List");
+    simple.statusName = QStringLiteral("Simple list");
+    simple.importExtensions = {QStringLiteral("txt"), QStringLiteral("list"), QStringLiteral("edgelist"),
+                               QStringLiteral("lst")};
+    simple.exportExtensions = {QStringLiteral("lst"), QStringLiteral("csv"), QStringLiteral("txt")};
+    simple.defaultExportExtension = QStringLiteral("lst");
+    simple.canImport = simple.canExport = true;
+    simple.singleRelationOnly = true;
+    list << simple;
+
+    FormatInfo twomode;
+    twomode.fileType = FileType::TWOMODE;
+    twomode.id = QStringLiteral("twomode");
+    twomode.filterName = twomode.exportFilterName = QStringLiteral("Two-Mode Sociomatrix");
+    twomode.statusName = QStringLiteral("Two-mode affiliation");
+    twomode.importExtensions = {QStringLiteral("2sm"), QStringLiteral("aff")};
+    twomode.canImport = true;
+    list << twomode;
+
+    FormatInfo gdeltGkg;
+    gdeltGkg.fileType = FileType::GDELT_GKG;
+    gdeltGkg.id = QStringLiteral("gdelt_gkg");
+    gdeltGkg.filterName = gdeltGkg.exportFilterName = gdeltGkg.statusName = QStringLiteral("GDELT GKG");
+    gdeltGkg.importExtensions = {QStringLiteral("gkg.csv"), QStringLiteral("gkg.csv.zip")};
+    gdeltGkg.canImport = true;
+    gdeltGkg.viaFileDialog = false;
+    list << gdeltGkg;
+
+    FormatInfo gdeltEvents;
+    gdeltEvents.fileType = FileType::GDELT_EVENTS;
+    gdeltEvents.id = QStringLiteral("gdelt_events");
+    gdeltEvents.filterName = gdeltEvents.exportFilterName = QStringLiteral("GDELT events");
+    gdeltEvents.statusName = QStringLiteral("GDELT events");
+    gdeltEvents.importExtensions = {QStringLiteral("export.csv"), QStringLiteral("export.csv.zip")};
+    gdeltEvents.canImport = true;
+    gdeltEvents.viaFileDialog = false;
+    list << gdeltEvents;
+
+    return list;
+}
+
+} // namespace
+
+const QList<FormatInfo> &fileFormats()
+{
+    static const QList<FormatInfo> registry = buildRegistry();
+    return registry;
+}
+
+const FormatInfo *fileFormatInfo(int fileType)
+{
+    for (const FormatInfo &info : fileFormats())
+    {
+        if (info.fileType == fileType)
+            return &info;
+    }
+    return nullptr;
+}
+
+QList<int> fileFormatsForFileName(const QString &fileName)
+{
+    const QString name = fileName.toLower();
+
+    // The longest matching extension wins, so "x.gkg.csv" is a GKG file, not an Adjacency ".csv".
+    int bestLength = 0;
+    QList<int> best;
+    for (const FormatInfo &info : fileFormats())
+    {
+        int longest = 0;
+        for (const QStringList *group : {&info.importExtensions, &info.otherExtensions})
+        {
+            for (const QString &ext : *group)
+            {
+                const int length = ext.size();
+                // The extension must follow a dot and a non-empty base name.
+                if (length > longest && name.size() > length + 1 &&
+                    name.endsWith(ext) && name.at(name.size() - length - 1) == QLatin1Char('.'))
+                {
+                    longest = length;
+                }
+            }
+        }
+        if (longest == 0)
+            continue;
+        if (longest > bestLength)
+        {
+            bestLength = longest;
+            best.clear();
+        }
+        if (longest == bestLength)
+            best << info.fileType;
+    }
+    return best;
+}
+
+} // namespace SocNetV::IO
