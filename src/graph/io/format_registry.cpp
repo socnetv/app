@@ -34,6 +34,7 @@ QList<FormatInfo> buildRegistry()
     graphml.filterName = graphml.exportFilterName = graphml.statusName = QStringLiteral("GraphML");
     graphml.importExtensions = {QStringLiteral("graphml"), QStringLiteral("xml")};
     graphml.exportExtensions = graphml.importExtensions;
+    graphml.defaultForExtensions = graphml.importExtensions;
     graphml.defaultExportExtension = QStringLiteral("graphml");
     graphml.canImport = graphml.canExport = true;
     graphml.preservesCustomAttributes = true;
@@ -45,6 +46,7 @@ QList<FormatInfo> buildRegistry()
     pajek.filterName = pajek.exportFilterName = pajek.statusName = QStringLiteral("Pajek");
     pajek.importExtensions = {QStringLiteral("net"), QStringLiteral("paj"), QStringLiteral("pajek")};
     pajek.exportExtensions = {QStringLiteral("paj"), QStringLiteral("net"), QStringLiteral("pajek")};
+    pajek.defaultForExtensions = pajek.importExtensions;
     pajek.defaultExportExtension = QStringLiteral("paj");
     pajek.canImport = pajek.canExport = true;
     list << pajek;
@@ -58,6 +60,7 @@ QList<FormatInfo> buildRegistry()
     adjacency.exportExtensions = {QStringLiteral("csv"), QStringLiteral("txt"), QStringLiteral("adj"),
                                   QStringLiteral("sm"), QStringLiteral("net")};
     adjacency.defaultExportExtension = QStringLiteral("csv");
+    adjacency.defaultForExtensions = adjacency.importExtensions;
     adjacency.canImport = adjacency.canExport = true;
     adjacency.singleRelationOnly = true;
     list << adjacency;
@@ -69,6 +72,7 @@ QList<FormatInfo> buildRegistry()
     graphviz.exportFilterName = QStringLiteral("GraphViz DOT");
     graphviz.importExtensions = {QStringLiteral("dot")};
     graphviz.exportExtensions = graphviz.importExtensions;
+    graphviz.defaultForExtensions = graphviz.importExtensions;
     graphviz.defaultExportExtension = QStringLiteral("dot");
     graphviz.canImport = graphviz.canExport = true;
     graphviz.singleRelationOnly = true;
@@ -82,6 +86,7 @@ QList<FormatInfo> buildRegistry()
     ucinet.exportFilterName = QStringLiteral("UCINET DL");
     ucinet.importExtensions = {QStringLiteral("dl"), QStringLiteral("dat")};
     ucinet.exportExtensions = ucinet.importExtensions;
+    ucinet.defaultForExtensions = ucinet.importExtensions;
     ucinet.defaultExportExtension = QStringLiteral("dl");
     ucinet.canImport = ucinet.canExport = true;
     list << ucinet;
@@ -92,6 +97,7 @@ QList<FormatInfo> buildRegistry()
     gml.id = QStringLiteral("gml");
     gml.filterName = gml.exportFilterName = gml.statusName = QStringLiteral("GML");
     gml.importExtensions = {QStringLiteral("gml")};
+    gml.defaultForExtensions = gml.importExtensions;
     gml.canImport = true;
     list << gml;
 
@@ -103,6 +109,7 @@ QList<FormatInfo> buildRegistry()
     weighted.importExtensions = {QStringLiteral("txt"), QStringLiteral("list"), QStringLiteral("edgelist"),
                                  QStringLiteral("lst"), QStringLiteral("wlst")};
     weighted.otherExtensions = {QStringLiteral("wlist")};
+    weighted.defaultForExtensions = {QStringLiteral("wlst"), QStringLiteral("wlist")};
     weighted.exportExtensions = {QStringLiteral("wlst"), QStringLiteral("csv"), QStringLiteral("txt")};
     weighted.defaultExportExtension = QStringLiteral("wlst");
     weighted.canImport = weighted.canExport = true;
@@ -117,6 +124,7 @@ QList<FormatInfo> buildRegistry()
     simple.importExtensions = {QStringLiteral("txt"), QStringLiteral("list"), QStringLiteral("edgelist"),
                                QStringLiteral("lst")};
     simple.exportExtensions = {QStringLiteral("lst"), QStringLiteral("csv"), QStringLiteral("txt")};
+    simple.defaultForExtensions = {QStringLiteral("lst"), QStringLiteral("list")};
     simple.defaultExportExtension = QStringLiteral("lst");
     simple.canImport = simple.canExport = true;
     simple.singleRelationOnly = true;
@@ -128,6 +136,7 @@ QList<FormatInfo> buildRegistry()
     twomode.filterName = twomode.exportFilterName = QStringLiteral("Two-Mode Sociomatrix");
     twomode.statusName = QStringLiteral("Two-mode affiliation");
     twomode.importExtensions = {QStringLiteral("2sm"), QStringLiteral("aff")};
+    twomode.defaultForExtensions = twomode.importExtensions;
     twomode.canImport = true;
     list << twomode;
 
@@ -205,6 +214,65 @@ QList<int> fileFormatsForFileName(const QString &fileName)
             best << info.fileType;
     }
     return best;
+}
+
+int defaultFormatForFileName(const QString &fileName)
+{
+    const QString name = fileName.toLower();
+    int bestLength = 0;
+    int best = FileType::UNRECOGNIZED;
+    for (const FormatInfo &info : fileFormats())
+    {
+        for (const QString &ext : info.defaultForExtensions)
+        {
+            const int length = ext.size();
+            if (length > bestLength && name.size() > length + 1 && name.endsWith(ext) &&
+                name.at(name.size() - length - 1) == QLatin1Char('.'))
+            {
+                bestLength = length;
+                best = info.fileType;
+            }
+        }
+    }
+    return best;
+}
+
+namespace
+{
+
+QString filterEntry(const QString &label, const QStringList &extensions)
+{
+    QStringList patterns;
+    for (const QString &ext : extensions)
+        patterns << QStringLiteral("*.") + ext;
+    return label + QStringLiteral(" (") + patterns.join(QLatin1Char(' ')) + QLatin1Char(')');
+}
+
+} // namespace
+
+QString importFilter(int fileType)
+{
+    const FormatInfo *info = fileFormatInfo(fileType);
+    return info ? filterEntry(info->filterName, info->importExtensions) : QString();
+}
+
+QString exportFilter(int fileType)
+{
+    const FormatInfo *info = fileFormatInfo(fileType);
+    return (info && info->canExport) ? filterEntry(info->exportFilterName, info->exportExtensions) : QString();
+}
+
+int fileFormatForFilter(const QString &filter, bool forExport)
+{
+    for (const FormatInfo &info : fileFormats())
+    {
+        if (forExport && !info.canExport)
+            continue;
+        const QString label = (forExport ? info.exportFilterName : info.filterName) + QStringLiteral(" (");
+        if (filter.startsWith(label))
+            return info.fileType;
+    }
+    return FileType::UNRECOGNIZED;
 }
 
 } // namespace SocNetV::IO

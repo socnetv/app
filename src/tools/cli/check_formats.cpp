@@ -163,6 +163,94 @@ int runCheckFormats()
                   .arg(QString::fromLatin1(c.name), typesToString(got), typesToString(c.expected)));
     }
 
+    // Default format for a file name: what the startup and recent-files chain decides today, and the
+    // dataset names the Recreate menu uses. Unresolved names give UNRECOGNIZED.
+    struct DefaultCase
+    {
+        const char *name;
+        int expected;
+    };
+    const int none = FileType::UNRECOGNIZED;
+    const QList<DefaultCase> defaults = {
+        {"a.graphml", FileType::GRAPHML}, {"a.xml", FileType::GRAPHML}, {"A.XML", FileType::GRAPHML},
+        {"a.net", FileType::PAJEK}, {"a.paj", FileType::PAJEK}, {"a.pajek", FileType::PAJEK},
+        {"A.PAJ", FileType::PAJEK},
+        {"a.dl", FileType::UCINET}, {"a.dat", FileType::UCINET},
+        {"a.sm", FileType::ADJACENCY}, {"a.csv", FileType::ADJACENCY}, {"a.adj", FileType::ADJACENCY},
+        {"a.txt", FileType::ADJACENCY},
+        {"a.dot", FileType::GRAPHVIZ}, {"a.gml", FileType::GML},
+        {"a.list", FileType::EDGELIST_SIMPLE}, {"a.lst", FileType::EDGELIST_SIMPLE},
+        {"a.wlist", FileType::EDGELIST_WEIGHTED}, {"a.wlst", FileType::EDGELIST_WEIGHTED},
+        {"a.2sm", FileType::TWOMODE}, {"a.aff", FileType::TWOMODE},
+        // the Recreate dataset menu
+        {"Mexican_Power_Network_1940s.lst", FileType::EDGELIST_SIMPLE},
+        {"Galaskiewicz_CEOs_and_clubs_affiliation_network_data.2sm", FileType::TWOMODE},
+        {"Zachary_Karate_Club.dl", FileType::UCINET},
+        {"Padgett_Florentine_Families.paj", FileType::PAJEK},
+        {"Knoke_Bureaucracies_Network.pajek", FileType::PAJEK},
+        // not resolved: no default for .edgelist; GDELT names go through the GDELT dialog and
+        // resolve like any other .csv or .zip
+        {"a.edgelist", none}, {"a.zip", none}, {"a.png", none}, {"graphml", none}, {".csv", none},
+        {"a.", none}, {"", none},
+        {"a.gkg.csv", FileType::ADJACENCY}, {"a.export.CSV", FileType::ADJACENCY},
+    };
+    for (const DefaultCase &c : defaults)
+    {
+        const int got = defaultFormatForFileName(QString::fromLatin1(c.name));
+        check(got == c.expected,
+              QStringLiteral("defaultFormatForFileName('%1') = %2, expected %3")
+                  .arg(QString::fromLatin1(c.name))
+                  .arg(got)
+                  .arg(c.expected));
+    }
+
+    // Filter entries: the strings the Import and Export dialogs use today (without "All (*)"),
+    // copied from slotNetworkFileChoose() and the export slots.
+    struct FilterCase
+    {
+        int fileType;
+        const char *importFilter;
+        const char *exportFilter;
+    };
+    const QList<FilterCase> filters = {
+        {FileType::GRAPHML, "GraphML (*.graphml *.xml)", "GraphML (*.graphml *.xml)"},
+        {FileType::PAJEK, "Pajek (*.net *.paj *.pajek)", "Pajek (*.paj *.net *.pajek)"},
+        {FileType::ADJACENCY, "Adjacency (*.csv *.sm *.adj *.txt)", "Adjacency (*.csv *.txt *.adj *.sm *.net)"},
+        {FileType::GRAPHVIZ, "GraphViz (*.dot)", "GraphViz DOT (*.dot)"},
+        {FileType::UCINET, "UCINET (*.dl *.dat)", "UCINET DL (*.dl *.dat)"},
+        {FileType::GML, "GML (*.gml)", ""},
+        {FileType::EDGELIST_WEIGHTED, "Weighted Edge List (*.txt *.list *.edgelist *.lst *.wlst)",
+         "Weighted Edge List (*.wlst *.csv *.txt)"},
+        {FileType::EDGELIST_SIMPLE, "Simple Edge List (*.txt *.list *.edgelist *.lst)",
+         "Simple Edge List (*.lst *.csv *.txt)"},
+        {FileType::TWOMODE, "Two-Mode Sociomatrix (*.2sm *.aff)", ""},
+    };
+    for (const FilterCase &c : filters)
+    {
+        const QString imp = importFilter(c.fileType);
+        const QString exp = exportFilter(c.fileType);
+        check(imp == QString::fromLatin1(c.importFilter),
+              QStringLiteral("importFilter(%1) = '%2', expected '%3'").arg(c.fileType).arg(imp, QString::fromLatin1(c.importFilter)));
+        check(exp == QString::fromLatin1(c.exportFilter),
+              QStringLiteral("exportFilter(%1) = '%2', expected '%3'").arg(c.fileType).arg(exp, QString::fromLatin1(c.exportFilter)));
+        check(fileFormatForFilter(imp, false) == c.fileType,
+              QStringLiteral("fileFormatForFilter('%1', import) did not return %2").arg(imp).arg(c.fileType));
+        if (!exp.isEmpty())
+            check(fileFormatForFilter(exp, true) == c.fileType,
+                  QStringLiteral("fileFormatForFilter('%1', export) did not return %2").arg(exp).arg(c.fileType));
+    }
+    check(importFilter(FileType::UNRECOGNIZED).isEmpty() && exportFilter(FileType::NOT_SAVED).isEmpty(),
+          QStringLiteral("filters for a type without an entry are not empty"));
+    check(fileFormatForFilter(QStringLiteral("All (*)"), false) == FileType::UNRECOGNIZED &&
+              fileFormatForFilter(QString(), true) == FileType::UNRECOGNIZED &&
+              fileFormatForFilter(QStringLiteral("GML (*.gml)"), true) == FileType::UNRECOGNIZED,
+          QStringLiteral("fileFormatForFilter() matched something it should not"));
+    // "GraphViz" and "GraphViz DOT" differ only by the label; neither may match the other's entry.
+    check(fileFormatForFilter(QStringLiteral("GraphViz DOT (*.dot)"), false) == FileType::UNRECOGNIZED,
+          QStringLiteral("export label matched as an import label"));
+
+    printKV("FILTER_CASES", filters.size());
+    printKV("DEFAULT_CASES", defaults.size());
     printKV("FORMATS_COUNT", formats.size());
     printKV("NAME_CASES", cases.size());
     printKV("FORMATS_FAILURES", g_failures);

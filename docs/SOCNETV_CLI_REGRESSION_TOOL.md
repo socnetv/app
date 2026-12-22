@@ -700,7 +700,12 @@ and runs no kernel. It prints one `FORMAT_<ID>` line per format and the totals, 
 - `canExport` equals `Graph::isFileFormatExportSupported()`, and the export extensions and default
   export extension are present exactly for exportable formats;
 - `fileFormatsForFileName()` returns the expected formats for 31 file names (shared extensions such
-  as `.txt`, case, multi-part extensions such as `.gkg.csv.zip`, and names that must not match).
+  as `.txt`, case, multi-part extensions such as `.gkg.csv.zip`, and names that must not match);
+- `defaultFormatForFileName()` resolves 35 names the way the startup and recent-files chain and the
+  Recreate dataset menu do (`.txt` to Adjacency, `.lst` to the simple edge list, ...), and leaves the
+  rest unresolved;
+- `importFilter()`, `exportFilter()` and `fileFormatForFilter()` give, for every format, the strings
+  the Import and Export dialogs show, copied from the dialog code.
 
 `run_golden_compares.sh` runs it once.
 
