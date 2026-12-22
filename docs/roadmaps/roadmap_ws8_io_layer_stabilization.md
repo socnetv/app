@@ -488,6 +488,128 @@ names temporary files; it stays independent of what it tests) and the edge-list 
 you is looking at the dialogs themselves, with a numbered list per commit (sites 3, 4, 6 and 7; sites
 1, 2, 5 and 8 need only a load, a save and the Recreate menu). Only the last commit carries `[ci]`.
 
+### W8.7 plan: the detection helper and the `format_detect` kernel (drafted 2026-12-22)
+
+W8.7 adds no dialog and changes no parser. Its outputs are a QtCore helper, a manifest of known
+answers, a twelfth kernel and an independent classifier. Nothing in it is reachable from the GUI, so
+there are no manual GUI tests; the check is the kernel and the cross-check script.
+
+**Facts the design rests on (read from the parsers, 2026-12-22):**
+
+- The two edge-list parsers reject a file whose first non-comment line contains `vertices`, `network`,
+  `graph`, `digraph`, `DL n`, `list`, `graphml` or `xml` (any case). Detection applies the same rule
+  before it offers either edge list.
+- Weighted edge list: every row has exactly 3 elements. Simple edge list: a row is a node followed by
+  any number of neighbours (`Mexican_Power_Network_1940s.lst` has rows of 2 to 14 elements). A 3-column
+  simple list and a weighted list differ only in whether the third column is a weight, so the third
+  column being numeric makes Weighted a candidate and never excludes Simple.
+- `src/data/` holds 79 network files and 6 GDELT files (85). The four subfolders hold GDELT feed index
+  files, one-entry zips and malformed zips; they are not network files and serve as negative samples.
+- A GKG 2.1 record can be longer than the 64 KB sample, so the 27th column may be cut off. GKG is
+  therefore decided by the first field (`YYYYMMDDHHMMSS-n`) and 10 or more tabs in the sample, and the
+  result says when the line was cut.
+- A zip's first local file header (offset 30, name length at 26) holds the inner file name within the
+  first bytes, so the name can be read from the 64 KB sample without decompressing anything. The helper
+  does not call `GdeltZip`.
+
+**The helper: `src/graph/io/format_detect.{h,cpp}`** (QtCore only; the sample is a `QByteArray`, so the
+function is testable without a file; a thin `detectFormatFile(path)` reads the first 64 KB):
+
+```cpp
+struct FormatCandidate { int fileType; int score; QString why; };   // score 0-100
+struct DetectionResult {
+    enum Kind { Network, Unsupported, NotText, Empty } kind;
+    QList<FormatCandidate> candidates;   // best first; the extension breaks ties
+    QString unsupportedName;             // "GEXF", "zip (gkg.csv)", "PNG", ... for Unsupported/NotText
+    QString encoding;                    // "UTF-8", "UTF-16LE", ..., or "ISO-8859-1" suggested for invalid UTF-8
+    bool hasBom; QString lineEnding;     // "LF", "CRLF", "CR", "mixed"
+    QChar delimiter; bool delimiterCertain;
+    bool firstLineIsLabels; int columns, rows;   // of the sampled rows
+    bool sampleCut;                      // the file is longer than the sample
+    bool weak;                           // plain text that matches no signature: pick a format yourself
+    QStringList notes;                   // for the dialog's warning line
+};
+DetectionResult detectFormat(const QByteArray &sample, const QString &fileName, bool sampleCut = false);
+```
+
+Order of the rules (each stops the cascade when it is certain):
+1. **Bytes:** empty; BOMs (UTF-8, UTF-16, UTF-32; the UTF-32 LE BOM is tested before UTF-16 LE, as they
+   share two bytes); UTF-16 without a BOM (NUL at every other position); container and binary signatures
+   from the table above (zip, gzip, bzip2, xz, 7z, zstd, PDF, PNG, JPEG, GIF, SQLite, OLE2, ELF, MZ);
+   any other sample with NUL bytes or many control characters is `NotText`. Valid UTF-8 against invalid
+   (then Latin-1 is suggested) decides `encoding`.
+2. **Decode** to text for the rules below (UTF-16/32 through `QStringConverter`, which has them) and
+   split lines on LF, CRLF and lone CR.
+3. **Signatures** on the first 200 non-blank, non-comment lines: GraphML and GEXF (root element, after
+   `<?xml`, comments and DOCTYPE), Pajek, DL, GML, GraphViz (including the one-line form), VNA, GDF,
+   JSON, GDELT events (61 or more tabs-separated columns; the `.export.CSV` name raises the score),
+   GDELT GKG (above).
+4. **Delimited text:** guess the delimiter (tab, comma, semicolon, whitespace) as the one that gives the
+   most rows the same column count; then classify the rows: all numeric and square → Adjacency,
+   all numeric and rectangular → Two-Mode, 3 columns with a numeric third → Weighted list, 2 columns
+   or variable length → Simple list. A non-numeric first row of the right width → `firstLineIsLabels`.
+5. **Ranking:** a certain signature scores 100; the matrix and list rules score 40-80 by how many rows
+   agree; the extension from the registry (`fileFormatsForFileName`, `defaultFormatForFileName`) adds
+   ties-breaking weight only, so a GraphML file named `.csv` stays GraphML. No rule fits → `weak`, with
+   the Simple list at a score of at most 20.
+
+The per-format signature rules are the table in "Format signatures (W8.7)" above and are not repeated.
+
+**The kernel `format_detect` (schema v12, `kernel_format_detect_v12.{h,cpp}`).** Like `--check-formats`,
+it runs before the load, since the files it examines may not load. Input: a manifest (`-i manifest.tsv`),
+a TSV of `file`, `expected format` (a registry id, or `unsupported:<name>` / `nottext` / `empty`), and
+`ambiguous` (comma-separated registry ids the parsers also accept). Output per file: the ranked
+candidates and the flags, written to JSON and compared with a committed baseline like the other
+kernels. A file passes when its expected format is top-1, or, for an `ambiguous` file, among the
+candidates.
+
+**Manifest and its labels.** `src/tools/baselines/format_detect/manifest.tsv` covers the 85 files. Each
+label is checked objectively: a script loads each file with every `-f` from 1 to 11 and records which
+loads succeed; the label must be in that set, and every other format in the set becomes the file's
+`ambiguous` entry. So "ambiguous" means what the parsers say, not what I think. The loads-as table is
+printed in the commit message of the manifest, so that a wrong label shows up in review.
+
+**Variants (made at run time from the committed files, no new fixtures):** with a UTF-8 BOM; as UTF-16
+LE and BE with and without a BOM; with CRLF and lone CR line endings; cut at 64 KB; with each other
+extension swapped in; a GraphML file named `.csv`; a ragged matrix; a tab-separated GDELT export named
+`.txt`; an empty file; a binary file; a zip with an `.export.CSV` inner name and one with another name;
+a gzip header. A variant passes when the expected format is unchanged, except where the variant is
+expected to change it (a ragged matrix is no longer an Adjacency).
+
+**Robustness sweep:** every committed file is detected at every prefix length (step 1 below 256 bytes,
+then step 97), and random bytes of 1 byte to 4 KB from a fixed seed. Nothing may crash or loop, and the
+result for the same bytes must not change between runs. The CLI is also built once with
+`-fsanitize=address,undefined` and the kernel run under it.
+
+**Independent check.** `scripts/` gets a Python classifier that shares no code with SocNetV and applies
+the signatures from the table (run with `python3 -I`). It must agree with the manifest on all 85 files
+and with the kernel's top-1 on every variant.
+
+**Negative controls**, each shown to fail before the code is restored: a signature removed (for
+example Pajek's `*vertices`), the extension weighted above content, the UTF-16 rule off, the GKG
+first-field check off.
+
+**Commits, in order** (the roadmap progress line is updated with each):
+1. The manifest, the script that labels it and the loads-as table.
+2. `format_detect.{h,cpp}`: byte tier, with the kernel's byte-level cases.
+3. Text signature tier (XML, Pajek, DL, GML, GraphViz, VNA, GDF, JSON, GDELT).
+4. Delimited-text tier and ranking.
+5. The kernel, the baseline and the variants; CMake and `.pro` entries.
+6. The Python classifier and the cross-check in `run_golden_compares.sh`.
+7. Docs: "eleven" kernel families becomes twelve, the CLI regression tool document, this roadmap.
+   Carries `[ci]`.
+
+**Decisions to confirm:**
+- **E1.** The kernel runs before the load and reads a manifest, not a network file (as `--check-formats`
+  does). The alternative, running on each file the CLI loads, cannot examine files that fail to load.
+- **E2.** The zip name comes from the local file header, with no decompression. A zip whose first entry
+  is not named `*.export.CSV` or `*.gkg.csv` is `Unsupported`, "zip (name)".
+- **E3.** GKG 2.1 only. GKG 1.0 (11 columns, first field `YYYYMMDD`) is not read by the parser and is
+  reported as unrecognised, not as GKG.
+- **E4.** Plain text that matches nothing is `weak` with a low-scoring Simple list, so the dialog can say
+  "cannot tell" and still open the file when the user picks a format; detection never blocks Open.
+- **E5.** The 64 KB sample size, and 200 sampled rows, are constants of the helper, not options.
+
 ### Related, but distinct — #8 Enhance GML format support
 
 Not a dispatch-consolidation item like W8.1–W8.6 above — this is parsing-*depth* work on the GML
