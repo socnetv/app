@@ -14,6 +14,7 @@
  */
 
 #include "mainwindow.h"
+#include "graph/io/format_registry.h"
 #include "graph.h"
 #include "graphicswidget.h"
 #include "texteditor.h"
@@ -64,50 +65,13 @@ void MainWindow::slotNetworkDataSetSelect()
 void MainWindow::slotNetworkDataSetRecreate(const QString m_fileName)
 {
 
-    int fileFormat = 0;
-
     qCDebug(lcMainWindow) << "MW::slotNetworkDataSetRecreate() datadir+fileName: "
              << appSettings["dataDir"] + m_fileName;
 
     activeGraph->writeDataSetToFile(appSettings["dataDir"], m_fileName);
 
-    if (m_fileName.endsWith(".graphml"))
-    {
-        fileFormat = FileType::GRAPHML;
-    }
-    else if (m_fileName.endsWith(".pajek") || m_fileName.endsWith(".paj") ||
-             m_fileName.endsWith(".net"))
-    {
-        fileFormat = FileType::PAJEK;
-    }
-    else if (m_fileName.endsWith(".sm") || m_fileName.endsWith(".adj") || m_fileName.endsWith(".csv"))
-    {
-        fileFormat = FileType::ADJACENCY;
-    }
-    else if (m_fileName.endsWith(".dot"))
-    {
-        fileFormat = FileType::GRAPHVIZ;
-    }
-    else if (m_fileName.endsWith(".dl"))
-    {
-        fileFormat = FileType::UCINET;
-    }
-    else if (m_fileName.endsWith(".gml"))
-    {
-        fileFormat = FileType::GML;
-    }
-    else if (m_fileName.endsWith(".wlst"))
-    {
-        fileFormat = FileType::EDGELIST_WEIGHTED;
-    }
-    else if (m_fileName.endsWith(".lst"))
-    {
-        fileFormat = FileType::EDGELIST_SIMPLE;
-    }
-    else if (m_fileName.endsWith(".2sm"))
-    {
-        fileFormat = FileType::TWOMODE;
-    }
+    // The data sets are written in the formats of the Recreate menu; the extension tells which.
+    const int fileFormat = SocNetV::IO::defaultFormatForFileName(m_fileName);
 
     slotNetworkFileLoad(appSettings["dataDir"] + m_fileName, "UTF-8", fileFormat);
 }
