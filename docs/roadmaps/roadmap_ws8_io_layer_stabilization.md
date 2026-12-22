@@ -101,7 +101,11 @@ in sync — the GML/TWOMODE export gap above is exactly the kind of drift this p
 
 ## What WS8 Delivered
 
-Nothing shipped yet.
+- **W8.1 (2026-12-22):** inventory of every import and export dispatch (see "W8.1 inventory") and a
+  uniform import signature: all eleven `parseAs*()` functions take `(rawData, cfg)`. The column
+  delimiter is the `Parser::delimiter` member, set from `cfg.delim`; the GDELT options stay in `Parser`
+  and are set through their setters. No behaviour change: golden comparisons and IO round trips
+  unchanged.
 
 ## What Remains Open
 
