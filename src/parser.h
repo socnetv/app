@@ -166,18 +166,21 @@ public:
               const QString &defEdgeColor, const int &canvasWidth, const int &canvasHeight, const int &format,
               const QString &delim = QString(), const int &sm_mode = 1, const bool &sm_has_labels = false);
 
-    bool parseAsPajek(const QByteArray &rawData);
-    bool parseAsAdjacency(const QByteArray &rawData, const ParseConfig &cfg, const QString &delimiter);
-    bool parseAsDot(const QByteArray &rawData);
+    // Every parseAs*() takes the same arguments, so load() can dispatch to them uniformly. Options a
+    // format needs are in cfg, or, for the GDELT formats, in the members set by setGdeltOptions()
+    // and setGdeltEventOptions(). The column delimiter is the member `delimiter`, set from cfg.delim.
+    bool parseAsPajek(const QByteArray &rawData, const ParseConfig &cfg);
+    bool parseAsAdjacency(const QByteArray &rawData, const ParseConfig &cfg);
+    bool parseAsDot(const QByteArray &rawData, const ParseConfig &cfg);
     QString preprocessDotContent(const QString &dotContent);
-    bool parseAsGraphML(const QByteArray &rawData);
-    bool parseAsGML(const QByteArray &rawData);
-    bool parseAsDL(const QByteArray &rawData);
-    bool parseAsEdgeListSimple(const QByteArray &rawData, const QString &delimiter);
-    bool parseAsEdgeListWeighted(const QByteArray &rawData, const QString &delimiter);
-    bool parseAsTwoModeSociomatrix(const QByteArray &rawData);
-    bool parseAsGdeltGkg(const QByteArray &rawData);
-    bool parseAsGdeltEvents(const QByteArray &rawData);
+    bool parseAsGraphML(const QByteArray &rawData, const ParseConfig &cfg);
+    bool parseAsGML(const QByteArray &rawData, const ParseConfig &cfg);
+    bool parseAsDL(const QByteArray &rawData, const ParseConfig &cfg);
+    bool parseAsEdgeListSimple(const QByteArray &rawData, const ParseConfig &cfg);
+    bool parseAsEdgeListWeighted(const QByteArray &rawData, const ParseConfig &cfg);
+    bool parseAsTwoModeSociomatrix(const QByteArray &rawData, const ParseConfig &cfg);
+    bool parseAsGdeltGkg(const QByteArray &rawData, const ParseConfig &cfg);
+    bool parseAsGdeltEvents(const QByteArray &rawData, const ParseConfig &cfg);
 
     bool readDLKeywords(QStringList &strList,
                         int &N,

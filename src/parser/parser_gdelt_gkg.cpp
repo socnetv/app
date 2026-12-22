@@ -35,10 +35,12 @@ SOCNETV_USE_NAMESPACE
  * fails only if no file could be read. A single file that cannot be read is an error.
  *
  * @param rawData contents of the main file
+ * @param cfg Parse configuration; not used by this format.
  * @return false, with errorMessage set, if the data is not a GKG file or has no co-mentions
  */
-bool Parser::parseAsGdeltGkg(const QByteArray &rawData)
+bool Parser::parseAsGdeltGkg(const QByteArray &rawData, const ParseConfig &cfg)
 {
+    Q_UNUSED(cfg);
     qCDebug(lcParser) << "Parsing data as GDELT GKG...";
 
     const QStringList &extraFiles = m_gdeltOptions.additionalFiles;

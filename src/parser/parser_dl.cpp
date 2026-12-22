@@ -30,6 +30,7 @@ SOCNETV_USE_NAMESPACE
  * formats, and can handle two-mode networks.
  *
  * @param rawData The raw data to be parsed, provided as a QByteArray.
+ * @param cfg Parse configuration; not used by this format.
  * @return true if the parsing is successful, false otherwise.
  *
  * The function performs the following steps:
@@ -50,8 +51,9 @@ SOCNETV_USE_NAMESPACE
  * @warning The function assumes that the input data is correctly formatted according to the DL specification.
  * Any deviations or errors in the format may result in parsing failures.
  */
-bool Parser::parseAsDL(const QByteArray &rawData)
+bool Parser::parseAsDL(const QByteArray &rawData, const ParseConfig &cfg)
 {
+    Q_UNUSED(cfg);
     qCDebug(lcParser) << "Parsing data as DL formatted (UCINET)...";
 
     QTextCodec *codec = QTextCodec::codecForName(m_textCodecName.toLatin1());

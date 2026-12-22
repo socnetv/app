@@ -50,11 +50,13 @@ using namespace std;
  * ...
 
  * @param rawData
- * @param delimiter
+ * @param cfg Parse configuration; not used here. The column delimiter is the member `delimiter`,
+ *            set from `cfg.delim`.
  * @return
  */
-bool Parser::parseAsEdgeListWeighted(const QByteArray &rawData, const QString &delimiter)
+bool Parser::parseAsEdgeListWeighted(const QByteArray &rawData, const ParseConfig &cfg)
 {
+    Q_UNUSED(cfg);
 
     qCDebug(lcParser) << "Parsing data as weighted edgelist formatted..." << "column delimiter" << delimiter;
 
@@ -369,11 +371,13 @@ bool Parser::parseAsEdgeListWeighted(const QByteArray &rawData, const QString &d
  * @brief Parses the data as simple edgelist formatted
  *
  * @param rawData
- * @param delimiter
+ * @param cfg Parse configuration; not used here. The column delimiter is the member `delimiter`,
+ *            set from `cfg.delim`.
  * @return bool
  */
-bool Parser::parseAsEdgeListSimple(const QByteArray &rawData, const QString &delimiter)
+bool Parser::parseAsEdgeListSimple(const QByteArray &rawData, const ParseConfig &cfg)
 {
+    Q_UNUSED(cfg);
 
     qCDebug(lcParser) << "Parsing data as simple edgelist formatted..." << "column delimiter" << delimiter;
 

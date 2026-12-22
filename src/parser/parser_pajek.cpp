@@ -45,10 +45,12 @@ using namespace std;
  *  - On failure, sets @c errorMessage and returns false.
  *
  * @param rawData Entire file contents (as read from disk).
+ * @param cfg Parse configuration; not used by this format.
  * @return true if parsing succeeds, false otherwise.
  */
-bool Parser::parseAsPajek(const QByteArray &rawData)
+bool Parser::parseAsPajek(const QByteArray &rawData, const ParseConfig &cfg)
 {
+    Q_UNUSED(cfg);
 
     qCDebug(lcParser) << "Parsing data as pajek formatted...";
 

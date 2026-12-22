@@ -50,10 +50,12 @@ SOCNETV_USE_NAMESPACE
  * - Parse edges only when the line contains "--" or "->" (not merely '-').
  *
  * @param rawData Raw file bytes.
+ * @param cfg Parse configuration; not used by this format.
  * @return true on successful parse; false on format errors.
  */
-bool Parser::parseAsDot(const QByteArray &rawData)
+bool Parser::parseAsDot(const QByteArray &rawData, const ParseConfig &cfg)
 {
+    Q_UNUSED(cfg);
     qCDebug(lcParser) << "Parsing data as dot (Graphviz) formatted...";
 
     int fileLine = 0;

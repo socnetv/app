@@ -209,73 +209,73 @@ void Parser::load(const QString &fileName,
     switch (fileFormat)
     {
     case FileType::GRAPHML:
-        if (parseAsGraphML(rawData))
+        if (parseAsGraphML(rawData, cfg))
         {
             fileLoaded = true;
         }
         break;
     case FileType::PAJEK:
-        if (parseAsPajek(rawData))
+        if (parseAsPajek(rawData, cfg))
         {
             fileLoaded = true;
         }
         break;
     case FileType::ADJACENCY:
-        if (parseAsAdjacency(rawData, cfg, delimiter))
+        if (parseAsAdjacency(rawData, cfg))
         {
             fileLoaded = true;
         }
         break;
     case FileType::GRAPHVIZ:
-        if (parseAsDot(rawData))
+        if (parseAsDot(rawData, cfg))
         {
             fileLoaded = true;
         }
         break;
     case FileType::UCINET:
-        if (parseAsDL(rawData))
+        if (parseAsDL(rawData, cfg))
         {
             fileLoaded = true;
         }
         break;
     case FileType::GML:
-        if (parseAsGML(rawData))
+        if (parseAsGML(rawData, cfg))
         {
             fileLoaded = true;
         }
         break;
     case FileType::EDGELIST_WEIGHTED:
-        if (parseAsEdgeListWeighted(rawData, delimiter))
+        if (parseAsEdgeListWeighted(rawData, cfg))
         {
             fileLoaded = true;
         }
         break;
     case FileType::EDGELIST_SIMPLE:
-        if (parseAsEdgeListSimple(rawData, delimiter))
+        if (parseAsEdgeListSimple(rawData, cfg))
         {
             fileLoaded = true;
         }
         break;
     case FileType::TWOMODE:
-        if (parseAsTwoModeSociomatrix(rawData))
+        if (parseAsTwoModeSociomatrix(rawData, cfg))
         {
             fileLoaded = true;
         }
         break;
     case FileType::GDELT_GKG:
-        if (parseAsGdeltGkg(rawData))
+        if (parseAsGdeltGkg(rawData, cfg))
         {
             fileLoaded = true;
         }
         break;
     case FileType::GDELT_EVENTS:
-        if (parseAsGdeltEvents(rawData))
+        if (parseAsGdeltEvents(rawData, cfg))
         {
             fileLoaded = true;
         }
         break;
     default: // GraphML
-        if (parseAsGraphML(rawData))
+        if (parseAsGraphML(rawData, cfg))
         {
             fileLoaded = true;
         }

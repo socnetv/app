@@ -55,10 +55,11 @@ SOCNETV_USE_NAMESPACE
  * @param rawData Raw input data as QByteArray.
  * @param cfg Parser configuration (contains format flags and defaults,
  *            including `sm_has_labels`).
- * @param delimiter Delimiter used to split rows and columns.
  * @return true if parsing succeeds, false otherwise.
+ *
+ * The delimiter that splits rows and columns is the member `delimiter`, set from `cfg.delim`.
  */
-bool Parser::parseAsAdjacency(const QByteArray &rawData, const ParseConfig &cfg, const QString &delimiter)
+bool Parser::parseAsAdjacency(const QByteArray &rawData, const ParseConfig &cfg)
 {
     qCDebug(lcParser) << "Parsing data as adjacency formatted... delimiter: " << delimiter;
 
@@ -380,10 +381,12 @@ bool Parser::containsReservedKeywords(const QString &str) const
  *       edge whenever they share at least one person.
  *
  * @param rawData  Raw bytes of the file.
+ * @param cfg Parse configuration; not used by this format.
  * @return true on success, false on parse error.
  */
-bool Parser::parseAsTwoModeSociomatrix(const QByteArray &rawData)
+bool Parser::parseAsTwoModeSociomatrix(const QByteArray &rawData, const ParseConfig &cfg)
 {
+    Q_UNUSED(cfg);
     qCDebug(lcParser) << "Parsing data as two-mode sociomatrix, two_sm_mode =" << two_sm_mode;
 
     QTextCodec *codec = QTextCodec::codecForName(m_textCodecName.toLatin1());
@@ -636,7 +639,7 @@ bool Parser::parseAsTwoModeSociomatrix(const QByteArray &rawData)
         qWarning() << "parseAsTwoModeSociomatrix: unknown two_sm_mode" << two_sm_mode
                    << "- falling back to bipartite (mode 1)";
         two_sm_mode = 1;
-        return parseAsTwoModeSociomatrix(rawData);
+        return parseAsTwoModeSociomatrix(rawData, cfg);
     }
 
     qCDebug(lcParser) << "parseAsTwoModeSociomatrix done."

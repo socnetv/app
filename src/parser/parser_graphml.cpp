@@ -27,10 +27,12 @@ SOCNETV_USE_NAMESPACE
  * @brief Parses the data as GraphML (not GML) formatted network.
  *
  * @param rawData
+ * @param cfg Parse configuration; not used by this format.
  * @return bool
  */
-bool Parser::parseAsGraphML(const QByteArray &rawData)
+bool Parser::parseAsGraphML(const QByteArray &rawData, const ParseConfig &cfg)
 {
+    Q_UNUSED(cfg);
 
     qCDebug(lcParser) << "Parsing data as GraphML formatted...";
 

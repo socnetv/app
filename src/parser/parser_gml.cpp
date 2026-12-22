@@ -49,10 +49,12 @@ SOCNETV_USE_NAMESPACE
  * Also accepts both "weight" and "value" as edge weight keys.
  *
  * @param rawData Raw file bytes.
+ * @param cfg Parse configuration; not used by this format.
  * @return bool True on success, false on parse error.
  */
-bool Parser::parseAsGML(const QByteArray &rawData)
+bool Parser::parseAsGML(const QByteArray &rawData, const ParseConfig &cfg)
 {
+    Q_UNUSED(cfg);
     qCDebug(lcParser) << "Parsing data as GML formatted...";
 
     QTextCodec *codec = QTextCodec::codecForName(m_textCodecName.toLatin1());
