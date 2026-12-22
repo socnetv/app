@@ -389,6 +389,60 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat)
     check(allImportFilters().contains(QStringLiteral("gkg")) == false,
           QStringLiteral("allImportFilters() lists a GDELT format"));
 
+    // Save Subgraph: the entries and the per-format facts its code tested before it read the
+    // registry. The extension lists are now those of the Export menu (decision D2): Pajek lists
+    // ".paj" first and defaults to it; Adjacency, UCINET and GraphML list the same extensions.
+    struct SubgraphCase
+    {
+        int fileType;
+        const char *label;
+        bool keepsCustomAttributes;
+        bool singleRelationOnly;
+    };
+    const QList<SubgraphCase> subgraphCases = {
+        {FileType::GRAPHML, "GraphML", true, false},
+        {FileType::PAJEK, "Pajek", false, false},
+        {FileType::ADJACENCY, "Adjacency", false, true},
+        {FileType::GRAPHVIZ, "GraphViz DOT", true, true},
+        {FileType::UCINET, "UCINET DL", false, false},
+        {FileType::EDGELIST_WEIGHTED, "Weighted Edge List", false, true},
+        {FileType::EDGELIST_SIMPLE, "Simple Edge List", false, true},
+    };
+    const QList<int> exportTypes = exportDialogFormats();
+    const QStringList exportEntries = allExportFilters().split(QStringLiteral(";;"));
+    check(exportTypes.size() == subgraphCases.size() && exportEntries.size() == subgraphCases.size(),
+          QStringLiteral("export dialog list has %1 formats and %2 entries, expected %3")
+              .arg(exportTypes.size())
+              .arg(exportEntries.size())
+              .arg(subgraphCases.size()));
+    for (int i = 0; i < qMin(subgraphCases.size(), qMin(exportTypes.size(), exportEntries.size())); ++i)
+    {
+        const SubgraphCase &c = subgraphCases.at(i);
+        const FormatInfo *info = fileFormatInfo(c.fileType);
+        const QString label = QString::fromLatin1(c.label);
+        check(exportTypes.at(i) == c.fileType,
+              QStringLiteral("export dialog entry %1 is type %2, expected %3")
+                  .arg(i)
+                  .arg(exportTypes.at(i))
+                  .arg(c.fileType));
+        check(exportEntries.at(i).startsWith(label + QStringLiteral(" (")),
+              QStringLiteral("export entry %1 is '%2', expected label '%3'")
+                  .arg(i)
+                  .arg(exportEntries.at(i), label));
+        check(fileFormatForFilter(exportEntries.at(i), true) == c.fileType,
+              QStringLiteral("export entry '%1' does not map back to type %2")
+                  .arg(exportEntries.at(i))
+                  .arg(c.fileType));
+        check(info && info->exportFilterName == label && info->preservesCustomAttributes == c.keepsCustomAttributes &&
+                  info->singleRelationOnly == c.singleRelationOnly,
+              QStringLiteral("type %1: export name, custom-attribute or single-relation flag differs from "
+                             "what Save Subgraph tested before")
+                  .arg(c.fileType));
+    }
+    check(fileFormatForFilter(QStringLiteral("All (*)"), true) == FileType::UNRECOGNIZED,
+          QStringLiteral("'All (*)' maps to a format"));
+    printKV("SUBGRAPH_CASES", subgraphCases.size());
+
     // The extension appended to an export file name without one: what the export slots appended
     // before they read the registry.
     struct SuffixCase

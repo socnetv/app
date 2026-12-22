@@ -286,6 +286,22 @@ QString allImportFilters()
     return entries.join(QStringLiteral(";;"));
 }
 
+QList<int> exportDialogFormats()
+{
+    return {FileType::GRAPHML,           FileType::PAJEK,
+            FileType::ADJACENCY,         FileType::GRAPHVIZ,
+            FileType::UCINET,            FileType::EDGELIST_WEIGHTED,
+            FileType::EDGELIST_SIMPLE};
+}
+
+QString allExportFilters()
+{
+    QStringList entries;
+    for (int type : exportDialogFormats())
+        entries << exportFilter(type);
+    return entries.join(QStringLiteral(";;"));
+}
+
 QString exportFilter(int fileType)
 {
     const FormatInfo *info = fileFormatInfo(fileType);

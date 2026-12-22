@@ -113,6 +113,17 @@ QList<int> importDialogFormats();
 QString allImportFilters();
 
 /**
+ * @brief The formats a file dialog offers for saving, in the order Save Subgraph lists them:
+ *        GraphML, Pajek, Adjacency, GraphViz, UCINET, Weighted Edge List, Simple Edge List.
+ */
+QList<int> exportDialogFormats();
+
+/**
+ * @brief The entries of exportDialogFormats(), without "All", separated by ";;".
+ */
+QString allExportFilters();
+
+/**
  * @brief One filter entry for the Export file dialog, without "All": "GraphViz DOT (*.dot)".
  *        Empty if the format cannot be exported.
  */

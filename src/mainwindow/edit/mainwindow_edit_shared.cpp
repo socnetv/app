@@ -18,6 +18,7 @@
 #include "graphicswidget.h"
 #include "texteditor.h"
 #include "forms/dialogsettings.h"
+#include "graph/io/format_registry.h"
 
 #include <QtWidgets>
 
@@ -41,22 +42,7 @@ void MainWindow::saveSubgraphToFile(Graph *sub, const QString &subgraphName)
     const QString defaultPath =
         QFileInfo(getLastPath()).dir().filePath(sanitized + ".graphml");
 
-    const QString filterGraphML = tr("GraphML (*.graphml *.xml)");
-    const QString filterPajek = tr("Pajek (*.net *.paj)");
-    const QString filterAdjacency = tr("Adjacency (*.csv *.sm *.adj)");
-    const QString filterDot = tr("GraphViz DOT (*.dot)");
-    const QString filterDL = tr("UCINET DL (*.dl *.dat)");
-    const QString filterEdgeListW = tr("Weighted Edge List (*.wlst)");
-    const QString filterEdgeListS = tr("Simple Edge List (*.lst)");
-
-    const QString allFormats =
-        filterGraphML + ";;" +
-        filterPajek + ";;" +
-        filterAdjacency + ";;" +
-        filterDot + ";;" +
-        filterDL + ";;" +
-        filterEdgeListW + ";;" +
-        filterEdgeListS + ";;All (*)";
+    const QString allFormats = SocNetV::IO::allExportFilters() + ";;" + tr("All (*)");
 
     QString selectedFilter;
     QString fn = QFileDialog::getSaveFileName(
@@ -73,44 +59,14 @@ void MainWindow::saveSubgraphToFile(Graph *sub, const QString &subgraphName)
         return;
     }
 
-    // Map selected filter → FileType and canonical extension.
-    int fileType = FileType::GRAPHML;
-    QString defaultExt = ".graphml";
-
-    if (selectedFilter.startsWith("Pajek"))
-    {
-        fileType = FileType::PAJEK;
-        defaultExt = ".net";
-    }
-    else if (selectedFilter.startsWith("Adjacency"))
-    {
-        fileType = FileType::ADJACENCY;
-        defaultExt = ".csv";
-    }
-    else if (selectedFilter.startsWith("GraphViz"))
-    {
-        fileType = FileType::GRAPHVIZ;
-        defaultExt = ".dot";
-    }
-    else if (selectedFilter.startsWith("UCINET"))
-    {
-        fileType = FileType::UCINET;
-        defaultExt = ".dl";
-    }
-    else if (selectedFilter.startsWith("Weighted Edge"))
-    {
-        fileType = FileType::EDGELIST_WEIGHTED;
-        defaultExt = ".wlst";
-    }
-    else if (selectedFilter.startsWith("Simple Edge"))
-    {
-        fileType = FileType::EDGELIST_SIMPLE;
-        defaultExt = ".lst";
-    }
-    // else: GraphML or "All (*)" → keep GRAPHML
+    // Map the selected filter to a format; "All (*)" keeps GraphML.
+    int fileType = SocNetV::IO::fileFormatForFilter(selectedFilter, true);
+    if (fileType == FileType::UNRECOGNIZED)
+        fileType = FileType::GRAPHML;
+    const SocNetV::IO::FormatInfo *format = SocNetV::IO::fileFormatInfo(fileType);
 
     if (QFileInfo(fn).suffix().isEmpty())
-        fn.append(defaultExt);
+        fn.append(SocNetV::IO::defaultExportSuffix(fileType));
 
     setLastPath(fn);
 
@@ -120,11 +76,7 @@ void MainWindow::saveSubgraphToFile(Graph *sub, const QString &subgraphName)
         !sub->graphHasEdgeCustomAttributes().isEmpty();
     const bool multiRelation = sub->relations() > 1;
 
-    // GraphML and DOT both preserve custom attributes; all other formats lose them.
-    const bool loseCustomAttrs =
-        fileType != FileType::GRAPHML &&
-        fileType != FileType::GRAPHVIZ &&
-        hasCustomAttrs;
+    const bool loseCustomAttrs = !format->preservesCustomAttributes && hasCustomAttrs;
 
     if (loseCustomAttrs)
     {
@@ -144,33 +96,9 @@ void MainWindow::saveSubgraphToFile(Graph *sub, const QString &subgraphName)
         }
     }
 
-    // Formats that export only the active relation (DL and Pajek handle multi-relation natively).
-    const bool activeRelOnly =
-        fileType == FileType::ADJACENCY ||
-        fileType == FileType::GRAPHVIZ ||
-        fileType == FileType::EDGELIST_WEIGHTED ||
-        fileType == FileType::EDGELIST_SIMPLE;
-
-    if (activeRelOnly && multiRelation)
+    if (format->singleRelationOnly && multiRelation)
     {
-        QString fmtName;
-        switch (fileType)
-        {
-        case FileType::ADJACENCY:
-            fmtName = tr("Adjacency");
-            break;
-        case FileType::GRAPHVIZ:
-            fmtName = tr("GraphViz DOT");
-            break;
-        case FileType::EDGELIST_WEIGHTED:
-            fmtName = tr("Weighted Edge List");
-            break;
-        case FileType::EDGELIST_SIMPLE:
-            fmtName = tr("Simple Edge List");
-            break;
-        default:
-            break;
-        }
+        const QString fmtName = format->exportFilterName;
         slotHelpMessageToUser(
             USER_MSG_INFO,
             tr("Only active relation will be exported"),
