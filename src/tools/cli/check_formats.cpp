@@ -443,6 +443,27 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat)
           QStringLiteral("'All (*)' maps to a format"));
     printKV("SUBGRAPH_CASES", subgraphCases.size());
 
+    // The -f help: every format's number and name, in number order.
+    {
+        const QString help = fileTypeNumbersHelp();
+        const QStringList items = help.split(QStringLiteral(", "));
+        check(items.size() == formats.size(),
+              QStringLiteral("fileTypeNumbersHelp() has %1 items, expected %2").arg(items.size()).arg(formats.size()));
+        int previous = -1;
+        for (const QString &item : items)
+        {
+            const int number = item.section(QLatin1Char(' '), 0, 0).toInt();
+            const FormatInfo *info = fileFormatInfo(number);
+            check(number > previous, QStringLiteral("fileTypeNumbersHelp() item '%1' is out of order").arg(item));
+            check(info && item == QStringLiteral("%1 %2").arg(number).arg(info->filterName),
+                  QStringLiteral("fileTypeNumbersHelp() item '%1' does not match the registry").arg(item));
+            previous = number;
+        }
+        check(help.startsWith(QStringLiteral("1 GraphML, 2 Pajek")) &&
+                  help.endsWith(QStringLiteral("10 GDELT GKG, 11 GDELT events")),
+              QStringLiteral("fileTypeNumbersHelp() is '%1'").arg(help));
+    }
+
     // The extension appended to an export file name without one: what the export slots appended
     // before they read the registry.
     struct SuffixCase

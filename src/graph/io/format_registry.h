@@ -136,6 +136,12 @@ QString exportFilter(int fileType);
 QString defaultExportSuffix(int fileType);
 
 /**
+ * @brief The file type numbers and their names as one line of text, in number order:
+ *        "1 GraphML, 2 Pajek, 3 Adjacency, ...". The help of the command-line tool's -f option.
+ */
+QString fileTypeNumbersHelp();
+
+/**
  * @brief The FileType a selected filter entry belongs to, or FileType::UNRECOGNIZED.
  *
  * @param filter    the text of the selected entry, as QFileDialog reports it ("Pajek (*.net)"; a

@@ -12,6 +12,8 @@
 
 #include "format_registry.h"
 
+#include <algorithm>
+
 #include "global.h"
 
 namespace SocNetV::IO
@@ -312,6 +314,19 @@ QString defaultExportSuffix(int fileType)
 {
     const FormatInfo *info = fileFormatInfo(fileType);
     return (info && info->canExport) ? QLatin1Char('.') + info->defaultExportExtension : QString();
+}
+
+QString fileTypeNumbersHelp()
+{
+    QList<const FormatInfo *> sorted;
+    for (const FormatInfo &info : fileFormats())
+        sorted << &info;
+    std::sort(sorted.begin(), sorted.end(),
+              [](const FormatInfo *a, const FormatInfo *b) { return a->fileType < b->fileType; });
+    QStringList parts;
+    for (const FormatInfo *info : sorted)
+        parts << QStringLiteral("%1 %2").arg(info->fileType).arg(info->filterName);
+    return parts.join(QStringLiteral(", "));
 }
 
 int fileFormatForFilter(const QString &filter, bool forExport)

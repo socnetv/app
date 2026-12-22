@@ -12,6 +12,7 @@
 #include <QLoggingCategory>
 
 #include "graph.h"
+#include "graph/io/format_registry.h"
 #include "tools/headless_graph_loader.h"
 
 #include "tools/cli/cli_common.h"
@@ -73,7 +74,8 @@ int main(int argc, char *argv[])
     QCommandLineOption verboseOpt(QStringList() << "b" << "verbose", "Verbose debug output.");
     QCommandLineOption strictOpt(QStringList() << "strict", "Fail on timing regressions (io_roundtrip kernel).");
     QCommandLineOption fileOpt(QStringList() << "i" << "input", "Input network file path.", "path");
-    QCommandLineOption typeOpt(QStringList() << "f" << "format", "File type enum int.", "int", "0");
+    QCommandLineOption typeOpt(QStringList() << "f" << "format",
+                               "File type, as a number: " + SocNetV::IO::fileTypeNumbersHelp() + ".", "int", "0");
     QCommandLineOption delimOpt(QStringList() << "d" << "delim", "Delimiter.", "str", " ");
     QCommandLineOption twoModeOpt(QStringList() << "m" << "two-mode", "Two-mode int.", "int", "0");
     QCommandLineOption labelsOpt(QStringList() << "l" << "labels", "Adjacency has labels (0/1).", "int", "0");
