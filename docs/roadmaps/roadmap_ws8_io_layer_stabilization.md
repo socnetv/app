@@ -106,6 +106,24 @@ in sync — the GML/TWOMODE export gap above is exactly the kind of drift this p
   delimiter is the `Parser::delimiter` member, set from `cfg.delim`; the GDELT options stay in `Parser`
   and are set through their setters. No behaviour change: golden comparisons and IO round trips
   unchanged.
+- **W8.2 (2026-12-22):** `src/graph/io/format_registry.{h,cpp}`, QtCore only: one `FormatInfo` per
+  `FileType` (11 imports, 7 exports) with the three display names the dialogs use today, the import
+  extensions shown in the Import dialog, the extensions only recognised on a file name, the Export
+  dialog extensions, the default export extension, and the flags `canImport`, `canExport`,
+  `singleRelationOnly`, `preservesCustomAttributes`, `viaFileDialog`. `fileFormatsForFileName()` maps a
+  file name to the formats that list its longest matching extension (`.txt` gives Adjacency and both
+  edge lists; `x.gkg.csv` only GKG). Nothing uses it yet. `socnetv-cli --check-formats` checks the
+  registry against the `FileType` enum, `Graph::isFileFormatExportSupported()` and 31 file names, and
+  runs in `run_golden_compares.sh`; it was confirmed to fail on a deliberately wrong entry and a wrong
+  expected value.
+
+  The values are copied from the current dialogs, differences included, so that W8.5 can migrate each
+  site without changing what the user sees. Differences W8.5 has to decide (keep, or unify and mention
+  in the changelog): the Pajek Export dialog lists `paj net pajek` but Save Subgraph defaults to `.net`;
+  the Adjacency Export dialog also lists `*.net`; the all-formats Import dialog lists `*.xml` under GML
+  but the GML Import dialog does not; the startup and recent-files chain sends `.txt` to Adjacency
+  while all three formats list `.txt`; `.wlist` is recognised on a file name but not shown in any
+  filter; Save Subgraph offers only one extension per format.
 
 ## What Remains Open
 

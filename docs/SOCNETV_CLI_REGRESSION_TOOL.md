@@ -690,6 +690,20 @@ Tells the Adjacency parser the input file has row/column labels. Default `0`.
 
 ---
 
+#### `--check-formats`
+
+Self-check of the file format registry (`src/graph/io/format_registry.*`, WS8). Needs no input file
+and runs no kernel. It prints one `FORMAT_<ID>` line per format and the totals, and exits 1 with
+`CHECK_FAILED` lines if the registry is inconsistent:
+
+- one entry per `FileType` value, in order, with unique lower-case ids and well-formed extensions;
+- `canExport` equals `Graph::isFileFormatExportSupported()`, and the export extensions and default
+  export extension are present exactly for exportable formats;
+- `fileFormatsForFileName()` returns the expected formats for 31 file names (shared extensions such
+  as `.txt`, case, multi-part extensions such as `.gkg.csv.zip`, and names that must not match).
+
+`run_golden_compares.sh` runs it once.
+
 ### Kernel selection
 
 #### `--kernel <name>`
