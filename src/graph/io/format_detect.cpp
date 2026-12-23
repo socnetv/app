@@ -14,9 +14,12 @@
 
 #include <QFile>
 #include <QFileInfo>
+#include <QHash>
 #include <QJsonDocument>
 #include <QRegularExpression>
 #include <QStringConverter>
+
+#include <algorithm>
 
 namespace SocNetV::IO
 {
@@ -571,6 +574,245 @@ bool detectBySignature(DetectionResult &r, const QString &text, const QString &f
     return false;
 }
 
+
+// --- Delimited text: adjacency, two-mode and the two edge lists ------------------------------------
+
+bool isNumber(const QString &field)
+{
+    if (field.isEmpty())
+        return false;
+    bool ok = false;
+    field.toDouble(&ok);
+    return ok;
+}
+
+/// The reserved-word test the edge-list and two-mode parsers apply to a line.
+bool containsReservedWord(const QString &line)
+{
+    static const QStringList words = {QStringLiteral("vertices"), QStringLiteral("network"), QStringLiteral("graph"),
+                                      QStringLiteral("digraph"),  QStringLiteral("DL n"),    QStringLiteral("list"),
+                                      QStringLiteral("graphml"),  QStringLiteral("xml")};
+    if (line == QLatin1String("DL") || line == QLatin1String("dl"))
+        return true;
+    for (const QString &w : words)
+        if (line.contains(w, Qt::CaseInsensitive))
+            return true;
+    return false;
+}
+
+/// The reserved prefixes the adjacency parser rejects a line for.
+bool startsWithReservedWord(const QString &line)
+{
+    static const QStringList words = {QStringLiteral("*Vertices"), QStringLiteral("*Arcs"),  QStringLiteral("*Edges"),
+                                      QStringLiteral("*Network"),  QStringLiteral("graph"),  QStringLiteral("digraph"),
+                                      QStringLiteral("DL n"),      QStringLiteral("DL"),     QStringLiteral("list"),
+                                      QStringLiteral("<graphml"),  QStringLiteral("<?xml")};
+    for (const QString &w : words)
+        if (line.trimmed().startsWith(w, Qt::CaseInsensitive))
+            return true;
+    return false;
+}
+
+QStringList splitFields(const SampleLine &line, QChar delimiter)
+{
+    QStringList fields = delimiter == QLatin1Char(' ') ? line.simple.split(QLatin1Char(' ')) : line.raw.split(delimiter);
+    for (QString &f : fields)
+        f = f.trimmed();
+    return fields;
+}
+
+struct Shape
+{
+    int modal = 0;       ///< the most common column count
+    double agree = 0.0;  ///< fraction of rows with that count
+};
+
+Shape shapeFor(const QList<SampleLine> &lines, QChar delimiter)
+{
+    QHash<int, int> counts;
+    for (const SampleLine &l : lines)
+        ++counts[splitFields(l, delimiter).size()];
+    Shape best;
+    int bestRows = 0;
+    for (auto it = counts.cbegin(); it != counts.cend(); ++it)
+        if (it.value() > bestRows || (it.value() == bestRows && it.key() > best.modal))
+        {
+            bestRows = it.value();
+            best.modal = it.key();
+        }
+    best.agree = lines.isEmpty() ? 0.0 : double(bestRows) / lines.size();
+    return best;
+}
+
+void detectDelimited(DetectionResult &r, const QString &text, const QString &fileName)
+{
+    QList<SampleLine> lines = significantLines(text, 200);
+    // A sample cut in the middle of a line: that line is incomplete.
+    if (r.sampleCut && lines.size() > 1 && !text.endsWith(QLatin1Char('\n')) && !text.endsWith(QLatin1Char('\r')))
+        lines.removeLast();
+    if (lines.isEmpty())
+        return;
+
+    // --- The delimiter: the first of tab, semicolon, comma, space whose split gives most rows the
+    //     same number (2 or more) of fields.
+    QChar delimiter = QLatin1Char(' ');
+    bool certain = false;
+    Shape shape = shapeFor(lines, delimiter);
+    for (const QChar d : {QLatin1Char('\t'), QLatin1Char(';'), QLatin1Char(','), QLatin1Char(' ')})
+    {
+        const Shape sh = shapeFor(lines, d);
+        if (sh.modal >= 2 && sh.agree >= 0.9)
+        {
+            delimiter = d;
+            shape = sh;
+            certain = d != QLatin1Char(' ') || sh.agree >= 0.9;
+            break;
+        }
+    }
+    r.delimiter = delimiter;
+    r.delimiterCertain = certain && shape.modal >= 2;
+    r.rows = lines.size();
+    r.columns = shape.modal;
+
+    QList<QStringList> rows;
+    bool allNumeric = true, binary = true, emptyField = false;
+    int shortRows = 0, maxColumns = 0, proseFields = 0, totalFields = 0, longField = 0;
+    for (const SampleLine &l : lines)
+    {
+        const QStringList f = splitFields(l, delimiter);
+        rows << f;
+        maxColumns = qMax(maxColumns, int(f.size()));
+        shortRows += f.size() < 2;
+        for (const QString &x : f)
+        {
+            ++totalFields;
+            emptyField |= x.isEmpty();
+            if (!isNumber(x))
+                allNumeric = false;
+            else if (x != QLatin1String("0") && x != QLatin1String("1"))
+                binary = false;
+            proseFields += x.endsWith(QLatin1Char('.')) || x.endsWith(QLatin1Char(':')) || x.endsWith(QLatin1Char('!')) ||
+                           x.endsWith(QLatin1Char('?')) || x.endsWith(QLatin1Char(','));
+            longField += x.size() > 40;
+        }
+    }
+    if (emptyField)
+        r.notes << QStringLiteral("empty fields: the parsers collapse them");
+
+    const int R = rows.size();
+    const int C = shape.modal;
+    const bool consistent = shape.agree >= 0.999;
+
+    // Node labels in a first comment line, as the adjacency parser reads them.
+    {
+        int k = 0;
+        while (k < text.size() && text.at(k).isSpace() && text.at(k) != QLatin1Char('\n') && text.at(k) != QLatin1Char('\r'))
+            ++k;
+        if (k < text.size() && text.at(k) == QLatin1Char('#'))
+        {
+            QString label = text.mid(k, text.indexOf(QRegularExpression(QStringLiteral("[\r\n]")), k) - k);
+            label.remove(QRegularExpression(QStringLiteral("^#\\s*")));
+            const int labels = delimiter == QLatin1Char(' ') ? label.simplified().split(QLatin1Char(' ')).size()
+                                                              : label.split(delimiter).size();
+            if (labels == C && C >= 2)
+            {
+                r.firstLineIsLabels = true;
+                r.notes << QStringLiteral("the first line holds %1 node labels").arg(labels);
+            }
+        }
+    }
+    bool headerTable = false;
+    if (!allNumeric && consistent && C >= 2 && R >= 2)
+    {
+        bool headerOnly = !rows.first().isEmpty();
+        for (const QString &x : rows.first())
+            headerOnly &= !isNumber(x);
+        bool restNumeric = R > 1;
+        for (int i = 1; i < R && restNumeric; ++i)
+            for (const QString &x : rows.at(i))
+                restNumeric &= isNumber(x);
+        if (headerOnly && restNumeric)
+        {
+            headerTable = true;
+            r.notes << QStringLiteral("the first row looks like a header of names above a numeric table");
+        }
+    }
+
+    const bool reservedEdgeList = containsReservedWord(lines.first().simple);
+    bool reservedAdjacency = false;
+    for (int i = 0; i < qMin(11, R); ++i)
+        reservedAdjacency |= startsWithReservedWord(lines.at(i).simple);
+    bool reservedTwoMode = false;
+    for (const SampleLine &l : lines)
+        reservedTwoMode |= containsReservedWord(l.simple);
+    if (reservedEdgeList || (reservedAdjacency && allNumeric))
+        r.notes << QStringLiteral("a line holds a word reserved by another format (graph, list, DL, xml, ...)");
+
+    // --- The rules ----------------------------------------------------------
+    const bool cutRows = r.sampleCut; // the number of rows is only a lower bound
+    if (headerTable)
+    {
+        // No SocNetV parser reads a header row above a numeric table: the user has to choose.
+    }
+    else if (allNumeric && consistent && C >= 2)
+    {
+        if (!reservedAdjacency && R == C)
+            addCandidate(r, FileType::ADJACENCY, C <= 3 ? 70 : 80, QStringLiteral("%1 x %2 numeric matrix").arg(R).arg(C));
+        else if (!reservedAdjacency && cutRows && R < C)
+            addCandidate(r, FileType::ADJACENCY, 60, QStringLiteral("numeric matrix with %1 columns; the sample holds %2 rows").arg(C).arg(R));
+        if (!reservedTwoMode && R != C)
+            addCandidate(r, FileType::TWOMODE, (cutRows && R < C) ? 50 : (C == 3 && !binary ? 50 : (C == 2 && binary ? 40 : 80)),
+                         QStringLiteral("%1 x %2 numeric matrix").arg(R).arg(C));
+        if (!reservedEdgeList && C == 3)
+            addCandidate(r, FileType::EDGELIST_WEIGHTED, R == C ? 60 : (binary ? 55 : 80),
+                         QStringLiteral("three columns, the last numeric"));
+        if (!reservedEdgeList)
+            addCandidate(r, FileType::EDGELIST_SIMPLE, C == 2 ? (R == C ? 65 : 80) : 25,
+                         C == 2 ? QStringLiteral("two columns") : QStringLiteral("a node followed by neighbours"));
+    }
+    else if (consistent && C == 3 && R >= 1 && isNumber(rows.first().at(2)) && !reservedEdgeList)
+    {
+        bool thirdNumeric = true;
+        for (const QStringList &row : rows)
+            thirdNumeric &= isNumber(row.at(2));
+        if (thirdNumeric)
+            addCandidate(r, FileType::EDGELIST_WEIGHTED, 80, QStringLiteral("source, target, numeric weight"));
+        addCandidate(r, FileType::EDGELIST_SIMPLE, 30, QStringLiteral("a node followed by neighbours"));
+    }
+    else if (!reservedEdgeList && C >= 2 && consistent && C == 2)
+    {
+        addCandidate(r, FileType::EDGELIST_SIMPLE, 80, QStringLiteral("two columns"));
+    }
+    else if (!reservedEdgeList && R >= 2 && shortRows * 10 <= R && maxColumns >= 2)
+    {
+        // Rows of different lengths: a node followed by its neighbours, if the fields look like
+        // names or numbers and not like sentences.
+        const bool prose = proseFields * 10 > totalFields || longField > 0;
+        if (!prose)
+            addCandidate(r, FileType::EDGELIST_SIMPLE, allNumeric ? 70 : 60, QStringLiteral("rows of different lengths: a node followed by neighbours"));
+    }
+
+    // --- The extension breaks ties -------------------------------------------
+    if (!fileName.isEmpty())
+    {
+        const int byName = defaultFormatForFileName(fileName);
+        const QList<int> claimed = fileFormatsForFileName(fileName);
+        for (FormatCandidate &c : r.candidates)
+        {
+            if (c.fileType == byName)
+                c.score = qMin(95, c.score + 15);
+            else if (claimed.contains(c.fileType))
+                c.score = qMin(95, c.score + 8);
+        }
+    }
+    std::stable_sort(r.candidates.begin(), r.candidates.end(),
+                     [](const FormatCandidate &a, const FormatCandidate &b) { return a.score > b.score; });
+
+    r.weak = r.candidates.isEmpty() || r.candidates.first().score < 50;
+    if (r.candidates.isEmpty() && !reservedEdgeList)
+        r.candidates.append({FileType::EDGELIST_SIMPLE, 20, QStringLiteral("plain text; no format fits")});
+}
+
 /// Notes when the extension suggests another format than the content does.
 void noteExtensionConflict(DetectionResult &r, const QString &fileName)
 {
@@ -765,7 +1007,8 @@ DetectionResult detectFormat(const QByteArray &sample, const QString &fileName, 
 
     r.lineEnding = lineEndingOf(text);
     r.weak = true; // until a text rule recognises the content
-    detectBySignature(r, text, fileName);
+    if (!detectBySignature(r, text, fileName) && r.kind == DetectionResult::Network)
+        detectDelimited(r, text, fileName);
     noteExtensionConflict(r, fileName);
     return r;
 }

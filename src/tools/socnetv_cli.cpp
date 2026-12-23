@@ -396,6 +396,11 @@ int main(int argc, char *argv[])
         cli::printKV("DETECT_LINE_ENDING", d.lineEnding);
         cli::printKV("DETECT_SAMPLE_CUT", d.sampleCut ? 1 : 0);
         cli::printKV("DETECT_WEAK", d.weak ? 1 : 0);
+        cli::printKV("DETECT_DELIMITER", d.delimiter == QLatin1Char('\t') ? QStringLiteral("tab") : QString(d.delimiter));
+        cli::printKV("DETECT_DELIMITER_CERTAIN", d.delimiterCertain ? 1 : 0);
+        cli::printKV("DETECT_COLUMNS", d.columns);
+        cli::printKV("DETECT_ROWS", d.rows);
+        cli::printKV("DETECT_LABELS", d.firstLineIsLabels ? 1 : 0);
         cli::printKV("DETECT_NOTES", d.notes.join(QStringLiteral("; ")));
         return 0;
     }
