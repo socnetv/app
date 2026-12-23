@@ -485,7 +485,31 @@ QList<TextCase> textCases()
         t.among = "adjacency";
         add(t);
     }
-    add({"ragged_matrix", mat({{"0", "1", "0"}, {"1", "0", "1"}, {"0", "1", "0", "1"}}), "x.txt", "edgelist_simple"});
+    {
+        // Square by row count, one row longer: an adjacency matrix with a damaged row.
+        TextCase t{"ragged_matrix", mat({{"0", "1", "0"}, {"1", "0", "1"}, {"0", "1", "0", "1"}}), "x.txt", "adjacency"};
+        t.among = "edgelist_simple";
+        add(t);
+    }
+    {
+        TextCase t{"ragged_matrix_short_row", mat({{"0", "1", "0", "1"}, {"1", "0", "1", "0"}, {"0", "1", "0"}, {"1", "0", "1", "0"}}), "m.adj", "adjacency"};
+        t.among = "edgelist_simple";
+        add(t);
+    }
+    {
+        TextCase t{"ragged_matrix_comma", mat({{"0", "1", "0", "1", "0", "1", "0", "1", "0", "1", "0", "1"}, {"1", "0", "1", "0", "1", "0", "1", "0", "1", "0", "1", "0"},
+                                              {"0", "1", "0", "1", "0", "1", "0", "1", "0", "1", "0", "1"}, {"1", "0", "1", "0", "1", "0", "1", "0", "1", "0", "1", "0"},
+                                              {"0", "1", "0", "1", "0", "1", "0", "1", "0", "1", "0", "1"}, {"1", "0", "1", "0", "1", "0", "1", "0", "1", "0", "1"},
+                                              {"0", "1", "0", "1", "0", "1", "0", "1", "0", "1", "0", "1"}, {"1", "0", "1", "0", "1", "0", "1", "0", "1", "0", "1", "0"},
+                                              {"0", "1", "0", "1", "0", "1", "0", "1", "0", "1", "0", "1"}, {"1", "0", "1", "0", "1", "0", "1", "0", "1", "0", "1", "0"},
+                                              {"0", "1", "0", "1", "0", "1", "0", "1", "0", "1", "0", "1"}, {"1", "0", "1", "0", "1", "0", "1", "0", "1", "0", "1", "0"}},
+                                             QStringLiteral(",")),
+                      "m.csv", "adjacency"};
+        t.among = "edgelist_simple";
+        add(t);
+    }
+    // Not square: the rows stay a node followed by neighbours.
+    add({"ragged_not_square", mat({{"0", "1", "0", "1", "0"}, {"1", "0", "1", "0", "1"}, {"0", "1", "0"}, {"1", "0", "1", "0", "1"}, {"1", "1", "0", "1", "0"}, {"0", "1", "1", "1", "0"}}), "x.txt", "edgelist_simple"});
     {
         TextCase t{"prose", QByteArrayLiteral("The quick brown fox jumps over the lazy dog.\nIt was the best of times, it was the worst of times.\nCall me Ishmael.\n"), "x.txt", ""};
         t.weak = 1;

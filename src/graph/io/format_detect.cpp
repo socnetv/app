@@ -792,6 +792,17 @@ void detectDelimited(DetectionResult &r, const QString &text, const QString &fil
             addCandidate(r, FileType::EDGELIST_SIMPLE, allNumeric ? 70 : 60, QStringLiteral("rows of different lengths: a node followed by neighbours"));
     }
 
+    // A square numeric table in which a few rows have another number of columns: most likely an
+    // adjacency matrix with a damaged row, which is what the user needs to be told about. It outranks
+    // the "node followed by neighbours" reading of the same rows, so that the Open dialog preselects
+    // Adjacency and shows which row is wrong.
+    if (!headerTable && allNumeric && !consistent && !cutRows && !reservedAdjacency && C >= 2 && R >= 3 && R == C &&
+        shape.agree >= 0.6)
+    {
+        addCandidate(r, FileType::ADJACENCY, 72, QStringLiteral("%1 rows, most of %2 columns: an adjacency matrix with rows of another length").arg(R).arg(C));
+        r.notes << QStringLiteral("a square table whose rows do not all have %1 columns").arg(C);
+    }
+
     // --- The extension breaks ties -------------------------------------------
     if (!fileName.isEmpty())
     {

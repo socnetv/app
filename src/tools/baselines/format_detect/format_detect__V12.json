@@ -2940,7 +2940,7 @@
         "unstable": 0
     },
     "text": {
-        "cases": 80,
+        "cases": 83,
         "failures": 0,
         "results": [
             {
@@ -4498,6 +4498,7 @@
             {
                 "bom": false,
                 "candidates": [
+                    "adjacency:87",
                     "edgelist_simple:78"
                 ],
                 "case": "ragged_matrix",
@@ -4510,9 +4511,74 @@
                 "labels": false,
                 "line_ending": "LF",
                 "name": "",
-                "notes": "",
+                "notes": "a square table whose rows do not all have 3 columns",
                 "ok": true,
                 "rows": 3,
+                "sample_cut": false,
+                "weak": false
+            },
+            {
+                "bom": false,
+                "candidates": [
+                    "adjacency:87",
+                    "edgelist_simple:70"
+                ],
+                "case": "ragged_matrix_short_row",
+                "columns": 4,
+                "container": "",
+                "delimiter": " ",
+                "delimiter_certain": false,
+                "encoding": "UTF-8",
+                "kind": "network",
+                "labels": false,
+                "line_ending": "LF",
+                "name": "",
+                "notes": "a square table whose rows do not all have 4 columns",
+                "ok": true,
+                "rows": 4,
+                "sample_cut": false,
+                "weak": false
+            },
+            {
+                "bom": false,
+                "candidates": [
+                    "adjacency:87",
+                    "edgelist_simple:70"
+                ],
+                "case": "ragged_matrix_comma",
+                "columns": 12,
+                "container": "",
+                "delimiter": ",",
+                "delimiter_certain": true,
+                "encoding": "UTF-8",
+                "kind": "network",
+                "labels": false,
+                "line_ending": "LF",
+                "name": "",
+                "notes": "a square table whose rows do not all have 12 columns",
+                "ok": true,
+                "rows": 12,
+                "sample_cut": false,
+                "weak": false
+            },
+            {
+                "bom": false,
+                "candidates": [
+                    "edgelist_simple:78"
+                ],
+                "case": "ragged_not_square",
+                "columns": 5,
+                "container": "",
+                "delimiter": " ",
+                "delimiter_certain": false,
+                "encoding": "UTF-8",
+                "kind": "network",
+                "labels": false,
+                "line_ending": "LF",
+                "name": "",
+                "notes": "",
+                "ok": true,
+                "rows": 6,
                 "sample_cut": false,
                 "weak": false
             },

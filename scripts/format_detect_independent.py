@@ -219,6 +219,11 @@ def classify_table(significant, text, name, cut):
             or any(len(f) > 40 for r in table for f in r)
         if not prose:
             plausible.add("edgelist_simple")
+    # A square numeric table with a few rows of another length: an adjacency matrix with a damaged row.
+    ragged_adj = (numeric and not consistent and not cut and not adjacency_reserved and C >= 2 and R >= 3
+                  and R == C and share >= 0.6)
+    if ragged_adj:
+        plausible.add("adjacency")
     if not plausible:
         return "weak", set()
     # Primary: the shape decides; the extension breaks ties between the formats it allows.
@@ -240,6 +245,8 @@ def classify_table(significant, text, name, cut):
         primary = "edgelist_simple" if "edgelist_simple" in plausible else sorted(plausible)[0]
     if by_ext in plausible and numeric and not (R == C and C > 3):
         primary = by_ext if by_ext != "adjacency" or R == C else primary
+    if ragged_adj:
+        primary = by_ext if (by_ext in plausible and by_ext != "adjacency") else "adjacency"
     return primary, plausible
 
 
@@ -346,6 +353,48 @@ def main():
                         bad += 1
                         print("VARIANT %s %s: label=%s classifier=%s cli=%s" % (name, vname, label, primary, kcands[:3]))
     print("VARIANT_CASES=%d" % cases)
+
+    # Damaged matrices: every adjacency file with its second data row shortened by one field. The
+    # classifier and the CLI must agree on the top format, and some of them must come out as adjacency.
+    ragged_cases = ragged_adjacency = 0
+    with tempfile.TemporaryDirectory() as td:
+        for i, (name, label, ambiguous) in enumerate(rows):
+            if label != "adjacency":
+                continue
+            try:
+                text = contents[name].decode("utf-8")
+            except UnicodeDecodeError:
+                continue
+            lines = text.split("\n")
+            data_idx = [k for k, l in enumerate(lines) if l.strip() and not l.strip().startswith(COMMENT)]
+            if len(data_idx) < 3:
+                continue
+            k = data_idx[1]
+            parts = lines[k].rstrip("\r").rsplit(None, 1)
+            if len(parts) < 2:
+                continue
+            lines[k] = parts[0]
+            for ext in ("", ".txt", ".adj"):
+                fname = os.path.splitext(name)[0] + "_ragged" + (ext or os.path.splitext(name)[1])
+                d2 = os.path.join(td, "%d%s" % (i, ext or "x"))
+                os.makedirs(d2, exist_ok=True)
+                path = os.path.join(d2, fname)
+                data = "\n".join(lines).encode("utf-8")
+                with open(path, "wb") as fh:
+                    fh.write(data)
+                primary, plausible = classify(data, fname)
+                kv = run_cli(cli, ["--detect-format", "-i", path])
+                kcands = [c.split(":")[0] for c in kv.get("DETECT_CANDIDATES", "").split(",") if c]
+                ragged_cases += 1
+                ragged_adjacency += primary == "adjacency"
+                if not kcands or kcands[0] != primary:
+                    bad += 1
+                    print("RAGGED %s: classifier=%s cli=%s" % (fname, primary, kcands[:3]))
+    if ragged_adjacency == 0:
+        bad += 1
+        print("RAGGED: no damaged matrix was classified as adjacency")
+    print("RAGGED_CASES=%d" % ragged_cases)
+    print("RAGGED_AS_ADJACENCY=%d" % ragged_adjacency)
     print("DISAGREEMENTS=%d" % bad)
     return 1 if bad else 0
 

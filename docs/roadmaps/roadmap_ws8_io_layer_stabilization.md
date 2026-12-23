@@ -633,7 +633,12 @@ first-field check off.
   (the registry's default for it) or 8 (it claims the format), capped at 95, so it never overrides a
   signature and never outweighs a clear shape. Node labels are the adjacency parser's: a first line that
   is a `#` comment with as many names as columns. A header row of names above a numeric table is
-  reported in `notes` and left `weak`, because no parser reads it.
+  reported in `notes` and left `weak`, because no parser reads it. A square numeric table whose rows
+  mostly (60% or more) have the modal column count but not all gets an Adjacency candidate of 72, above the
+  "node followed by neighbours" reading (70), with a note: a matrix with a damaged row is what the user
+  needs the Open dialog to name (found 2026-12-24 testing a matrix with one short row, which was read as a
+  2-node simple list). The independent classifier checks it on a copy of every adjacency file with its
+  second data row shortened.
 - The two edge-list parsers reject a first line containing a reserved word (`graph`, `list`, `xml`,
   `DL n`, ...); the adjacency parser rejects lines that start with one (`DL`, `*Vertices`, `<?xml`, ...).
   Detection applies each rule to the formats whose parser has it.
