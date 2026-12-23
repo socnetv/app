@@ -22,6 +22,9 @@
 #include <QSurfaceFormat>
 #include <QCommandLineParser>
 #include "mainwindow.h"		//main application window
+#include "graph/io/open_options.h"
+#include "graph/io/format_registry.h"
+#include <QTextStream>
 
 using namespace std;
 
@@ -116,6 +119,38 @@ int main(int argc, char *argv[])
                                       QCoreApplication::translate("main", "encoding"));
     parser.addOption(encodingOption);
 
+    // Options that open the startup file without any dialog. --format switches the dialog off.
+    const QString fmtHelp = SocNetV::IO::validFormatArguments();
+    QCommandLineOption formatOption(QStringList() << "format",
+                                    QCoreApplication::translate("main", "Open <file> without the Open dialog, as this format: %1.").arg(fmtHelp),
+                                    QCoreApplication::translate("main", "format"));
+    parser.addOption(formatOption);
+    QCommandLineOption delimiterOption(QStringList() << "delimiter",
+                                       QCoreApplication::translate("main", "With --format: the column delimiter of an adjacency matrix or edge list: %1.").arg(SocNetV::IO::validDelimiterNames()),
+                                       QCoreApplication::translate("main", "delimiter"));
+    parser.addOption(delimiterOption);
+    QCommandLineOption labelsOption(QStringList() << "labels",
+                                    QCoreApplication::translate("main", "With --format adjacency: 1 if the first line is a # comment with the node labels, else 0. Default: detected."),
+                                    QCoreApplication::translate("main", "0|1"));
+    parser.addOption(labelsOption);
+    QCommandLineOption twoModeOption(QStringList() << "two-mode",
+                                     QCoreApplication::translate("main", "With --format twomode: import as %1. Default: bipartite.").arg(SocNetV::IO::validTwoModeNames()),
+                                     QCoreApplication::translate("main", "mode"));
+    parser.addOption(twoModeOption);
+    QCommandLineOption gdeltEntityOption(QStringList() << "gdelt-entity", QCoreApplication::translate("main", "With --format gdelt_gkg: node type: persons, organizations, themes or locations."), QCoreApplication::translate("main", "type"));
+    QCommandLineOption gdeltMinWeightOption(QStringList() << "gdelt-min-weight", QCoreApplication::translate("main", "With --format gdelt_gkg or gdelt_events: keep only ties seen this many times or more."), QCoreApplication::translate("main", "int"));
+    QCommandLineOption gdeltMaxEntitiesOption(QStringList() << "gdelt-max-entities", QCoreApplication::translate("main", "With --format gdelt_gkg: skip articles listing more distinct entities than this. 0 = no limit."), QCoreApplication::translate("main", "int"));
+    QCommandLineOption gdeltColorByToneOption(QStringList() << "gdelt-color-by-tone", QCoreApplication::translate("main", "With --format gdelt_gkg: color ties by mean tone."));
+    QCommandLineOption gdeltActorsOption(QStringList() << "gdelt-actors", QCoreApplication::translate("main", "With --format gdelt_events: a node is the full CAMEO actor code (full) or its country (country)."), QCoreApplication::translate("main", "level"));
+    QCommandLineOption gdeltWeightOption(QStringList() << "gdelt-weight", QCoreApplication::translate("main", "With --format gdelt_events: tie weight is the number of events (events) or the mean Goldstein scale (goldstein)."), QCoreApplication::translate("main", "mode"));
+    QCommandLineOption gdeltEventClassOption(QStringList() << "gdelt-event-class", QCoreApplication::translate("main", "With --format gdelt_events: all, cooperation or conflict events."), QCoreApplication::translate("main", "class"));
+    QCommandLineOption gdeltRootOnlyOption(QStringList() << "gdelt-root-only", QCoreApplication::translate("main", "With --format gdelt_events: root events only."));
+    QCommandLineOption gdeltUndirectedOption(QStringList() << "gdelt-undirected", QCoreApplication::translate("main", "With --format gdelt_events: merge both directions into one undirected tie."));
+    QCommandLineOption gdeltColorByGoldsteinOption(QStringList() << "gdelt-color-by-goldstein", QCoreApplication::translate("main", "With --format gdelt_events: color ties by mean Goldstein scale."));
+    for (const QCommandLineOption *o : {&gdeltEntityOption, &gdeltMinWeightOption, &gdeltMaxEntitiesOption, &gdeltColorByToneOption, &gdeltActorsOption,
+                                        &gdeltWeightOption, &gdeltEventClassOption, &gdeltRootOnlyOption, &gdeltUndirectedOption, &gdeltColorByGoldsteinOption})
+        parser.addOption(*o);
+
     // An option to run a plain-text interactive script after startup. See #261.
     QCommandLineOption interactiveScriptOption(QStringList() << "interactive-script",
                                                QCoreApplication::translate("main", "Run the interactive script at <path> after startup. One command per line: 'delay X' (wait X seconds) or 'new' (File > New)."),
@@ -153,16 +188,45 @@ int main(int argc, char *argv[])
     QString encodingOverride = parser.value(encodingOption);
     QString interactiveScriptPath = parser.value(interactiveScriptOption);
 
+    // Check the options that open a network; a bad value ends the program before any window opens.
+    const auto given = [&parser](const QCommandLineOption &o) { return parser.isSet(o) ? parser.value(o) : QString(); };
+    SocNetV::IO::OpenArguments openArguments;
+    openArguments.format = given(formatOption);
+    openArguments.encoding = given(encodingOption);
+    openArguments.delimiter = given(delimiterOption);
+    openArguments.labels = given(labelsOption);
+    openArguments.twoMode = given(twoModeOption);
+    openArguments.gdeltEntity = given(gdeltEntityOption);
+    openArguments.gdeltMinWeight = given(gdeltMinWeightOption);
+    openArguments.gdeltMaxEntities = given(gdeltMaxEntitiesOption);
+    openArguments.gdeltActors = given(gdeltActorsOption);
+    openArguments.gdeltWeight = given(gdeltWeightOption);
+    openArguments.gdeltEventClass = given(gdeltEventClassOption);
+    openArguments.gdeltColorByTone = parser.isSet(gdeltColorByToneOption);
+    openArguments.gdeltRootOnly = parser.isSet(gdeltRootOnlyOption);
+    openArguments.gdeltUndirected = parser.isSet(gdeltUndirectedOption);
+    openArguments.gdeltColorByGoldstein = parser.isSet(gdeltColorByGoldsteinOption);
+
+    SocNetV::IO::OpenRequest openRequest;
+    QString openError;
+    if (!SocNetV::IO::openRequestFromArguments(args, openArguments, &openRequest, &openError))
+    {
+        QTextStream(stderr) << "socnetv: " << openError << Qt::endl;
+        return 2;
+    }
+
     //
     // Create our MainWindow and exec the app to enter the main event loop.
     //
     MainWindow *socnetv = new MainWindow(fileName, showProgress, showMaximized, showFullScreen, debugLevel,
-                                         encodingOverride, interactiveScriptPath);
+                                         encodingOverride, interactiveScriptPath, openRequest);
 
     // Show the application
     socnetv->show();
 
-    return app.exec();
+    const int status = app.exec();
+    // A command-line load that failed makes the exit status 1, so a script can test it.
+    return status != 0 ? status : (app.property("socnetvLoadFailed").toBool() ? 1 : 0);
 }
 
 

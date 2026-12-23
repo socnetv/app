@@ -15,6 +15,8 @@
 
 #include "mainwindow.h"
 #include "graph/io/format_registry.h"
+#include "graph/io/format_detect.h"
+#include "graph/io/text_decode.h"
 #include "graph.h"
 #include "graphicswidget.h"
 #include "texteditor.h"
@@ -33,6 +35,7 @@
 #include "graph/io/table_export.h"
 
 #include <QtWidgets>
+#include <QTextStream>
 #include <QTextCodec>
 #include <QNetworkReply>
 #include <QNetworkAccessManager>
@@ -784,6 +787,9 @@ void MainWindow::slotNetworkFileLoaded(const int &type,
     // Restore the cursor override
     QApplication::restoreOverrideCursor();
 
+    const bool directLoad = m_directLoad;
+    m_directLoad = false;
+
     // A GDELT build is done with its downloaded files once the parser has finished, either way.
     const bool gdeltLoad = m_gdeltLoading;
     m_gdeltLoading = false;
@@ -798,6 +804,8 @@ void MainWindow::slotNetworkFileLoaded(const int &type,
                          tr("The error message was: \n\n%1").arg(message));
         initApp();
         gdeltScriptStepDone();
+        if (directLoad)
+            directLoadFinished(false, type, 0, 0, fName, message);
         return;
     }
 
@@ -808,6 +816,17 @@ void MainWindow::slotNetworkFileLoaded(const int &type,
                  << "Calling initApp()";
 
         statusMessage(tr("Error loading requested file. Aborted."));
+
+        if (directLoad)
+            directLoadFinished(false, type, 0, 0, fName, message);
+
+        if (m_scripted)
+        {
+            // A modal box would stall the script; the message is on stderr and in the log.
+            qWarning() << "Error loading file:" << message;
+            initApp();
+            return;
+        }
 
         slotHelpMessageToUser(USER_MSG_CRITICAL,
                               tr("Error loading file"),
@@ -912,6 +931,9 @@ void MainWindow::slotNetworkFileLoaded(const int &type,
 
     if (gdeltLoad)
         gdeltScriptStepDone();
+
+    if (directLoad)
+        directLoadFinished(true, type, totalNodes, totalEdges, fName, QString());
 }
 
 /**
@@ -1016,4 +1038,144 @@ void MainWindow::slotNetworkChanged(const bool &directed,
     rightPanelDensityLCD->setText(QString::number(density, 'f', 3));
 
     qCDebug(lcMainWindow) << "Finished updating mainwindow.";
+}
+
+/**
+ * @brief Opens a network from the command line without any dialog (`--format` was given).
+ *
+ * What the request leaves out comes from detection of the file's content, never from the options the
+ * Open dialog remembers: the encoding, the delimiter and the node labels of an adjacency matrix, the
+ * two-mode import mode (bipartite). `--format auto` takes the format from detection and stops, with an
+ * error, when detection is weak, finds an unsupported format or finds no text. GDELT formats read every
+ * file of the request into one network. The result is reported by directLoadFinished().
+ *
+ * @param request the files and the choices given on the command line
+ */
+void MainWindow::openNetworkDirect(const SocNetV::IO::OpenRequest &request)
+{
+    m_directLoad = true;
+    const QString path = request.files.value(0);
+    m_directLoadFile = path;
+    m_directLoadType = request.fileType;
+
+    // A failure before the parser runs has no other report: result line, then the box unless scripted.
+    const auto fail = [this, &path](int type, const QString &message)
+    {
+        directLoadFinished(false, type, 0, 0, path, message);
+        if (!m_scripted)
+            slotHelpMessageToUser(USER_MSG_CRITICAL, tr("Error loading file"), tr("Error loading network file"), message);
+    };
+
+    if (!QFileInfo(path).isFile())
+    {
+        fail(request.fileType, tr("The file does not exist or is not a regular file."));
+        return;
+    }
+
+    const SocNetV::IO::DetectionResult detected = SocNetV::IO::detectFormatFile(path);
+
+    int fileType = request.fileType;
+    if (request.autoDetect)
+    {
+        if (detected.kind != SocNetV::IO::DetectionResult::Network || detected.weak || detected.candidates.isEmpty())
+        {
+            const QString what = detected.kind == SocNetV::IO::DetectionResult::Network
+                                     ? tr("the content matches no network format")
+                                     : detected.unsupportedName.isEmpty() ? SocNetV::IO::detectionKindName(detected.kind)
+                                                                          : detected.unsupportedName;
+            fail(-1, tr("Cannot detect the format (%1). Give it with --format.").arg(what));
+            return;
+        }
+        fileType = detected.candidates.first().fileType;
+    }
+
+    const SocNetV::IO::FormatInfo *format = SocNetV::IO::fileFormatInfo(fileType);
+    if (!format || !format->canImport)
+    {
+        fail(fileType, tr("No parser for this format."));
+        return;
+    }
+
+    if (fileType == FileType::GDELT_GKG || fileType == FileType::GDELT_EVENTS)
+    {
+        DialogGdeltImport::Choices choices;
+        choices.kind = fileType == FileType::GDELT_EVENTS ? DialogGdeltImport::Kind::Events : DialogGdeltImport::Kind::CoMention;
+        choices.useLocalFiles = true;
+        choices.localFiles = request.files;
+        choices.options = request.gdelt;
+        choices.eventOptions = request.gdeltEvents;
+        gdeltImportStart(choices);
+        return;
+    }
+
+    if (request.files.size() > 1)
+        qInfo() << "Only the first file is opened; the others are ignored:" << request.files.mid(1);
+    if (request.gdeltOptionsGiven)
+        qInfo() << "The --gdelt-* options apply only to the GDELT formats; ignored.";
+
+    SocNetV::IO::OpenChoices choices;
+    choices.fileFormat = fileType;
+    choices.codecName = request.encoding;
+    if (choices.codecName.isEmpty())
+        choices.codecName = SocNetV::IO::isKnownTextEncoding(detected.encoding) ? detected.encoding : QStringLiteral("UTF-8");
+
+    const bool columnar = fileType == FileType::ADJACENCY || fileType == FileType::EDGELIST_SIMPLE ||
+                          fileType == FileType::EDGELIST_WEIGHTED;
+    if (columnar)
+    {
+        choices.delimiter = request.delimiter;
+        if (choices.delimiter.isEmpty() && detected.delimiterCertain && !detected.delimiter.isNull() &&
+            !detected.delimiter.isSpace())
+            choices.delimiter = QString(detected.delimiter);
+        // An empty delimiter reads as space or tab, as everywhere else.
+    }
+    else if (!request.delimiter.isEmpty())
+        qInfo() << "--delimiter applies only to adjacency matrices and edge lists; ignored.";
+
+    if (fileType == FileType::ADJACENCY)
+        choices.hasLabels = request.labels >= 0 ? request.labels == 1 : detected.firstLineIsLabels;
+    else if (request.labels >= 0)
+        qInfo() << "--labels applies only to adjacency matrices; ignored.";
+
+    if (fileType == FileType::TWOMODE)
+        choices.twoMode = request.twoMode > 0 ? request.twoMode : 1;
+    else if (request.twoMode > 0)
+        qInfo() << "--two-mode applies only to two-mode sociomatrices; ignored.";
+
+    loadNetworkFile(path, choices);
+}
+
+/**
+ * @brief Reports the end of a command-line load: one line on stderr, then starts the waiting script.
+ *
+ * `SOCNETV_LOAD ok=1 format=adjacency nodes=4 ties=5 file=/path` or `SOCNETV_LOAD ok=0 format=...
+ * message=...` (the format is omitted when unknown). A failure outside a script also shows the error
+ * box, as an ordinary load does; under `--interactive-script` it does not, since a modal box would
+ * stall the script.
+ */
+void MainWindow::directLoadFinished(bool ok, int fileType, int nodes, int ties, const QString &file, const QString &message)
+{
+    m_directLoad = false;
+
+    const SocNetV::IO::FormatInfo *format = SocNetV::IO::fileFormatInfo(fileType > 0 ? fileType : m_directLoadType);
+    QTextStream err(stderr);
+    err << "SOCNETV_LOAD ok=" << (ok ? 1 : 0);
+    if (format)
+        err << " format=" << format->id;
+    if (ok)
+        err << " nodes=" << nodes << " ties=" << ties;
+    err << " file=" << (file.isEmpty() ? m_directLoadFile : file);
+    if (!ok)
+        err << " message=" << QString(message).replace(QLatin1Char('\n'), QLatin1Char(' ')).simplified();
+    err << Qt::endl;
+
+    if (!ok)
+        qApp->setProperty("socnetvLoadFailed", true); // main() turns this into exit status 1
+
+    if (!m_pendingScriptPath.isEmpty())
+    {
+        const QString script = m_pendingScriptPath;
+        m_pendingScriptPath.clear();
+        QTimer::singleShot(0, this, [this, script]() { runInteractiveScript(script); });
+    }
 }

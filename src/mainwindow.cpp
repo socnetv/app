@@ -99,9 +99,11 @@ Q_LOGGING_CATEGORY(lcMainWindow, "socnetv.mainwindow")
  * @param debugLevel
  */
 MainWindow::MainWindow(const QString &m_fileName, const bool &forceProgress, const bool &maximized, const bool &fullscreen, const int &debugLevel,
-                       const QString &encodingOverride, const QString &interactiveScriptPath)
+                       const QString &encodingOverride, const QString &interactiveScriptPath,
+                       const SocNetV::IO::OpenRequest &openRequest)
 {
     m_encodingOverride = encodingOverride;
+    m_scripted = !interactiveScriptPath.isEmpty();
 
     qCDebug(lcMainWindow) << "=========== MainWindow (MW) constructor starting on thread:" << thread();
 
@@ -240,7 +242,13 @@ MainWindow::MainWindow(const QString &m_fileName, const bool &forceProgress, con
     // Load user-provided network file, if any
     //
     qCDebug(lcMainWindow) << "Checking if user provided file on startup...";
-    if (!m_fileName.isEmpty())
+    if (openRequest.direct)
+    {
+        // --format given: no dialog. The script, if any, starts when the load has finished.
+        m_pendingScriptPath = interactiveScriptPath;
+        openNetworkDirect(openRequest);
+    }
+    else if (!m_fileName.isEmpty())
     {
         qCDebug(lcMainWindow) << "Loading user provided file" << m_fileName;
         slotNetworkFileChoose(m_fileName);
@@ -250,7 +258,7 @@ MainWindow::MainWindow(const QString &m_fileName, const bool &forceProgress, con
 
     statusMessage(welcomeMsg);
 
-    if (!interactiveScriptPath.isEmpty())
+    if (!interactiveScriptPath.isEmpty() && !openRequest.direct)
     {
         runInteractiveScript(interactiveScriptPath);
     }

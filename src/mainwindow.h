@@ -128,7 +128,8 @@ class MainWindow : public QMainWindow
 public:
 
     MainWindow(const QString &m_fileName=QString(), const bool &forceProgress=false, const bool &maximized=false, const bool &fullscreen=false, const int &debugLevel=0,
-              const QString &encodingOverride=QString(), const QString &interactiveScriptPath=QString());
+              const QString &encodingOverride=QString(), const QString &interactiveScriptPath=QString(),
+              const SocNetV::IO::OpenRequest &openRequest=SocNetV::IO::OpenRequest());
     ~MainWindow();
 
     void slotOptionsCustomStylesheet(const bool checked);
@@ -191,6 +192,8 @@ public slots:
     void slotNetworkFileLoad (const QString &fileNameToLoad, const QString &codeName, const int &fileFormat);
     void loadNetworkFile(const QString &fileNameToLoad, const SocNetV::IO::OpenChoices &choices);
     SocNetV::IO::OpenChoices askOpenChoices(const QString &codecName, const int &fileFormat);
+    void openNetworkDirect(const SocNetV::IO::OpenRequest &request);
+    void directLoadFinished(bool ok, int fileType, int nodes, int ties, const QString &file, const QString &message);
     void slotNetworkFileLoaded(const int &type,
                                const QString &fName=QString(),
                                const QString &netName=QString(),
@@ -692,6 +695,11 @@ private:
     DialogGdeltImport::Choices m_gdeltChoices;
     QString m_gdeltNote;                           ///< "N of M files" summary for the status bar
     bool m_gdeltLoading = false;
+    bool m_directLoad = false;          ///< a command-line load is running; its result goes to stderr
+    int m_directLoadType = -1;          ///< the format the command line asked for; -1 for auto
+    QString m_directLoadFile;           ///< the main file of the running command-line load
+    bool m_scripted = false;            ///< started with --interactive-script: no modal error boxes
+    QString m_pendingScriptPath;        ///< the script waits for the command-line load to finish
     bool m_gdeltScriptStep = false; ///< an interactive-script command is waiting for the build to end
     DialogDataSetSelect *m_datasetSelectDialog;
     DialogExportPDF *m_dialogExportPDF;
