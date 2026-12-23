@@ -425,31 +425,9 @@ A new `socnetv-cli` kernel `format_detect` (schema v12, the twelfth family):
 
 ### Open network dialog layout (W8.8)
 
-```
-+-- Open network ------------------------------------------------------+
-| File: ~/socnetv/app/src/data/Signed_Dir_N4_NoCycle.adj               |
-|                                                                      |
-| Format:   [ Adjacency matrix              v]  detected from content  |
-| Encoding: [ UTF-8                         v]  no byte-order mark     |
-|                                                                      |
-| +-- Options: Adjacency matrix -------------------------------------+ |
-| | [x] First line holds the node labels (# a b c)                    | |
-| | Delimiter: [ Space or tab v]   Custom: [      ]                   | |
-| +-------------------------------------------------------------------+ |
-|                                                                      |
-| (!) Row 4 has 23 columns, row 1 has 24: not a square matrix.         |
-|                                                                      |
-| Preview (first 50 rows, split with the options above)                |
-| +----+----+----+----+                                                |
-| |  0 |  3 |  0 | 10 |                                                |
-| |  0 |  0 | -2 |  0 |                                                |
-| |  0 |  0 |  0 |  4 |                                                |
-| |  0 |  0 |  0 |  0 |                                                |
-| +----+----+----+----+                                                |
-|                                                                      |
-|                                         [ Cancel ]  [ Open ]        |
-+----------------------------------------------------------------------+
-```
+The wireframe, the pages for the other formats, the banners and the map of the whole loading process
+are in "W8.8 plan: the Open network dialog and `decodeText`" below (they changed when the command-line
+options were added). What stays true of the layout:
 
 - The options panel is a stacked page per format. Adjacency: labels and delimiter. Edge list: weighted
   or simple, and delimiter. Two-mode: bipartite, person network or event network. GraphML, GML, Pajek,
@@ -706,15 +684,21 @@ first-field check off.
    and the detection notes. It also maps a delimiter choice (auto, space or tab, comma, semicolon,
    pipe, custom) to the `delim` string. No widgets, so a kernel can test it on the 85 files and on
    hand-made ragged and mislabelled cases.
-3. **`DialogOpenNetwork` (`src/forms/dialogopennetwork.{h,cpp}`):** the widget of the layout above. It
+3. **`src/graph/io/open_options.{h,cpp}`:** the vocabulary shared by the dialog and the command line:
+   `formatFromArgument("auto" | registry id | number)`, `delimiterFromName("space" | "comma" | "semicolon" |
+   "pipe" | literal text)`, `twoModeFromName("bipartite" | "person" | "event" | 1-3)`, each with its list of
+   valid values for the error text. QtCore only, checked by `--check-formats`.
+4. **`DialogOpenNetwork` (`src/forms/dialogopennetwork.{h,cpp}`):** the widget of the layout above. It
    calls `detectFormatFile()`, offers the 9 formats of `importDialogFormats()`, preselects the detected
    one, fills the encoding combo from `availableTextEncodings()` and preselects the detected encoding
    (UTF-16 for a UTF-16 file, ISO-8859-1 with a note for invalid UTF-8), shows a stacked options page
    per format, the raw text or the table, and the warning line. It returns an `OpenChoices`
    (`fileName`, `fileType`, `codecName`, `delim`, `smMode`, `smHasLabels`).
-4. **`MainWindow::openNetworkFile(path, hintFormat)`:** the one entry. It runs the dialog and calls
-   `slotNetworkFileLoad(path, OpenChoices)`, which no longer asks anything; the old prompts move into a
-   function that only the not-yet-migrated entries call, and are deleted in W8.10.
+5. **`MainWindow::openNetworkFile(OpenRequest)`:** the one entry. The request carries the file, an optional
+   format hint and, for the command line, every option. It either runs the dialog or, in direct mode (see
+   "Loading from the command line"), fills what is missing from detection; both end in
+   `slotNetworkFileLoad(OpenChoices)`, which no longer asks anything. The old prompts move into a function
+   that only the not-yet-migrated entries call, and are deleted in W8.10.
 
 **Behaviour decisions to confirm (G1–G7):**
 
@@ -734,6 +718,13 @@ first-field check off.
   a table, with "..." and the file size. Lines are cut at 300 characters. (The old dialog read and
   displayed the whole file.)
 - **G6.** Recreate data set keeps loading directly: UTF-8, default options, no dialog.
+- **G8.** A command-line check of the GUI load path: a script runs the GUI binary with
+  `QT_QPA_PLATFORM=offscreen` (no window, nothing on the user's screen), loads each of the 85 files with
+  `--format` from the manifest and compares nodes and ties with `socnetv-cli`'s load of the same file.
+  Needs the user's approval to run the GUI binary this way.
+- **G9.** In direct mode one result line goes to stderr, `SOCNETV_LOAD ok=1 format=adjacency nodes=4
+  ties=5 file=...` or `ok=0 message=...`. The error box still appears on failure unless
+  `--interactive-script` is given (a modal box would stall the script).
 - **G7.** A file the detection calls unsupported or not text (a GEXF file, a PNG) shows a banner and the
   **Open** button stays enabled; a GDELT file shows the banner "This looks like a GDELT ... file" with the
   hand-off button of W8.9, which stays hidden until then.
@@ -748,20 +739,169 @@ numbered test list for you, as W8.5 did):
 3. `OpenChoices` and `slotNetworkFileLoad(path, OpenChoices)`; the old prompts become the function that
    fills the choices for the entries not yet migrated. Recreate passes defaults. No visible change
    (GUI test: open an adjacency file, an edge list and a two-mode file the old way).
-4. `open_preview` and its check in `--check-formats` (the preview of every adjacency, edge-list and
+4. `open_options` and its check in `--check-formats`; then the command-line options, `OpenRequest` and
+   direct mode (`--format` and the options of "Loading from the command line"), GDELT included. Test: the
+   offscreen script of G8 over the 85 files if approved, plus a few commands for you to run by hand.
+5. `open_preview` and its check in `--check-formats` (the preview of every adjacency, edge-list and
    two-mode file in `src/data/`, the row-mismatch message of the bug report, the delimiter mapping).
-5. `DialogOpenNetwork` with all option pages, wired to File > Open only. GUI test list: each of the
+6. `DialogOpenNetwork` with all option pages, wired to File > Open only. GUI test list: each of the
    9 formats; a Latin-1 file and a UTF-16 file (made for you in the scratchpad); a ragged matrix; labels
    on and off; each delimiter; the three two-mode modes; Cancel; the remembered options after a restart.
-6. The Import submenu entries open the dialog with their format preselected; the edge-list prompt goes.
+7. The Import submenu entries open the dialog with their format preselected; the edge-list prompt goes.
    GUI test: each Import entry and Cancel.
-7. Recent files, the startup file and `--encoding` use the dialog (G1). GUI test: a recent file, `socnetv
-   FILE`, `socnetv --encoding ISO-8859-1 FILE` with a GraphML and with an adjacency file, an ambiguous
-   `.txt` file.
-8. Roadmap and the manual's Open page notes; `[ci]`.
+8. Recent files, the startup file without `--format`, and `--encoding` use the dialog (G1). GUI test: a
+   recent file, `socnetv FILE`, `socnetv --encoding ISO-8859-1 FILE` with a GraphML and with an adjacency
+   file, an ambiguous `.txt` file.
+9. Roadmap, the manual's Open and command-line pages (website repo, uncommitted until a release); `[ci]`.
 
 The old `DialogPreviewFile`, the extension chain and the string-matching slots are deleted in W8.10, after
 W8.9, as planned.
+
+**Loading from the command line.** Every format loads without the dialog, from any script or shell,
+so that a network can be opened programmatically. The GUI binary gets these options (its `-f` is already
+`--fullscreen`, so `--format` has no short form; the names follow `socnetv-cli`'s):
+
+| Option | Meaning |
+|---|---|
+| `--format <f>` | `auto` (detect), a registry id (`graphml pajek adjacency graphviz ucinet gml edgelist_weighted edgelist_simple twomode gdelt_gkg gdelt_events`) or its number, as `socnetv-cli -f` takes. Giving it switches the dialog off. |
+| `--encoding <name>` | as today; an unknown name is an error |
+| `--delimiter <d>` | adjacency and edge lists: `space` (space or tab), `comma`, `semicolon`, `pipe`, or the text itself |
+| `--labels <0\|1>` | adjacency: the first line is a `#` comment of node labels (`socnetv-cli -l`) |
+| `--two-mode <m>` | two-mode: `bipartite` (default), `person` or `event`, or 1 to 3 (`socnetv-cli -m`) |
+| `--gdelt-entity`, `--gdelt-min-weight`, `--gdelt-max-entities`, `--gdelt-color-by-tone` | GKG options, as in `socnetv-cli` |
+| `--gdelt-actors`, `--gdelt-weight`, `--gdelt-event-class`, `--gdelt-root-only`, `--gdelt-undirected`, `--gdelt-color-by-goldstein` | event options, as in `socnetv-cli` |
+
+Rules:
+1. With `--format`, the dialog never appears. An option left out comes from detection (labels from a `#`
+   first line, the delimiter if detection is certain, else space or tab), never from the options the
+   dialog remembers, so the same command loads the same network on every machine.
+2. `--format auto` stops, with an error, when detection finds no format (`weak`), an unsupported format or
+   a file that is not text; it does not guess.
+3. Without `--format`, the file opens as in G1. `--encoding` alone keeps its meaning (G1).
+4. A value that is not valid, or `--format` without a file, prints the valid values and exits with status 2
+   before the window opens. An option that does not apply to the format (`--labels` with GraphML) is
+   ignored with a line in the log.
+5. For the GDELT formats every file argument is read into the one network (the first is the main file,
+   as in `gdelt-open`); for the others extra arguments are ignored with a log line.
+6. G9 (the result line) and G8 (the offscreen check) apply. The options combine with
+   `--interactive-script`, which starts after the load is requested.
+
+The headless `socnetv-cli` is unchanged: it already loads every format without a dialog. The
+command-line options give the GUI process, with its canvas, the same reach.
+
+**The dialog.** The wireframe below shows the Adjacency page, with a warning. The pages for other
+formats replace only the "options" frame; the banners replace the warning line.
+
+```
++-- Open network -------------------------------------------------------------+
+| File      Signed_Dir_N4_NoCycle.adj                                  2.1 KB  |
+|           /Users/me/socnetv/app/src/data                                     |
+|                                                                              |
+| Format    [ Adjacency matrix            v]    Detected from the content      |
+| Encoding  [ UTF-8                       v]    No byte-order mark             |
+|                                                                              |
+| +-- Adjacency matrix ------------------------------------------------------+ |
+| |  [x] The first line is a # comment that holds the node labels            | |
+| |  Column delimiter  [ Space or tab  v]     Custom  [          ]           | |
+| +--------------------------------------------------------------------------+ |
+|                                                                              |
+| (!) Row 4 has 23 columns, row 1 has 24: not a square matrix.                |
+|                                                                              |
+| Preview   4 rows, 4 columns (whole file)                    ( Table | Text ) |
+| +-------+-------+-------+-------+                                            |
+| |  a    |  b    |  c    |  d    |   <- labels from the first line            |
+| +-------+-------+-------+-------+                                            |
+| |   0   |   3   |   0   |  10   |                                            |
+| |   0   |   0   |  -2   |   0   |                                            |
+| |   0   |   0   |   0   |   4   |                                            |
+| |   0   |   0   |   0   |   0   |                                            |
+| +-------+-------+-------+-------+                                            |
+|                                                                              |
+|                                                   [ Cancel ]   [ Open ]      |
++------------------------------------------------------------------------------+
+```
+
+The options frame for the other formats:
+
+```
+ Edge list, weighted or simple        Two-mode sociomatrix
+ +-- Weighted edge list ---------+    +-- Two-mode sociomatrix -----------------------+
+ | Column delimiter [Space/tab v]|    | 26 rows (persons) x 15 columns (events)       |
+ | Custom [        ]             |    | Import as:  (o) Bipartite graph (recommended) |
+ | Row 3 has 4 columns, not 3.   |    |             ( ) Person network                |
+ +-------------------------------+    |             ( ) Event network                 |
+  (the Format combo above switches    |  (the delimiter is a comma or a space,        |
+   Weighted <-> Simple)               |   chosen by the parser: no choice)            |
+                                      +-----------------------------------------------+
+ GraphML, GML, Pajek, GraphViz, UCINET
+ +-- GraphViz DOT ---------------------------------------------------------+
+ | No options. The file declares its own structure; only the encoding applies.|
+ +----------------------------------------------------------------------------+
+```
+
+The banners, in the place of the warning line:
+
+```
+ (i) This looks like a GDELT events file.                [ Open with the GDELT options... ]   (W8.9)
+ (!) This looks like a GEXF file, which SocNetV cannot read.        Open stays enabled.
+ (!) This is a PNG image, not a network file.                       Open stays enabled.
+ (?) The format could not be told from the content. Choose it above.
+ (i) Not valid UTF-8: ISO-8859-1 chosen. Check the preview.
+```
+
+**The loading process after W8.8** (what happens from a click or a command line to a network on the canvas):
+
+```
+ ENTRY POINTS
+ File > Open | Import > <format> | Recent files | socnetv FILE | socnetv --format F ... FILE
+        |            |                  |               |                    |
+        v            v                  |               |                    v
+   native file picker                   |               |          main.cpp checks every option
+   (Import: the filter pre-selects      |               |          bad value: list the valid ones,
+    the format)                         |               |          exit 2, no window
+        |                               |               |                    |
+        +---------------+---------------+---------------+--------------------+
+                        v
+              MainWindow::openNetworkFile(OpenRequest)       Recreate data set --------+
+                        |                                    (UTF-8, defaults, no dialog)
+          direct mode?  (--format given, or --encoding on a format without options)    |
+              |no                                    |yes                              |
+              v                                      v                                 |
+   detectFormatFile(): format, encoding,      fill what is missing from detection:     |
+   delimiter, labels, notes (first 64 KB)     no remembered values, no dialog;         |
+              |                               `auto` + weak detection = error          |
+              v                                      |                                 |
+   DialogOpenNetwork                                 |                                 |
+   preview, options, warnings                        |                                 |
+   Cancel -> "Opening aborted"                       |                                 |
+              | Open                                 |                                 |
+              +------------------+-------------------+                                 |
+                                 v                                                     |
+                  OpenChoices { file, format, encoding, delimiter, two-mode mode,      |
+                                labels, GDELT options }                                |
+                                 |                                                     |
+              +------ GDELT format? ------+                                            |
+              | no                        | yes                                        |
+              v                           v                                            |
+   slotNetworkFileLoad(OpenChoices) <-----+-------------------------------------------+
+   initApp(), wait cursor              gdeltImportStart(local files)
+              |                        (the "Create from GDELT > from disk" path)
+              v                                   |
+   Graph::loadFile(file, encoding, format,        |
+                   delimiter, mode, labels)       |
+              v  (parser thread)                  |
+   Parser::load -> decodeText -> parseAs<Format> -> IGraphParseSink -> Graph <------------+
+              v
+   Graph::signalGraphLoaded
+              v
+   slotNetworkFileLoaded: window title, status bar, counters, Save icon;
+   failure: error box (not under --interactive-script) and one SOCNETV_LOAD ok=0 line;
+   success: one SOCNETV_LOAD ok=1 line when loaded in direct mode
+
+ NOT IN THE FLOW:  socnetv-cli -> loadGraphHeadless -> Parser (no window, no dialog; unchanged)
+                   interactive script: `gdelt-open ...` (unchanged); the command-line options give
+                   it the other formats through the GUI binary
+```
 
 **Risks and what covers them.** The dialog is modal and runs from startup code (`MainWindow`'s
 constructor calls `slotNetworkFileChoose()`), as the old one did; step 7's startup test covers it. A
