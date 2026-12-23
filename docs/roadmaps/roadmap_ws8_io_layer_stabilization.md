@@ -38,7 +38,10 @@ workstream.
 
 🚧 In progress (updated 2026-12-23). Done: W8.1 (uniform parse signature), W8.2 (the format registry),
 W8.5 (every `MainWindow`, `Graph` and CLI lookup reads the registry), W8.7 (format detection: the
-helper, the `format_detect` kernel and the independent classifier). Not started: W8.8–W8.10 (the dialog, the GDELT hand-off, cleanup) and
+helper, the `format_detect` kernel and the independent classifier). W8.8 (the dialog) is under way: commits 1–4 done
+(`decodeText`; the parsers use it; `OpenChoices` and `loadNetworkFile`; command-line loading without a dialog,
+checked by `scripts/run_gui_load_parity.sh` over the 85 files); `open_preview`, `DialogOpenNetwork` and the entry
+points remain. Not started: W8.9, W8.10 (the GDELT hand-off, cleanup) and
 W8.3, W8.4, W8.6 (dispatch migration and the GML/TWO-MODE export gap).
 
 History: amended 2026-12-21 (GDELT formats added to the format list, the file-open flow added as
@@ -929,3 +932,23 @@ alongside or after the `FormatHandler` migration, not blocked on it.
 - The Open network dialog (W8.7–W8.10) lands in small commits: the detection helper first, with its
   CLI check, then the dialog, then the cleanup. No old prompt is removed before its replacement works.
 - `run_golden_compares.sh` and `run_golden_io_roundtrip.sh` must pass after every milestone.
+
+### W8.8 progress (2026-12-23)
+
+- Commit 1–2: `text_decode.{h,cpp}` (`decodeText`, `availableTextEncodings`); the ten parser sites call it. An
+  unknown encoding name falls back to UTF-8 instead of dereferencing null. Checked in `--check-formats`.
+- Commit 3: `OpenChoices` (`open_options.h`) and `MainWindow::loadNetworkFile(path, choices)`; the old prompts
+  live in `askOpenChoices()` for the entries that have no dialog yet. Recreate data set loads with defaults.
+- Commit 4: `open_options.{h,cpp}` (`formatFromArgument`, `delimiterFromName`, `twoModeFromName`,
+  `openRequestFromArguments`; 49 vocabulary cases and the option rules in `--check-formats`), the GUI
+  options `--format`, `--delimiter`, `--labels`, `--two-mode`, `--gdelt-*`, `MainWindow::openNetworkDirect()`
+  and the `SOCNETV_LOAD` line (G9). Differences from the plan above:
+  - `--delimiter`, `--labels`, `--two-mode` and `--gdelt-*` without `--format` are an error (exit 2), not ignored;
+    `--encoding` alone is unchanged, except that an unknown name is now an error.
+  - A failed direct load makes the exit status 1.
+  - With `--interactive-script` the script starts when the load has finished (not when it is requested),
+    and no modal error box is shown.
+  - G8: `scripts/run_gui_load_parity.sh` loads the 85 manifest files with the GUI binary offscreen, with
+    `--format <id>` and with `--format auto`, and with `socnetv-cli`; nodes and ties agree on all 85
+    (a control with the comparison inverted fails every file). It is not in `run_golden_compares.sh`
+    (170 GUI launches; needs the offscreen plugin).
