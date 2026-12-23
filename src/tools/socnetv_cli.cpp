@@ -29,6 +29,7 @@
 #include "tools/cli/kernels/kernel_matrix_v8.h"
 #include "tools/cli/kernels/kernel_signed_v10.h"
 #include "tools/cli/kernels/kernel_gdelt_v11.h"
+#include "tools/cli/kernels/kernel_format_detect_v12.h"
 
 namespace
 {
@@ -94,6 +95,11 @@ int main(int argc, char *argv[])
 
     QCommandLineOption detectFormatOpt(QStringList() << "detect-format",
                                        "Print what the format detection finds for the --input file (needs no -f).");
+
+    QCommandLineOption detectDataDirOpt(QStringList() << "detect-data-dir",
+                                        "For --kernel format_detect: folder the manifest's file names are relative to "
+                                        "(default: src/data, found from the manifest's own folder).",
+                                        "dir");
 
     QCommandLineOption benchOpt(QStringList() << "bench",
                                 "Benchmark compute kernel (distance only).",
@@ -249,6 +255,7 @@ int main(int argc, char *argv[])
     cli.addOption(kernelOpt);
     cli.addOption(checkFormatsOpt);
     cli.addOption(detectFormatOpt);
+    cli.addOption(detectDataDirOpt);
     cli.addOption(walksLenOpt);
     cli.addOption(connTypeOpt);
     cli.addOption(connModeOpt);
@@ -328,6 +335,7 @@ int main(int argc, char *argv[])
     argsOk &= parseIntArg(cli, gdeltMaxEntitiesOpt, cfg.gdeltMaxEntities);
     cfg.gdeltEntity = cli.value(gdeltEntityOpt);
     cfg.gdeltZipDir = cli.value(gdeltZipDirOpt);
+    cfg.detectDataDir = cli.value(detectDataDirOpt);
     cfg.gdeltAddFiles = cli.values(gdeltAddFileOpt);
     cfg.gdeltColorByTone = cli.isSet(gdeltColorByToneOpt);
     cfg.gdeltActors = cli.value(gdeltActorsOpt);
@@ -404,6 +412,10 @@ int main(int argc, char *argv[])
         cli::printKV("DETECT_NOTES", d.notes.join(QStringLiteral("; ")));
         return 0;
     }
+
+    // The format detection kernel reads a manifest, not a network: it runs before any load.
+    if (cfg.kernel == "format_detect")
+        return cli::runKernelFormatDetectV12(cfg);
 
     if (cfg.benchRuns > 0 && cfg.kernel != "distance" && cfg.kernel != "prominence")
     {

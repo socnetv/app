@@ -24,6 +24,10 @@
 #                        vertex connectivity
 #   v11 gdelt         — GDELT GKG co-mention network (-f 10), build statistics, and the outcome
 #                        of the GDELT zip reader on the fixtures in src/data/gdelt_zip/
+#   v12 format_detect — what the file format detection finds in the 85 files of src/data/, in byte and
+#                        text cases built in memory, in run-time variants of every file (byte order
+#                        marks, UTF-16/32, line endings, swapped extensions) and on every prefix of
+#                        every file plus random bytes
 #
 # Baselines:
 #   src/tools/baselines/distance/     (v1)
@@ -36,6 +40,7 @@
 #   src/tools/baselines/matrix/       (v8)
 #   src/tools/baselines/vertex_connectivity/ (v9)
 #   src/tools/baselines/gdelt/        (v11)
+#   src/tools/baselines/format_detect/ (v12)
 #
 # To add a new case:
 #   1. Run socnetv-cli --kernel <k> ... --dump-json <baseline.json>
@@ -1228,6 +1233,29 @@ if (( ! UPDATE )); then
   if ! "$CLI" --check-formats -i "${DATA}/TinyGraphML_Dir_N3.graphml" -f 1; then
     echo "[FAIL] format registry self-check"
     FAILS=$((FAILS+1))
+  fi
+fi
+
+# Format detection (schema v12, WS8 W8.7). The kernel reads the manifest of known formats, not a
+# network. The labels in the manifest are themselves checked by loading every file with every -f.
+BASE_FORMAT_DETECT="${ROOT_DIR}/src/tools/baselines/format_detect"
+echo "==> format_detect__V12.json"
+if (( UPDATE )); then
+  "$CLI" --kernel format_detect -i "${BASE_FORMAT_DETECT}/manifest.tsv" --dump-json "${BASE_FORMAT_DETECT}/format_detect__V12.json" || true
+else
+  if ! "$CLI" --kernel format_detect -i "${BASE_FORMAT_DETECT}/manifest.tsv" --compare-json "${BASE_FORMAT_DETECT}/format_detect__V12.json"; then
+    echo "[FAIL] format_detect__V12.json"
+    FAILS=$((FAILS+1))
+  fi
+  if command -v python3 >/dev/null 2>&1; then
+    echo "==> format_detect manifest labels"
+    if labels_out=$(SOCNETV_CLI="$CLI" python3 -I "${ROOT_DIR}/scripts/format_detect_loads_as.py" --check); then
+      echo "$labels_out" | tail -1
+    else
+      echo "$labels_out" | grep -E "NOT LOADABLE|DIFFERS|LABEL_FAILURES"
+      echo "[FAIL] format_detect manifest labels"
+      FAILS=$((FAILS+1))
+    fi
   fi
 fi
 

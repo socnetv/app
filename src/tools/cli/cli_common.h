@@ -37,6 +37,8 @@ namespace cli
         QString gdeltIndexDir;     // --kernel gdelt: directory of index files (*.txt) to parse
         QString gdeltZipDir;       // --kernel gdelt: directory of .zip fixtures to run through GdeltZip
 
+        QString detectDataDir;     // --kernel format_detect: folder the manifest's file names are relative to
+
         bool computeCentralities = true;
         bool considerWeights = false;
         bool inverseWeights = true;
