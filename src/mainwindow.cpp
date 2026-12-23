@@ -90,13 +90,24 @@
 Q_LOGGING_CATEGORY(lcMainWindow, "socnetv.mainwindow")
 
 /**
- * @brief Constructs the MainWindow (MW) object
+ * @brief Constructs the main window: settings, actions, menus, panels, the graph thread and the canvas,
+ *        then the startup network and the interactive script, if any.
  *
- * @param m_fileName
- * @param forceProgress
- * @param maximized
- * @param fullscreen
- * @param debugLevel
+ * Startup file: with a direct request (`--format` given) the file opens without any dialog through
+ * openNetworkDirect(), and the interactive script, if any, starts when that load has finished. Without
+ * `--format`, a file name goes through slotNetworkFileChoose() as for File > Open, and the script starts
+ * at once.
+ *
+ * @param m_fileName          the startup network file, or empty
+ * @param forceProgress       show progress dialogs and bars for every computation
+ * @param maximized           show the window maximized
+ * @param fullscreen          show the window full screen
+ * @param debugLevel          -1 or 0: no debug output; 1: minimal; 2: full
+ * @param encodingOverride    text encoding for the startup file, from `--encoding`; empty to ask
+ * @param interactiveScriptPath the plain-text script to run after startup (`--interactive-script`), or
+ *                            empty. A script also suppresses modal error boxes for failed loads.
+ * @param openRequest         the options of the command line that open a network; `direct` is false
+ *                            unless `--format` was given
  */
 MainWindow::MainWindow(const QString &m_fileName, const bool &forceProgress, const bool &maximized, const bool &fullscreen, const int &debugLevel,
                        const QString &encodingOverride, const QString &interactiveScriptPath,

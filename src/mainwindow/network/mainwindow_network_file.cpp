@@ -575,13 +575,15 @@ void MainWindow::slotNetworkFileLoadRecent()
 }
 
 /**
- * @brief Loads the given network file
+ * @brief Loads a network file after asking, with message boxes, for the options its format needs.
  *
- * Inits the app, then calls the loadFile method of Graph.
+ * The slot behind the preview dialog's OK (DialogPreviewFile::loadNetworkFileWithCodec) and behind the
+ * Import entries that have no options dialog yet. It gathers the choices with askOpenChoices() and
+ * hands them to loadNetworkFile(); callers that already have the choices call that function directly.
  *
- * @param m_fileName
- * @param codecName
- * @param fileFormat
+ * @param fileNameToLoad path of the file
+ * @param codecName      text encoding chosen in the preview dialog, e.g. "UTF-8"
+ * @param fileFormat     a FileType value
  */
 void MainWindow::slotNetworkFileLoad(const QString &fileNameToLoad,
                                      const QString &codecName,
@@ -592,10 +594,18 @@ void MainWindow::slotNetworkFileLoad(const QString &fileNameToLoad,
 }
 
 /**
- * @brief Asks, with message boxes, for the options a format needs: the two-mode import mode, whether
- *        an adjacency matrix has node labels, and the column delimiter of adjacency and edge lists.
+ * @brief Asks, with message boxes, for the options a format needs, and returns them as choices.
  *
- * Used by the entry points that do not show the Open network dialog.
+ * Two-mode: a three-button box for the import mode (bipartite, person network, event network; closing
+ * it means bipartite). Adjacency: whether the first line is a comment holding node labels. Adjacency and
+ * both edge lists: the column delimiter in an input box (empty or Cancel means a space). Other formats
+ * ask nothing.
+ *
+ * Used by the entry points that do not show the Open network dialog; goes away with them.
+ *
+ * @param codecName  the encoding to put in the choices
+ * @param fileFormat a FileType value; decides which questions are asked
+ * @return the choices, with the answers filled in
  */
 SocNetV::IO::OpenChoices MainWindow::askOpenChoices(const QString &codecName, const int &fileFormat)
 {
@@ -703,10 +713,14 @@ SocNetV::IO::OpenChoices MainWindow::askOpenChoices(const QString &codecName, co
 }
 
 /**
- * @brief Loads the given network file with the given choices.
+ * @brief Loads a network file with the given choices, without asking anything.
  *
- * Calls initApp(), then Graph::loadFile(). The load runs on the parser thread; the result arrives
- * in slotNetworkFileLoaded().
+ * Calls initApp() to reset the application, sets the wait cursor and calls Graph::loadFile(). The parse
+ * runs on the graph thread; its result arrives in slotNetworkFileLoaded(). An empty delimiter of an
+ * adjacency matrix or edge list is passed as a space (which the parsers read as space or tab).
+ *
+ * @param fileNameToLoad path of the file
+ * @param choices        format, encoding, delimiter, two-mode import mode and adjacency labels flag
  */
 void MainWindow::loadNetworkFile(const QString &fileNameToLoad, const SocNetV::IO::OpenChoices &choices)
 {
@@ -748,9 +762,10 @@ void MainWindow::loadNetworkFile(const QString &fileNameToLoad, const SocNetV::I
  * Receives Graph::signalGraphLoaded, emitted once the parser thread has finished, whether the
  * load succeeded or not.
  *
- * Failure (`type <= 0` or an empty `fName`): restores the cursor, shows `message` in a critical
- * dialog and resets the application with initApp(). A failed GDELT build gets its own wording,
- * since a file-format hint does not apply to it.
+ * Failure (`type <= 0` or an empty `fName`): restores the cursor, resets the application with initApp()
+ * and reports the error. An ordinary load shows `message` in a critical dialog; under
+ * `--interactive-script` (a modal box would stall the script) it goes to the log instead. A failed GDELT
+ * build has its own wording, since a file-format hint does not apply to it.
  *
  * Success:
  *  - stores the file name and window title, and remembers the path as the last used one;
@@ -764,6 +779,9 @@ void MainWindow::loadNetworkFile(const QString &fileNameToLoad, const SocNetV::I
  * network name without its source note, and Save stays enabled. The temporary download folder
  * and the "N of M files" note kept by MainWindow::gdeltImportStart() are consumed here, on
  * success and failure alike.
+ *
+ * A load started from the command line (openNetworkDirect()) also ends with directLoadFinished() on every
+ * path, which prints the `SOCNETV_LOAD` line and starts the waiting script.
  *
  * @param type        FileType of the loaded network, or 0 or less if loading failed.
  * @param fName       Path of the file that was loaded (the main file, for a GDELT build).

@@ -34,7 +34,7 @@ SOCNETV_USE_NAMESPACE
  * @return true if the parsing is successful, false otherwise.
  *
  * The function performs the following steps:
- * - Reads the raw data and decodes it using the specified text codec.
+ * - Reads the raw data and decodes it with decodeText() and the specified encoding (an unknown name decodes as UTF-8).
  * - Checks if the first non-comment line starts with "DL".
  * - Extracts keywords such as N, NM, NR, NC, and FORMAT from the file.
  * - Reads row and column labels if present.

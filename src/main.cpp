@@ -1,7 +1,8 @@
 /**
  * @file main.cpp
  * @brief Entry point for the SocNetV application, initializing the application and starting the main event loop.
- * @details This file contains the `main()` function, which sets up the application environment, initializes the main window, and handles command-line arguments.
+ * @details This file contains the `main()` function, which sets up the application environment, reads and checks the command-line options, creates the main window, and runs the event loop.
+ *          The options that open a network (`--format`, `--delimiter`, `--labels`, `--two-mode`, `--gdelt-*`) are checked by SocNetV::IO::openRequestFromArguments() before any window opens: a bad value prints the valid ones and exits with status 2. The exit status is 1 if a load requested with `--format` failed.
  * @author Dimitris B. Kalamaras
  * @copyright
  *   Copyright (C) 2005-2026 by Dimitris B. Kalamaras.
@@ -91,7 +92,7 @@ int main(int argc, char *argv[])
     parser.addVersionOption();
 
     parser.addPositionalArgument( "file",
-                                  QCoreApplication::translate("main", "Network file to load on startup. You can load a network from a file using `socnetv file.net` where file.net/csv/dot/graphml must be of valid format. See README.")
+                                  QCoreApplication::translate("main", "Network file to load on startup, e.g. `socnetv file.net`. Without --format the Open dialog asks for the options; with --format the file opens without a dialog. With --format gdelt_gkg or gdelt_events every file given is read into one network.")
                                   );
 
     // A boolean option for progress dialogs
@@ -115,7 +116,7 @@ int main(int argc, char *argv[])
     // An option to load the startup file with a specific text codec, bypassing the
     // "Preview file & Choose Encoding" dialog. See #261.
     QCommandLineOption encodingOption(QStringList() << "encoding",
-                                      QCoreApplication::translate("main", "Load the startup <file> with this text encoding (e.g. 'UTF-8'), bypassing the encoding preview dialog."),
+                                      QCoreApplication::translate("main", "Load the startup <file> with this text encoding (e.g. 'UTF-8'), bypassing the encoding preview dialog. An unknown name is an error."),
                                       QCoreApplication::translate("main", "encoding"));
     parser.addOption(encodingOption);
 

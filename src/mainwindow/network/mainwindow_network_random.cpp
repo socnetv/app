@@ -57,10 +57,13 @@ void MainWindow::slotNetworkDataSetSelect()
 }
 
 /**
- * @brief Recreates famous and widely used data sets in network analysis studies
+ * @brief Writes one of the built-in famous data sets to the data directory and loads it.
  *
- * @param m_fileName
+ * The file is written by Graph::writeDataSetToFile(); its format comes from the extension (Pajek, UCINET
+ * DL, simple edge list, two-mode sociomatrix). It loads with the defaults and no questions: UTF-8, a
+ * space delimiter, and a two-mode set as a bipartite graph.
  *
+ * @param m_fileName name of the data set file, as listed in the data set dialog
  */
 void MainWindow::slotNetworkDataSetRecreate(const QString m_fileName)
 {

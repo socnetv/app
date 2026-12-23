@@ -1230,7 +1230,7 @@ fi
 # names map to the formats the Import dialogs and the extension chain expect. Needs no baseline.
 if (( ! UPDATE )); then
   echo "==> format registry self-check"
-  if ! "$CLI" --check-formats -i "${DATA}/TinyGraphML_Dir_N3.graphml" -f 1; then
+  if ! "$CLI" --check-formats -i "${DATA}/TinyGraphML_Dir_N3.graphml" -f 1 --detect-data-dir "${DATA}"; then
     echo "[FAIL] format registry self-check"
     FAILS=$((FAILS+1))
   fi

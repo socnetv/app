@@ -9,12 +9,16 @@
 #include "graph.h"
 #include "graph/io/format_registry.h"
 #include "graph/io/open_options.h"
+#include "graph/io/open_preview.h"
+#include "graph/io/format_detect.h"
 #include "graph/io/text_decode.h"
 #include "tools/cli/cli_common.h"
 #include "tools/headless_graph_loader.h"
 
 #include <QRegularExpression>
 #include <QFileInfo>
+#include <QFile>
+#include <QDir>
 #include <QSet>
 #include <QTemporaryDir>
 
@@ -45,7 +49,7 @@ QString typesToString(const QList<int> &types)
 
 } // namespace
 
-int runCheckFormats(const QString &sampleNetwork, int sampleFormat)
+int runCheckFormats(const QString &sampleNetwork, int sampleFormat, const QString &dataDir)
 {
     using namespace SocNetV::IO;
 
@@ -704,6 +708,159 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat)
     printKV("DEFAULT_CASES", defaults.size());
     printKV("FORMATS_COUNT", formats.size());
     printKV("NAME_CASES", cases.size());
+    // Open preview: hand-made cases.
+    {
+        const auto preview = [](const QString &text, int type, const QString &delim = QString(), bool labels = false)
+        {
+            return buildOpenPreview(text, type, delim, labels, false);
+        };
+        const auto hasWarning = [](const OpenPreview &p, const QString &part)
+        {
+            for (const QString &w : p.warnings)
+                if (w.contains(part))
+                    return true;
+            return false;
+        };
+
+        // A valid matrix has no warning; a tab is a space; comments and blank lines are skipped.
+        OpenPreview p = preview(QStringLiteral("0 1 0\n1 0 1\n0 1 0\n"), FileType::ADJACENCY);
+        check(p.tabular && p.warnings.isEmpty() && p.dataRows == 3 && p.columns == 3 && p.rows.size() == 3,
+              QStringLiteral("preview: a 3x3 matrix gives rows 3, columns 3 and no warning (got %1 warnings)").arg(p.warnings.size()));
+        p = preview(QStringLiteral("# a\n\n0\t1   0\n1 0\t1\n// c\n0 1 0\n"), FileType::ADJACENCY);
+        check(p.warnings.isEmpty() && p.dataRows == 3 && p.rows.value(0) == QStringList({"0", "1", "0"}) && p.rowLines.value(0) == 3,
+              QStringLiteral("preview: tabs and runs of spaces split as the parser does; comments and blank lines are skipped"));
+
+        // The bug report: one row has 23 columns where row 1 has 24.
+        QStringList big;
+        for (int r = 0; r < 24; ++r)
+        {
+            QStringList cols;
+            for (int c = 0; c < (r == 3 ? 23 : 24); ++c)
+                cols << QStringLiteral("0");
+            big << cols.join(QLatin1Char(' '));
+        }
+        p = preview(big.join(QLatin1Char('\n')), FileType::ADJACENCY);
+        check(hasWarning(p, QStringLiteral("Row 4 (line 4) has 23 columns, row 1 has 24")), QStringLiteral("preview: a short row names row 4, 23 and 24"));
+        check(!hasWarning(p, QStringLiteral("not a square")), QStringLiteral("preview: a ragged matrix does not also say 'not a square matrix'"));
+
+        p = preview(QStringLiteral("0 1 0\n1 0 1\n"), FileType::ADJACENCY);
+        check(hasWarning(p, QStringLiteral("2 rows but 3 columns: not a square")), QStringLiteral("preview: 2 rows of 3 columns is not square"));
+        p = buildOpenPreview(QStringLiteral("0 1 0\n1 0 1\n"), FileType::ADJACENCY, QString(), false, true);
+        check(!hasWarning(p, QStringLiteral("not a square")), QStringLiteral("preview: squareness is not judged on a cut sample"));
+
+        // Labels.
+        p = preview(QStringLiteral("# a b c\n0 1 0\n1 0 1\n0 1 0\n"), FileType::ADJACENCY, QString(), true);
+        check(p.warnings.isEmpty() && p.labels == QStringList({"a", "b", "c"}), QStringLiteral("preview: labels line a b c is read"));
+        p = preview(QStringLiteral("0 1 0\n1 0 1\n0 1 0\n"), FileType::ADJACENCY, QString(), true);
+        check(hasWarning(p, QStringLiteral("first line is not a # comment")), QStringLiteral("preview: labels requested but no comment line"));
+        p = preview(QStringLiteral("# a b\n0 1 0\n1 0 1\n0 1 0\n"), FileType::ADJACENCY, QString(), true);
+        check(hasWarning(p, QStringLiteral("2 names, the matrix has 3 columns")), QStringLiteral("preview: 2 labels for 3 columns"));
+        p = preview(QStringLiteral("# a b c\n0 1 0\n1 0 1\n0 1 0\n"), FileType::ADJACENCY, QString(), false);
+        check(p.warnings.isEmpty() && p.labels.isEmpty(), QStringLiteral("preview: labels not requested are not read and not warned about"));
+
+        // Delimiters.
+        p = preview(QStringLiteral("0,1,0\n1,0,1\n0,1,0\n"), FileType::ADJACENCY, QStringLiteral(","));
+        check(p.warnings.isEmpty() && p.columns == 3, QStringLiteral("preview: comma delimiter"));
+        p = preview(QStringLiteral("0,1,0\n1,0,1\n0,1,0\n"), FileType::ADJACENCY);
+        check(p.columns == 1 && hasWarning(p, QStringLiteral("1 rows")) == false && !p.warnings.isEmpty(),
+              QStringLiteral("preview: a comma matrix read as space-delimited is one column and warns"));
+        p = preview(QStringLiteral("0;1;;\n1;0;1;0\n"), FileType::ADJACENCY, QStringLiteral(";"));
+        check(hasWarning(p, QStringLiteral("empty fields")), QStringLiteral("preview: empty fields are reported"));
+
+        // Reserved words.
+        p = preview(QStringLiteral("graph [\n0 1\n"), FileType::ADJACENCY);
+        check(hasWarning(p, QStringLiteral("reserved by another format")), QStringLiteral("preview: a reserved word is reported"));
+
+        // Edge lists.
+        p = preview(QStringLiteral("1 2 3.5\n2 3 1\n"), FileType::EDGELIST_WEIGHTED);
+        check(p.warnings.isEmpty() && p.columns == 3, QStringLiteral("preview: a weighted list of 3 columns is clean"));
+        p = preview(QStringLiteral("1 2 3.5\n2 3 1 7\n3 1\n"), FileType::EDGELIST_WEIGHTED);
+        check(hasWarning(p, QStringLiteral("Row 2 (line 2) has 4 columns, not 3")) && hasWarning(p, QStringLiteral("2 rows in all")),
+              QStringLiteral("preview: weighted list rows with 4 and 2 columns"));
+        p = preview(QStringLiteral("1 2\n2 3\n"), FileType::EDGELIST_SIMPLE);
+        check(p.warnings.isEmpty(), QStringLiteral("preview: a simple list of 2 columns is clean"));
+        p = preview(QStringLiteral("1 2\n3\n"), FileType::EDGELIST_SIMPLE);
+        check(hasWarning(p, QStringLiteral("Row 2 (line 2) has 1 column")), QStringLiteral("preview: a simple list row with 1 column"));
+
+        // Two-mode: comma if the row has one, else space; the delimiter argument is ignored.
+        p = preview(QStringLiteral("1,0,1\n0,1,1\n"), FileType::TWOMODE, QStringLiteral(";"));
+        check(p.warnings.isEmpty() && p.dataRows == 2 && p.columns == 3, QStringLiteral("preview: a 2x3 two-mode matrix with commas"));
+        p = preview(QStringLiteral("1 0 1\n0 1\n"), FileType::TWOMODE);
+        check(hasWarning(p, QStringLiteral("Row 2 (line 2) has 2 columns, row 1 has 3")), QStringLiteral("preview: a ragged two-mode matrix"));
+
+        // Other formats: text only.
+        p = preview(QStringLiteral("graph [\n]\n"), FileType::GML);
+        check(!p.tabular && p.rows.isEmpty() && p.warnings.isEmpty() && !p.text.isEmpty(), QStringLiteral("preview: GML is text only"));
+        p = preview(QString(), FileType::ADJACENCY);
+        check(hasWarning(p, QStringLiteral("No data rows")), QStringLiteral("preview: an empty file has no data rows"));
+
+        // Caps.
+        QStringList wide;
+        for (int r = 0; r < 60; ++r)
+        {
+            QStringList cols;
+            for (int c = 0; c < 40; ++c)
+                cols << QString::number(r == c ? 1 : 0);
+            wide << cols.join(QLatin1Char(' '));
+        }
+        p = preview(wide.join(QLatin1Char('\n')), FileType::EDGELIST_SIMPLE);
+        check(p.rows.size() == PreviewMaxRows && p.rowsCut && p.columnsCut && p.rows.first().size() == PreviewMaxColumns && p.dataRows == 60 && p.columns == 40,
+              QStringLiteral("preview: 60 rows of 40 columns are capped at %1 x %2 and counted in full").arg(PreviewMaxRows).arg(PreviewMaxColumns));
+        QStringList many;
+        for (int i = 0; i < 300; ++i)
+            many << QStringLiteral("line %1").arg(i);
+        many << QString(400, QLatin1Char('x'));
+        const QStringList shown = previewText(many.join(QLatin1Char('\n'))).split(QLatin1Char('\n'));
+        check(shown.size() == PreviewMaxTextLines + 1 && shown.last() == QStringLiteral("..."), QStringLiteral("preview: text is cut at %1 lines with '...'").arg(PreviewMaxTextLines));
+        QStringList longLine{QString(400, QLatin1Char('x'))};
+        check(previewText(longLine.first()).size() == PreviewMaxLineChars + 1, QStringLiteral("preview: a long line is cut at %1 characters").arg(PreviewMaxLineChars));
+        QString ragged = buildOpenPreview(QStringLiteral("0 1\n1 0\n0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0"), FileType::ADJACENCY, QString(), false, true).warnings.join(QLatin1Char(' '));
+        check(!ragged.contains(QStringLiteral("Row 3")), QStringLiteral("preview: the last, cut line of a cut sample is dropped"));
+        printKV("PREVIEW_CASES", 28);
+    }
+
+    // Open preview: every tabular file of the data set gives a clean preview.
+    if (!dataDir.isEmpty())
+    {
+        QFile manifest(QDir(dataDir).filePath(QStringLiteral("../tools/baselines/format_detect/manifest.tsv")));
+        int files = 0;
+        if (!manifest.open(QIODevice::ReadOnly | QIODevice::Text))
+            check(false, QStringLiteral("preview: cannot read the manifest next to %1").arg(dataDir));
+        else
+        {
+            while (!manifest.atEnd())
+            {
+                const QString line = QString::fromUtf8(manifest.readLine()).trimmed();
+                if (line.isEmpty() || line.startsWith(QLatin1Char('#')))
+                    continue;
+                const QStringList parts = line.split(QLatin1Char('\t'));
+                FormatArgument label;
+                if (parts.size() < 2 || !formatFromArgument(parts.at(1), &label) || label.autoDetect)
+                    continue;
+                const int type = label.fileType;
+                if (type != FileType::ADJACENCY && type != FileType::EDGELIST_WEIGHTED && type != FileType::EDGELIST_SIMPLE && type != FileType::TWOMODE)
+                    continue;
+                QFile data(QDir(dataDir).filePath(parts.at(0)));
+                if (!data.open(QIODevice::ReadOnly))
+                {
+                    check(false, QStringLiteral("preview: cannot read %1").arg(parts.at(0)));
+                    continue;
+                }
+                const QByteArray bytes = data.readAll();
+                const QByteArray sample = bytes.left(DetectSampleBytes);
+                const DetectionResult d = detectFormat(sample, parts.at(0), bytes.size() > sample.size());
+                const QString decoded = decodeText(sample, isKnownTextEncoding(d.encoding) ? d.encoding : QStringLiteral("UTF-8"));
+                const QString delim = (d.delimiterCertain && !d.delimiter.isNull() && !d.delimiter.isSpace()) ? QString(d.delimiter) : QString();
+                const OpenPreview preview = buildOpenPreview(decoded, type, delim, type == FileType::ADJACENCY && d.firstLineIsLabels, bytes.size() > sample.size());
+                check(preview.warnings.isEmpty() && preview.dataRows > 0,
+                      QStringLiteral("preview of %1 (%2): %3 data rows, warnings: %4").arg(parts.at(0), parts.at(1)).arg(preview.dataRows).arg(preview.warnings.join(QStringLiteral(" | "))));
+                ++files;
+            }
+        }
+        check(files > 0, QStringLiteral("preview: no tabular file in the manifest"));
+        printKV("PREVIEW_DATA_FILES", files);
+    }
+
     printKV("FORMATS_FAILURES", g_failures);
     printKV("FORMATS_OK", g_failures == 0 ? 1 : 0);
     return g_failures == 0 ? 0 : 1;

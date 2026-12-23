@@ -12,7 +12,8 @@ namespace cli
 {
 
 /// @p sampleNetwork and @p sampleFormat (a FileType) name a small network the check saves in every
-/// format; if @p sampleNetwork is empty that part is skipped.
-int runCheckFormats(const QString &sampleNetwork, int sampleFormat);
+/// format; if @p sampleNetwork is empty that part is skipped. If @p dataDir (src/data) is not empty,
+/// the open preview of every tabular file listed in the format manifest next to it is checked too.
+int runCheckFormats(const QString &sampleNetwork, int sampleFormat, const QString &dataDir = QString());
 
 } // namespace cli
