@@ -15,10 +15,10 @@
 
 #include "parser.h"
 #include "global.h"
+#include "graph/io/text_decode.h"
 
 SOCNETV_USE_NAMESPACE
 
-#include <QTextCodec>
 #include <QRegularExpression>
 
 #include <list>
@@ -54,8 +54,7 @@ bool Parser::parseAsPajek(const QByteArray &rawData, const ParseConfig &cfg)
 
     qCDebug(lcParser) << "Parsing data as pajek formatted...";
 
-    QTextCodec *codec = QTextCodec::codecForName(m_textCodecName.toLatin1());
-    QString decodedData = codec->toUnicode(rawData);
+    QString decodedData = SocNetV::IO::decodeText(rawData, m_textCodecName);
     QTextStream ts(&decodedData);
 
     QString str, label, temp;

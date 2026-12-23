@@ -16,10 +16,10 @@
 
 #include "parser.h"
 #include "global.h"
+#include "graph/io/text_decode.h"
 
 SOCNETV_USE_NAMESPACE
 
-#include <QTextCodec>
 #include <QRegularExpression>
 
 #include <queue>
@@ -60,8 +60,7 @@ bool Parser::parseAsEdgeListWeighted(const QByteArray &rawData, const ParseConfi
 
     qCDebug(lcParser) << "Parsing data as weighted edgelist formatted..." << "column delimiter" << delimiter;
 
-    QTextCodec *codec = QTextCodec::codecForName(m_textCodecName.toLatin1());
-    QString decodedData = codec->toUnicode(rawData);
+    QString decodedData = SocNetV::IO::decodeText(rawData, m_textCodecName);
     QTextStream ts(&decodedData);
 
     QMap<QString, int> nodeMap;
@@ -381,8 +380,7 @@ bool Parser::parseAsEdgeListSimple(const QByteArray &rawData, const ParseConfig 
 
     qCDebug(lcParser) << "Parsing data as simple edgelist formatted..." << "column delimiter" << delimiter;
 
-    QTextCodec *codec = QTextCodec::codecForName(m_textCodecName.toLatin1());
-    QString decodedData = codec->toUnicode(rawData);
+    QString decodedData = SocNetV::IO::decodeText(rawData, m_textCodecName);
     QTextStream ts(&decodedData);
 
     QString str, edgeKey, edgeKeyDelimiter = "====>";

@@ -15,10 +15,10 @@
 
 #include "parser.h"
 #include "global.h"
+#include "graph/io/text_decode.h"
 
 SOCNETV_USE_NAMESPACE
 
-#include <QTextCodec>
 #include <QXmlStreamReader>
 #include <QXmlStreamAttributes>
 #include <QFileInfo>
@@ -80,8 +80,7 @@ bool Parser::parseAsGraphML(const QByteArray &rawData, const ParseConfig &cfg)
                      << " Re-reading data with userSelectedCodec" << userSelectedCodec;
             xml.clear();
 
-            QTextCodec *codec = QTextCodec::codecForName(userSelectedCodec);
-            QString decodedData = codec->toUnicode(rawData);
+            QString decodedData = SocNetV::IO::decodeText(rawData, m_textCodecName);
             xml.addData(decodedData);
 
             //                QTextStream in(&rawData);

@@ -15,10 +15,10 @@
 
 #include "parser.h"
 #include "global.h"
+#include "graph/io/text_decode.h"
 
 SOCNETV_USE_NAMESPACE
 
-#include <QTextCodec>
 #include <QRegularExpression>
 #include <QRandomGenerator>
 
@@ -64,8 +64,7 @@ bool Parser::parseAsAdjacency(const QByteArray &rawData, const ParseConfig &cfg)
     qCDebug(lcParser) << "Parsing data as adjacency formatted... delimiter: " << delimiter;
 
     // Decode the data and prepare a QTextStream for processing.
-    QTextCodec *codec = QTextCodec::codecForName(m_textCodecName.toLatin1());
-    QString decodedData = codec->toUnicode(rawData);
+    QString decodedData = SocNetV::IO::decodeText(rawData, m_textCodecName);
     QTextStream ts(&decodedData);
 
     QStringList nodeLabels; // Stores node labels if `cfg.sm_has_labels` is true.
@@ -112,8 +111,7 @@ bool Parser::parseAsAdjacency(const QByteArray &rawData, const ParseConfig &cfg)
  */
 bool Parser::validateAndInitialize(const QByteArray &rawData, const QString &delimiter, const bool &sm_has_labels, QStringList &nodeLabels)
 {
-    QTextCodec *codec = QTextCodec::codecForName(m_textCodecName.toLatin1());
-    QString decodedData = codec->toUnicode(rawData);
+    QString decodedData = SocNetV::IO::decodeText(rawData, m_textCodecName);
     QTextStream ts(&decodedData);
 
     QString str;
@@ -389,8 +387,7 @@ bool Parser::parseAsTwoModeSociomatrix(const QByteArray &rawData, const ParseCon
     Q_UNUSED(cfg);
     qCDebug(lcParser) << "Parsing data as two-mode sociomatrix, two_sm_mode =" << two_sm_mode;
 
-    QTextCodec *codec = QTextCodec::codecForName(m_textCodecName.toLatin1());
-    QString decodedData = codec->toUnicode(rawData);
+    QString decodedData = SocNetV::IO::decodeText(rawData, m_textCodecName);
     QTextStream ts(&decodedData);
 
     // ------------------------------------------------------------------ //

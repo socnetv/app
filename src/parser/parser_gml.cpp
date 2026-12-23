@@ -15,10 +15,10 @@
 
 #include "parser.h"
 #include "global.h"
+#include "graph/io/text_decode.h"
 
 SOCNETV_USE_NAMESPACE
 
-#include <QTextCodec>
 #include <QRegularExpression>
 
 
@@ -57,8 +57,7 @@ bool Parser::parseAsGML(const QByteArray &rawData, const ParseConfig &cfg)
     Q_UNUSED(cfg);
     qCDebug(lcParser) << "Parsing data as GML formatted...";
 
-    QTextCodec *codec = QTextCodec::codecForName(m_textCodecName.toLatin1());
-    QString decodedData = codec->toUnicode(rawData);
+    QString decodedData = SocNetV::IO::decodeText(rawData, m_textCodecName);
 
     /**
      * @brief Returns true if ch is whitespace (space/tab/etc).

@@ -15,10 +15,10 @@
 
 #include "parser.h"
 #include "global.h"
+#include "graph/io/text_decode.h"
 
 SOCNETV_USE_NAMESPACE
 
-#include <QTextCodec>
 #include <QRegularExpression>
 
 
@@ -97,8 +97,7 @@ bool Parser::parseAsDot(const QByteArray &rawData, const ParseConfig &cfg)
     source = 0;
     target = 0;
 
-    QTextCodec *codec = QTextCodec::codecForName(m_textCodecName.toLatin1());
-    QString decodedData = codec->toUnicode(rawData).trimmed();
+    QString decodedData = SocNetV::IO::decodeText(rawData, m_textCodecName).trimmed();
 
     // Abort early if file does not even contain dot keywords.
     if (!decodedData.contains("digraph", Qt::CaseInsensitive) &&

@@ -21,7 +21,6 @@
 #include <QString>
 #include <QtDebug> //used for qDebug messages
 #include <QPointF>
-#include <QTextCodec>
 #include <QElapsedTimer>
 #include <QXmlStreamReader>
 
