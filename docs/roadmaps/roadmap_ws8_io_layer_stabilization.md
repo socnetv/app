@@ -247,7 +247,7 @@ prompts; with the dialog it should skip the encoding choice only (to be settled 
   `QInputDialog`, the edge-list prompt and the ambiguous-extension prompt; removes the three defects
   listed in Background item 5 along with them. Subsumes the dialog-text part of #302 (trailing
   delimiters; the title typo); the row-mismatch error hint stays in `parser_adjacency.cpp`.
-  Also adds one text-decoding helper, `decodeText(rawData, codecName)`, in the IO layer. The 12 parser
+  Also adds one text-decoding helper, `decodeText(rawData, codecName)`, in the IO layer. The 10 parser
   call sites that repeat `QTextCodec::codecForName(...)->toUnicode(rawData)` call it instead, and it
   falls back to UTF-8 on an unknown name (today `codecForName` returns null and the next line
   dereferences it). The dialog's encoding list comes from the same place.
@@ -667,6 +667,108 @@ first-field check off.
 - **E4.** Plain text that matches nothing is `weak` with a low-scoring Simple list, so the dialog can say
   "cannot tell" and still open the file when the user picks a format; detection never blocks Open.
 - **E5.** The 64 KB sample size, and 200 sampled rows, are constants of the helper, not options.
+
+### W8.8 plan: the Open network dialog and `decodeText` (drafted 2026-12-23)
+
+**Facts the design rests on (read from the code, 2026-12-23):**
+
+- The prompts after the file dialog live in two places: `slotNetworkFilePreview()` reads the *whole*
+  file, decodes all of it into a `QTextEdit` and shows `DialogPreviewFile`; its OK emits
+  `loadNetworkFileWithCodec`, which is `slotNetworkFileLoad()`. That slot then asks, in this order:
+  the two-mode import mode (a three-button box), the adjacency "Node labels?" box, and the delimiter
+  `QInputDialog` (adjacency and both edge lists; empty or Cancel means a space). So the prompts run
+  inside the load slot, and every caller of that slot can reach them.
+- `slotNetworkFileLoad()` has three callers: the preview dialog, Recreate data set
+  (`slotNetworkDataSetRecreate()`, which passes UTF-8 and a format from the extension) and nothing else.
+  `m_encodingOverride` (`--encoding`) skips only the preview; the later prompts still appear.
+- `Parser` already takes every value the dialog gathers through `ParseConfig`: `codecName`, `delim`,
+  `sm_mode` (two-mode import mode) and `sm_has_labels`. The two-mode parser ignores `delim`: it splits
+  on a comma if the row has one and on a space otherwise. The adjacency parser reads the node labels
+  from a first line that is a `#` comment, and validates only the first 11 lines.
+- The adjacency and edge-list parsers call `simplified()` on each line before splitting, so a tab is a
+  space and empty fields vanish (#315). A preview that splits the raw line would show columns the
+  parser will not see; the preview applies `simplified()` first.
+- `QTextCodec` is called in the ten parser sites (`pajek` 57, `graphml` 83, `edgelist` 63 and 384,
+  `dot` 100, `gml` 60, `dl` 59, `adjacency` 67, 115 and 392) and in the dialog and the list builder
+  (`initNetworkAvailableTextCodecs()`). Each parser site is `codecForName(...)->toUnicode(rawData)`, with
+  no null check.
+- The old dialog and the codec list are built once in `MainWindow`'s constructor.
+
+**Pieces** (the first two are QtCore only and checked by `socnetv-cli`; only the widget needs the GUI):
+
+1. **`src/graph/io/text_decode.{h,cpp}`:** `QString decodeText(const QByteArray&, const QString &codecName)`
+   (an unknown name falls back to UTF-8; a null codec cannot happen) and `QStringList availableTextEncodings()`
+   (the list `initNetworkAvailableTextCodecs()` builds today, same order). Uses `QTextCodec`, as decided.
+2. **`src/graph/io/open_preview.{h,cpp}`:** from the decoded sample, a format and the options, builds what
+   the dialog shows: the rows split as the parser will split them (`simplified()` first), the column count
+   of each row, and the warnings: "row 4 has 23 columns, row 1 has 24: not a square matrix", "first line
+   is not a `#` comment but labels were requested", "no row has 3 columns", a header row, empty fields,
+   and the detection notes. It also maps a delimiter choice (auto, space or tab, comma, semicolon,
+   pipe, custom) to the `delim` string. No widgets, so a kernel can test it on the 85 files and on
+   hand-made ragged and mislabelled cases.
+3. **`DialogOpenNetwork` (`src/forms/dialogopennetwork.{h,cpp}`):** the widget of the layout above. It
+   calls `detectFormatFile()`, offers the 9 formats of `importDialogFormats()`, preselects the detected
+   one, fills the encoding combo from `availableTextEncodings()` and preselects the detected encoding
+   (UTF-16 for a UTF-16 file, ISO-8859-1 with a note for invalid UTF-8), shows a stacked options page
+   per format, the raw text or the table, and the warning line. It returns an `OpenChoices`
+   (`fileName`, `fileType`, `codecName`, `delim`, `smMode`, `smHasLabels`).
+4. **`MainWindow::openNetworkFile(path, hintFormat)`:** the one entry. It runs the dialog and calls
+   `slotNetworkFileLoad(path, OpenChoices)`, which no longer asks anything; the old prompts move into a
+   function that only the not-yet-migrated entries call, and are deleted in W8.10.
+
+**Behaviour decisions to confirm (G1–G7):**
+
+- **G1.** The dialog is shown for File > Open, every Import entry, recent files and the startup file, as
+  the preview dialog is today, even for GraphML. With `--encoding`, a format without options (GraphML,
+  GML, Pajek, GraphViz, UCINET) loads at once, as today; any other format still shows the dialog, with the
+  encoding preset and locked (today the later prompts appear). One dialog replaces two to four prompts.
+- **G2.** Weighted and simple edge lists are two entries of the format combo (as they are two formats).
+  Import > Edge list opens the dialog with the detected one preselected, so the "Weighted or simple?"
+  box and `slotNetworkImportEdgeList()`'s prompt go away.
+- **G3.** The delimiter list has "Space or tab" as one entry, plus comma, semicolon, pipe and custom, until
+  #315 is fixed; a separate "Tab" entry comes with that fix, since today it would behave as a space.
+- **G4.** Remembered per format (in `QSettings`, like the GDELT dialog): the delimiter, the labels
+  checkbox and the two-mode mode. The encoding is not remembered; it belongs to the file. Detection
+  beats a remembered value when it is certain (`delimiterCertain`, a label comment line).
+- **G5.** The preview reads the first 64 KB only and shows at most 200 lines, or 50 rows by 30 columns for
+  a table, with "..." and the file size. Lines are cut at 300 characters. (The old dialog read and
+  displayed the whole file.)
+- **G6.** Recreate data set keeps loading directly: UTF-8, default options, no dialog.
+- **G7.** A file the detection calls unsupported or not text (a GEXF file, a PNG) shows a banner and the
+  **Open** button stays enabled; a GDELT file shows the banner "This looks like a GDELT ... file" with the
+  hand-off button of W8.9, which stays hidden until then.
+
+**Commits, in order** (the old prompts stay until the last migration; each GUI commit comes with a
+numbered test list for you, as W8.5 did):
+
+1. `text_decode` and its check in `--check-formats` (known names, an unknown name, a non-UTF-8 file, UTF-16
+   with and without a BOM, the encoding list). No call site changes.
+2. The ten parser sites call `decodeText`. Golden compares and IO round trips unchanged; an unknown
+   codec no longer dereferences null.
+3. `OpenChoices` and `slotNetworkFileLoad(path, OpenChoices)`; the old prompts become the function that
+   fills the choices for the entries not yet migrated. Recreate passes defaults. No visible change
+   (GUI test: open an adjacency file, an edge list and a two-mode file the old way).
+4. `open_preview` and its check in `--check-formats` (the preview of every adjacency, edge-list and
+   two-mode file in `src/data/`, the row-mismatch message of the bug report, the delimiter mapping).
+5. `DialogOpenNetwork` with all option pages, wired to File > Open only. GUI test list: each of the
+   9 formats; a Latin-1 file and a UTF-16 file (made for you in the scratchpad); a ragged matrix; labels
+   on and off; each delimiter; the three two-mode modes; Cancel; the remembered options after a restart.
+6. The Import submenu entries open the dialog with their format preselected; the edge-list prompt goes.
+   GUI test: each Import entry and Cancel.
+7. Recent files, the startup file and `--encoding` use the dialog (G1). GUI test: a recent file, `socnetv
+   FILE`, `socnetv --encoding ISO-8859-1 FILE` with a GraphML and with an adjacency file, an ambiguous
+   `.txt` file.
+8. Roadmap and the manual's Open page notes; `[ci]`.
+
+The old `DialogPreviewFile`, the extension chain and the string-matching slots are deleted in W8.10, after
+W8.9, as planned.
+
+**Risks and what covers them.** The dialog is modal and runs from startup code (`MainWindow`'s
+constructor calls `slotNetworkFileChoose()`), as the old one did; step 7's startup test covers it. A
+very long line (a GDELT GKG record is over 100 KB) must not hang the preview: the sample cap and the
+300-character cut cover it, and step 4's check includes a long-line case. Changing the format re-guesses
+the options, which could discard what the user typed; the custom delimiter is kept when the new format
+also uses one.
 
 ### Related, but distinct — #8 Enhance GML format support
 
