@@ -36,10 +36,16 @@ workstream.
 
 ## Status
 
-📋 Design drafted, not yet started. Amended 2026-12-21: GDELT formats added to the format list, the
-file-open flow added as W8.7–W8.10 (#314). Previously three aspirational bullet points in
-`ARCHITECTURAL_REFACTORING_ROADMAP.md` with no dedicated file — fleshed out here after confirming
-via direct code reading that the scope is real and distinct from WS4 (not a duplicate/leftover).
+🚧 In progress (updated 2026-12-23). Done: W8.1 (uniform parse signature), W8.2 (the format registry),
+W8.5 (every `MainWindow`, `Graph` and CLI lookup reads the registry). W8.7 (format detection): the
+helper and its four rule tiers are committed; the `format_detect` kernel, the independent classifier
+and the docs are next. Not started: W8.8–W8.10 (the dialog, the GDELT hand-off, cleanup) and
+W8.3, W8.4, W8.6 (dispatch migration and the GML/TWO-MODE export gap).
+
+History: amended 2026-12-21 (GDELT formats added to the format list, the file-open flow added as
+W8.7–W8.10, #314). Originally three aspirational bullet points in `ARCHITECTURAL_REFACTORING_ROADMAP.md`
+with no dedicated file, fleshed out here after confirming via direct code reading that the scope is
+real and distinct from WS4.
 
 ## Background
 
@@ -54,6 +60,12 @@ WS4 never touched **dispatch** — how the app decides *which* format-specific f
 where each format's metadata (display name, file extensions, capabilities) lives. That's WS8.
 
 ### Current Reality — four places hand-maintain the same per-format knowledge
+
+This is the state when the roadmap was drafted. As of 2026-12-23: items 3 and 4 and the file-open flow
+(item 5) read the registry (W8.5), except the prompts that W8.8 replaces; item 1's functions share one
+signature (W8.1) but the `switch` remains (W8.3); item 2 remains (W8.4). The other places found by W8.5
+(`Graph`'s exportable list, Save Subgraph, Recreate data set, the CLI's `-f` help) read the registry
+now too.
 
 Confirmed by direct reading, not assumption:
 
@@ -112,14 +124,14 @@ in sync — the GML/TWOMODE export gap above is exactly the kind of drift this p
   dialog extensions, the default export extension, and the flags `canImport`, `canExport`,
   `singleRelationOnly`, `preservesCustomAttributes`, `viaFileDialog`. `fileFormatsForFileName()` maps a
   file name to the formats that list its longest matching extension (`.txt` gives Adjacency and both
-  edge lists; `x.gkg.csv` only GKG). Nothing uses it yet. `socnetv-cli --check-formats` checks the
+  edge lists; `x.gkg.csv` only GKG). W8.5 moved the dialogs onto it. `socnetv-cli --check-formats` checks the
   registry against the `FileType` enum, `Graph::isFileFormatExportSupported()` and 31 file names, and
   runs in `run_golden_compares.sh`; it was confirmed to fail on a deliberately wrong entry and a wrong
   expected value.
 
-  The values are copied from the current dialogs, differences included, so that W8.5 can migrate each
-  site without changing what the user sees. Differences W8.5 has to decide (keep, or unify and mention
-  in the changelog): the Pajek Export dialog lists `paj net pajek` but Save Subgraph defaults to `.net`;
+  The values are copied from the current dialogs, differences included, so that W8.5 could migrate each
+  site without changing what the user sees. Differences W8.5 had to decide (the decisions are listed
+  under W8.5 below): the Pajek Export dialog lists `paj net pajek` but Save Subgraph defaults to `.net`;
   the Adjacency Export dialog also lists `*.net`; the all-formats Import dialog lists `*.xml` under GML
   but the GML Import dialog does not; the startup and recent-files chain sends `.txt` to Adjacency
   while all three formats list `.txt`; `.wlist` is recognised on a file name but not shown in any
@@ -144,18 +156,32 @@ in sync — the GML/TWOMODE export gap above is exactly the kind of drift this p
   because it is how a user opens a simple or weighted edge list with those extensions; only `.xml` and
   `.adj`, which the old code asked about although it handled them, now open directly.
 
+- **W8.7 (in progress, 2026-12-23):** `src/graph/io/format_detect.{h,cpp}` (QtCore only) and
+  `socnetv-cli --detect-format -i FILE`. Done, one commit each: the manifest of the 85 data files
+  (`src/tools/baselines/format_detect/`, labels checked by loading every file with every `-f`, by
+  `scripts/format_detect_loads_as.py`); the byte tier (byte order marks, UTF-16 without one, invalid
+  UTF-8, archives, documents, images, executables, binary data); the signature rules (GraphML, Pajek,
+  UCINET DL, GML, GraphViz, both GDELT formats; recognised but unsupported GEXF, GDF, VNA, JSON and other
+  XML; GDELT zips by the name of their first entry); the delimiter, matrix and list rules with the
+  extension as tie-break. All 85 files are detected correctly at top-1. Left: the `format_detect` kernel
+  with the run-time variants and the robustness sweep, the independent classifier, and the docs.
+
 ## What Remains Open
 
 ### Milestones
 
-- **W8.1 — Inventory and uniform signature.** Catalog the exact current signature of every
+W8.1, W8.2 and W8.5 are done; their descriptions stay below for the record, and W8.7 is in progress
+(see "What WS8 Delivered").
+
+- **W8.1 — Inventory and uniform signature (done 2026-12-22).** Catalog the exact current signature of every
   `parseAs*` function; design the single uniform signature (likely
   `bool parse(const QByteArray&, const ParseConfig&, IGraphParseSink*)`, since `ParseConfig`
   already carries `delim` — meaning the delimiter-only-vs-full-config inconsistency in point 1
   above can be resolved as part of this step, not left as-is). Adjust each `parseAs*` function to
   match. No dispatch changes yet — completion criteria: build passes, golden regression unchanged.
 
-- **W8.2 — Introduce `FormatHandler` struct and registry.** Add the struct above (see Goal) and a
+- **W8.2 — Introduce `FormatHandler` struct and registry (done 2026-12-22, as metadata only: `FormatInfo`;
+  the parse and export function pointers are W8.3 and W8.4).** Add the struct above (see Goal) and a
   `QList<FormatHandler>` populated with all 11 import formats (including the two GDELT formats) + 7
   export formats, built from the actual current per-format metadata (extensions, display names,
   capability flags) gathered in W8.1. The struct also gains the list of file extensions, so the
@@ -173,7 +199,7 @@ in sync — the GML/TWOMODE export gap above is exactly the kind of drift this p
 - **W8.4 — Migrate `Graph::saveToFile()` to registry-backed dispatch.** Same treatment for export.
   Completion criteria: golden IO roundtrip baselines unchanged.
 
-- **W8.5 — Migrate the `MainWindow` switches to registry lookups.** File-dialog filter string,
+- **W8.5 — Migrate the `MainWindow` switches to registry lookups (done 2026-12-22).** File-dialog filter string,
   the single-relation-only warning, the format-name switch in `slotNetworkFileLoaded()` and the
   filter-string / extension lookups in `mainwindow_network_file.cpp` all read from the registry
   instead of their own hand-maintained copies. Completion criteria: manual smoke test — open each supported format via
@@ -209,7 +235,7 @@ prompts; with the dialog it should skip the encoding choice only (to be settled 
 - **W8.7 — Format and option detection helper (QtCore, no widgets).** Given the raw bytes and the file
   name, returns the likely format (extension first, content to settle ambiguity), the delimiter, whether
   the first line holds labels, and the column counts the preview needs. Lives in `src/graph/io/`.
-  Completion criteria: a `socnetv-cli` check that runs it over every file in `src/data/` (55) and
+  Completion criteria: a `socnetv-cli` check that runs it over every file in `src/data/` (85: 79 networks and 6 GDELT files) and
   matches the known format of each, with negative controls (a GraphML file renamed `.csv`, a
   tab-separated GDELT export, a ragged matrix), and the independent-verification step of WS6.8.
   Depends on W8.2 (extensions come from the registry).
@@ -222,7 +248,7 @@ prompts; with the dialog it should skip the encoding choice only (to be settled 
   call sites that repeat `QTextCodec::codecForName(...)->toUnicode(rawData)` call it instead, and it
   falls back to UTF-8 on an unknown name (today `codecForName` returns null and the next line
   dereferences it). The dialog's encoding list comes from the same place.
-  Completion criteria: manual test list per format (open each of the 55 data files through the dialog,
+  Completion criteria: manual test list per format (open each of the 85 data files through the dialog,
   recent files, startup file argument, Import submenu, cancel at every step), since the dialog is
   GUI-only; a `socnetv-cli` check of `decodeText` (valid and unknown names, a non-UTF-8 file).
 
@@ -266,8 +292,8 @@ a milestone carries `[ci]`. Every new source file goes into both `CMakeLists.txt
   The dialog offers "space or tab" as one delimiter, plus custom single characters, until #315 is fixed.
 - **Some files cannot be told apart by content**: a 3x3 adjacency matrix and a 3-line weighted edge
   list are identical. Detection returns ranked candidates and uses the extension as the tie-break.
-- `src/data/` holds 79 network files and 6 GDELT files, not the "55" quoted in the docs; fix the
-  number in W8.10.
+- `src/data/` holds 79 network files and 6 GDELT files (85), not the "55" quoted in `CLAUDE.md` and the
+  docs; fix the number in W8.10.
 
 ### W8.1 inventory (2026-12-22)
 
@@ -345,7 +371,7 @@ Derived from what each parser accepts, checked against the files in `src/data/`.
 | GDELT GKG | 27 or more tab-separated columns, no header, first field `YYYYMMDDHHMMSS-n` | `.gkg.csv` name raises the score |
 | Adjacency | rows of equal length, all numeric, square; optional first-line `#` labels | |
 | Two-mode | same as adjacency but rectangular | |
-| Edge list, simple | 2 columns, or a node followed by neighbours | Layout to confirm in W8.1 |
+| Edge list, simple | 2 columns, or a node followed by neighbours (rows of different lengths) | Confirmed in W8.7: `Mexican_Power_Network_1940s.lst` has rows of 2 to 14 elements |
 | Edge list, weighted | 3 columns, numeric third | |
 
 Container and byte-level signatures, handled before the table above:
@@ -490,6 +516,9 @@ you is looking at the dialogs themselves, with a numbered list per commit (sites
 
 ### W8.7 plan: the detection helper and the `format_detect` kernel (drafted 2026-12-22)
 
+Decisions E1–E5 below were agreed on 2026-12-22. Commits 1–4 are done (2026-12-23); the notes headed
+"As built" record where the code differs from the plan.
+
 W8.7 adds no dialog and changes no parser. Its outputs are a QtCore helper, a manifest of known
 answers, a twelfth kernel and an independent classifier. Nothing in it is reachable from the GUI, so
 there are no manual GUI tests; the check is the kernel and the cross-check script.
@@ -590,14 +619,37 @@ example Pajek's `*vertices`), the extension weighted above content, the UTF-16 r
 first-field check off.
 
 **Commits, in order** (the roadmap progress line is updated with each):
-1. The manifest, the script that labels it and the loads-as table.
-2. `format_detect.{h,cpp}`: byte tier, with the kernel's byte-level cases.
-3. Text signature tier (XML, Pajek, DL, GML, GraphViz, VNA, GDF, JSON, GDELT).
-4. Delimited-text tier and ranking.
-5. The kernel, the baseline and the variants; CMake and `.pro` entries.
+1. The manifest, the script that labels it and the loads-as table. **Done** (`8dccbce5`).
+2. `format_detect.{h,cpp}`: byte tier, with `socnetv-cli --detect-format` (the kernel's byte-level cases
+   run from a scratch script until commit 5). **Done** (`2702e7e5`).
+3. Text signature tier (XML, Pajek, DL, GML, GraphViz, VNA, GDF, JSON, GDELT). **Done** (`8aae089a`).
+4. Delimited-text tier and ranking. **Done** (`b2f6301b`).
+5. The kernel, the baseline and the variants; CMake and `.pro` entries. The scratch scripts that stand
+   in for it so far (53 byte cases, about 1,100 text and variant cases, the 85-file manifest check)
+   become its cases.
 6. The Python classifier and the cross-check in `run_golden_compares.sh`.
 7. Docs: "eleven" kernel families becomes twelve, the CLI regression tool document, this roadmap.
    Carries `[ci]`.
+
+**As built (differences from the plan above):**
+- Mach-O executables (all four byte orders and sizes, and fat binaries) are recognised as well; `MZ` counts
+  as a Windows executable only with a NUL byte in the first 64 bytes, since a text file may begin with
+  "MZ".
+- A zip with a GDELT entry name is a `Network` result with `container` "zip" and a 100-score GDELT
+  candidate; any other zip is `Unsupported`, "zip (entry name)" (E2).
+- GKG is decided by the first field and 26 or more tabs, or 10 or more tabs with the first field when
+  the line is cut by the end of the sample (score 85). A GDELT name that disagrees with the content is
+  reported in `notes`, as is any extension that disagrees with a certain content.
+- Delimited text: the delimiter is the first of tab, semicolon, comma, space that gives 90% of the rows the
+  same count of 2 or more fields. A 2x2 or 3x3 numeric matrix scores Adjacency 70, the other squares 80,
+  so that the extension can tip the tiny, genuinely ambiguous files towards a list. The extension adds 15
+  (the registry's default for it) or 8 (it claims the format), capped at 95, so it never overrides a
+  signature and never outweighs a clear shape. Node labels are the adjacency parser's: a first line that
+  is a `#` comment with as many names as columns. A header row of names above a numeric table is
+  reported in `notes` and left `weak`, because no parser reads it.
+- The two edge-list parsers reject a first line containing a reserved word (`graph`, `list`, `xml`,
+  `DL n`, ...); the adjacency parser rejects lines that start with one (`DL`, `*Vertices`, `<?xml`, ...).
+  Detection applies each rule to the formats whose parser has it.
 
 **Decisions to confirm:**
 - **E1.** The kernel runs before the load and reads a manifest, not a network file (as `--check-formats`
@@ -624,8 +676,8 @@ alongside or after the `FormatHandler` migration, not blocked on it.
 
 - No parsing/export behavior changes — this is dispatch consolidation only, matching WS4's own
   non-goals.
-- Migrate one switch at a time (W8.3 → W8.4 → W8.5), golden-regression-verified after each, not as
-  one large combined change.
+- Migrate one switch at a time (W8.5 is done; W8.3 and W8.4 remain), golden-regression-verified after
+  each, not as one large combined change.
 - The Open network dialog (W8.7–W8.10) lands in small commits: the detection helper first, with its
   CLI check, then the dialog, then the cleanup. No old prompt is removed before its replacement works.
 - `run_golden_compares.sh` and `run_golden_io_roundtrip.sh` must pass after every milestone.
