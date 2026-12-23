@@ -8,6 +8,7 @@
 #include "global.h"
 #include "graph.h"
 #include "graph/io/format_registry.h"
+#include "graph/io/text_decode.h"
 #include "tools/cli/cli_common.h"
 #include "tools/headless_graph_loader.h"
 
@@ -485,6 +486,69 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat)
                   .arg(c.fileType)
                   .arg(defaultExportSuffix(c.fileType), QString::fromLatin1(c.suffix)));
     printKV("SUFFIX_CASES", suffixes.size());
+
+    // Text decoding: what decodeText() returns for known, unknown and empty encoding names, and the
+    // list of encodings the open dialog offers.
+    {
+        struct DecodeCase
+        {
+            const char *name;
+            QByteArray bytes;
+            const char *encoding;
+            QString expected;
+            bool known;
+        };
+        const QString eAcute = QString(QChar(0x00e9));
+        const QList<DecodeCase> decodeCases = {
+            {"utf8", QByteArray("caf\xc3\xa9"), "UTF-8", QStringLiteral("caf") + eAcute, true},
+            {"latin1", QByteArray("caf\xe9"), "ISO-8859-1", QStringLiteral("caf") + eAcute, true},
+            {"utf8_read_as_latin1", QByteArray("caf\xc3\xa9"), "ISO-8859-1", QStringLiteral("caf") + QChar(0x00c3) + QChar(0x00a9), true},
+            {"utf16le", QByteArray("c\0a\0f\0\xe9\0", 8), "UTF-16LE", QStringLiteral("caf") + eAcute, true},
+            {"utf16be", QByteArray("\0c\0a\0f\0\xe9", 8), "UTF-16BE", QStringLiteral("caf") + eAcute, true},
+            {"utf16_with_bom", QByteArray("\xff\xfe" "c\0a\0", 6), "UTF-16", QStringLiteral("ca"), true},
+            {"unknown_name_is_utf8", QByteArray("caf\xc3\xa9"), "no-such-encoding", QStringLiteral("caf") + eAcute, false},
+            {"empty_name_is_utf8", QByteArray("caf\xc3\xa9"), "", QStringLiteral("caf") + eAcute, false},
+            {"invalid_utf8_gives_replacement", QByteArray("a\xffz"), "UTF-8", QStringLiteral("a") + QChar(0xfffd) + QStringLiteral("z"), true},
+            {"empty_bytes", QByteArray(), "UTF-8", QString(), true},
+        };
+        for (const DecodeCase &c : decodeCases)
+        {
+            bool known = false;
+            const QString text = decodeText(c.bytes, QString::fromLatin1(c.encoding), &known);
+            check(text == c.expected && known == c.known,
+                  QStringLiteral("decodeText case '%1': got '%2' (known %3), expected '%4' (known %5)")
+                      .arg(QString::fromLatin1(c.name), text)
+                      .arg(known)
+                      .arg(c.expected)
+                      .arg(c.known));
+        }
+        check(isKnownTextEncoding(QStringLiteral("UTF-8")) && isKnownTextEncoding(QStringLiteral("ISO-8859-1")) &&
+                  !isKnownTextEncoding(QStringLiteral("no-such-encoding")) && !isKnownTextEncoding(QString()),
+              QStringLiteral("isKnownTextEncoding() is wrong for UTF-8, ISO-8859-1, an unknown name or an empty name"));
+
+        const QStringList encodings = availableTextEncodings();
+        check(!encodings.isEmpty() && encodings.first() == QStringLiteral("UTF-8"),
+              QStringLiteral("availableTextEncodings() does not start with UTF-8: '%1'").arg(encodings.value(0)));
+        check(encodings.contains(QStringLiteral("ISO-8859-1")) && encodings.contains(QStringLiteral("UTF-16")),
+              QStringLiteral("availableTextEncodings() lacks ISO-8859-1 or UTF-16"));
+        check(QSet<QString>(encodings.cbegin(), encodings.cend()).size() == encodings.size(), QStringLiteral("availableTextEncodings() has duplicates"));
+        int previousRank = 0;
+        static const QRegularExpression iso(QStringLiteral("^ISO[- ]8859-([0-9]+)"));
+        for (const QString &name : encodings)
+        {
+            check(isKnownTextEncoding(name), QStringLiteral("availableTextEncodings() lists '%1', which decodeText() does not know").arg(name));
+            const QString up = name.toUpper();
+            const QRegularExpressionMatch m = iso.match(up);
+            const int rank = up.startsWith(QLatin1String("UTF-8"))    ? 1
+                             : up.startsWith(QLatin1String("UTF-16")) ? 2
+                             : m.hasMatch()                           ? (m.captured(1).size() == 1 ? 3 : 4)
+                                                                      : 5;
+            check(rank >= previousRank, QStringLiteral("availableTextEncodings() is out of order at '%1'").arg(name));
+            previousRank = rank;
+        }
+        printKV("DECODE_CASES", decodeCases.size());
+        printKV("ENCODINGS", encodings.size());
+    }
 
     printKV("FILTER_CASES", filters.size());
     printKV("DEFAULT_CASES", defaults.size());
