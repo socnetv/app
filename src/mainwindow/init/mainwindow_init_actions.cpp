@@ -53,7 +53,7 @@ void MainWindow::initActions()
     networkOpenAct->setStatusTip(tr("Open a GraphML formatted file of social network data."));
     networkOpenAct->setWhatsThis(tr("Open\n\n"
                                     "Opens a file of a social network in GraphML format"));
-    connect(networkOpenAct, SIGNAL(triggered()), this, SLOT(slotNetworkFileChoose()));
+    connect(networkOpenAct, SIGNAL(triggered()), this, SLOT(slotNetworkOpen()));
 
     for (int i = 0; i < MaxRecentFiles; ++i)
     {

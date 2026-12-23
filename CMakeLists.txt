@@ -298,6 +298,7 @@ set(SOURCES
     src/forms/dialogedgedichotomization.cpp 
     src/forms/dialogwebcrawler.cpp 
     src/forms/dialogdatasetselect.cpp 
+    src/forms/dialogopennetwork.cpp
     src/forms/dialogpreviewfile.cpp 
     src/forms/dialognodeedit.cpp
     src/forms/dialogedgeedit.cpp

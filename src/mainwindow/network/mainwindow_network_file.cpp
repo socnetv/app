@@ -22,6 +22,7 @@
 #include "texteditor.h"
 #include "webcrawler.h"
 #include "forms/dialogpreviewfile.h"
+#include "forms/dialogopennetwork.h"
 #include "forms/dialogdatasetselect.h"
 #include "forms/dialogranderdosrenyi.h"
 #include "forms/dialograndsmallworld.h"
@@ -68,6 +69,38 @@ void MainWindow::slotNetworkFileRecentUpdateActions()
 void MainWindow::slotNetworkNew()
 {
     slotNetworkClose();
+}
+
+/**
+ * @brief File > Open: asks for a network file, then for how to read it, then loads it.
+ *
+ * Shows the native file dialog (every importable format, or All), then DialogOpenNetwork, which detects
+ * the format and encoding from the content and asks for the options of the format (delimiter, node
+ * labels, two-mode import mode) on one page with a preview. Cancel in either dialog ends the request.
+ * The choices go to loadNetworkFile().
+ *
+ * Replaces, for this menu entry, slotNetworkFileChoose(), the preview dialog and the message boxes
+ * that followed it; the Import entries, recent files and the startup file still use those.
+ */
+void MainWindow::slotNetworkOpen()
+{
+    statusMessage(tr("Choose a network file..."));
+    const QString path = QFileDialog::getOpenFileName(
+        this, tr("Open network"), getLastPath(),
+        SocNetV::IO::allImportFilters() + ";;" + tr("All (*)"));
+    if (path.isEmpty())
+    {
+        statusMessage(tr("Nothing to do..."));
+        return;
+    }
+
+    DialogOpenNetwork dialog(path, this);
+    if (dialog.exec() != QDialog::Accepted)
+    {
+        statusMessage(tr("Opening aborted."));
+        return;
+    }
+    loadNetworkFile(path, dialog.choices());
 }
 
 /**
