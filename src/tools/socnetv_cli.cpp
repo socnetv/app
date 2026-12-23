@@ -13,6 +13,7 @@
 
 #include "graph.h"
 #include "graph/io/format_registry.h"
+#include "graph/io/format_detect.h"
 #include "tools/headless_graph_loader.h"
 
 #include "tools/cli/cli_common.h"
@@ -90,6 +91,9 @@ int main(int argc, char *argv[])
 
     QCommandLineOption checkFormatsOpt(QStringList() << "check-formats",
                                        "Self-check of the file format registry (needs no input file).");
+
+    QCommandLineOption detectFormatOpt(QStringList() << "detect-format",
+                                       "Print what the format detection finds for the --input file (needs no -f).");
 
     QCommandLineOption benchOpt(QStringList() << "bench",
                                 "Benchmark compute kernel (distance only).",
@@ -244,6 +248,7 @@ int main(int argc, char *argv[])
     cli.addOption(benchOpt);
     cli.addOption(kernelOpt);
     cli.addOption(checkFormatsOpt);
+    cli.addOption(detectFormatOpt);
     cli.addOption(walksLenOpt);
     cli.addOption(connTypeOpt);
     cli.addOption(connModeOpt);
@@ -370,6 +375,22 @@ int main(int argc, char *argv[])
     {
         QTextStream(stderr) << "ERROR: --input is required\n";
         return 2;
+    }
+
+    if (cli.isSet(detectFormatOpt))
+    {
+        const SocNetV::IO::DetectionResult d = SocNetV::IO::detectFormatFile(cfg.inputPath);
+        cli::printKV("FILE", QFileInfo(cfg.inputPath).fileName());
+        cli::printKV("DETECT_KIND", SocNetV::IO::detectionKindName(d.kind));
+        cli::printKV("DETECT_NAME", d.unsupportedName);
+        cli::printKV("DETECT_CONTAINER", d.container);
+        cli::printKV("DETECT_ENCODING", d.encoding);
+        cli::printKV("DETECT_BOM", d.hasBom ? 1 : 0);
+        cli::printKV("DETECT_LINE_ENDING", d.lineEnding);
+        cli::printKV("DETECT_SAMPLE_CUT", d.sampleCut ? 1 : 0);
+        cli::printKV("DETECT_WEAK", d.weak ? 1 : 0);
+        cli::printKV("DETECT_NOTES", d.notes.join(QStringLiteral("; ")));
+        return 0;
     }
 
     if (cfg.benchRuns > 0 && cfg.kernel != "distance" && cfg.kernel != "prominence")

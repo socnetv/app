@@ -97,6 +97,7 @@ HEADERS += src/mainwindow.h \
     src/graph/filters/filter_spec.h \
     src/graph/io/graph_parse_sink.h \
     src/graph/io/format_registry.h \
+    src/graph/io/format_detect.h \
     src/graph/io/graph_parse_sink_graph.h \
     src/graph/io/table_export.h \
     src/graph/io/table_import.h \
@@ -181,6 +182,7 @@ SOURCES += src/main.cpp \
     src/graph/storage/graph_subgraphs.cpp \
     src/graph/io/graph_io.cpp \
     src/graph/io/format_registry.cpp \
+    src/graph/io/format_detect.cpp \
     src/graph/io/graph_parse_sink_graph.cpp \
     src/graph/io/table_export.cpp \
     src/graph/io/table_import.cpp \

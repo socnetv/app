@@ -115,6 +115,7 @@ set(GRAPH_SOURCES
     src/graph/storage/graph_subgraphs.cpp
     src/graph/io/graph_io.cpp
     src/graph/io/format_registry.cpp
+    src/graph/io/format_detect.cpp
     src/graph/io/graph_parse_sink_graph.cpp
     src/graph/io/table_export.cpp
     src/graph/io/table_import.cpp
