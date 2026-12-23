@@ -609,6 +609,93 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat)
             const bool ok = twoModeFromName(QString::fromLatin1(c.text), &mode);
             check(ok == c.ok && mode == c.mode, QStringLiteral("twoModeFromName('%1'): ok %2, got %3").arg(QString::fromLatin1(c.text)).arg(ok).arg(mode));
         }
+        // openRequestFromArguments(): the rules for combining the options.
+        {
+            const QStringList file{QStringLiteral("net.txt")};
+            const auto build = [&](const QStringList &files, const OpenArguments &args, OpenRequest *r)
+            {
+                QString error;
+                const bool ok = openRequestFromArguments(files, args, r, &error);
+                check(ok == error.isEmpty(), QStringLiteral("openRequestFromArguments: ok %1 but error '%2'").arg(ok).arg(error));
+                return ok;
+            };
+            OpenRequest r;
+            OpenArguments none;
+            check(build(file, none, &r) && !r.direct && r.encoding.isEmpty(), QStringLiteral("no options: not direct"));
+            check(build(QStringList(), none, &r), QStringLiteral("no options and no file is valid"));
+            OpenArguments enc;
+            enc.encoding = QStringLiteral("ISO-8859-1");
+            check(build(file, enc, &r) && !r.direct && r.encoding == QStringLiteral("ISO-8859-1"), QStringLiteral("--encoding alone presets the encoding"));
+            enc.encoding = QStringLiteral("nope");
+            check(!build(file, enc, &r), QStringLiteral("an unknown --encoding is an error"));
+            OpenArguments fmt;
+            fmt.format = QStringLiteral("adjacency");
+            fmt.delimiter = QStringLiteral("comma");
+            fmt.labels = QStringLiteral("1");
+            check(build(file, fmt, &r) && r.direct && !r.autoDetect && r.fileType == FileType::ADJACENCY &&
+                      r.delimiter == QStringLiteral(",") && r.labels == 1 && r.twoMode == 0,
+                  QStringLiteral("--format adjacency --delimiter comma --labels 1"));
+            fmt.format = QStringLiteral("auto");
+            check(build(file, fmt, &r) && r.direct && r.autoDetect, QStringLiteral("--format auto"));
+            check(!build(QStringList(), fmt, &r), QStringLiteral("--format without a file is an error"));
+            OpenArguments noFormat;
+            noFormat.delimiter = QStringLiteral("comma");
+            check(!build(file, noFormat, &r), QStringLiteral("--delimiter without --format is an error"));
+            noFormat = OpenArguments();
+            noFormat.gdeltColorByTone = true;
+            check(!build(file, noFormat, &r), QStringLiteral("--gdelt-color-by-tone without --format is an error"));
+            OpenArguments bad;
+            bad.format = QStringLiteral("csv");
+            check(!build(file, bad, &r), QStringLiteral("an unknown --format is an error"));
+            bad.format = QStringLiteral("adjacency");
+            bad.labels = QStringLiteral("maybe");
+            check(!build(file, bad, &r), QStringLiteral("--labels maybe is an error"));
+            bad.labels = QString();
+            bad.twoMode = QStringLiteral("both");
+            check(!build(file, bad, &r), QStringLiteral("--two-mode both is an error"));
+            bad.twoMode = QStringLiteral("event");
+            bad.delimiter = QStringLiteral("");
+            check(!build(file, bad, &r), QStringLiteral("an empty --delimiter is an error"));
+            OpenArguments two;
+            two.format = QStringLiteral("twomode");
+            two.twoMode = QStringLiteral("person");
+            check(build(file, two, &r) && r.fileType == FileType::TWOMODE && r.twoMode == 2, QStringLiteral("--two-mode person"));
+            OpenArguments gk;
+            gk.format = QStringLiteral("gdelt_gkg");
+            gk.gdeltEntity = QStringLiteral("themes");
+            gk.gdeltMinWeight = QStringLiteral("3");
+            gk.gdeltMaxEntities = QStringLiteral("0");
+            gk.gdeltColorByTone = true;
+            check(build(QStringList{QStringLiteral("a.csv"), QStringLiteral("b.csv")}, gk, &r) && r.files.size() == 2 && r.gdeltOptionsGiven &&
+                      r.gdelt.entity == GdeltGkg::EntityType::Themes && r.gdelt.minEdgeWeight == 3 && r.gdelt.maxEntitiesPerArticle == 0 && r.gdelt.colorByTone,
+                  QStringLiteral("GDELT GKG options"));
+            gk.gdeltEntity = QStringLiteral("cats");
+            check(!build(file, gk, &r), QStringLiteral("--gdelt-entity cats is an error"));
+            gk.gdeltEntity = QString();
+            gk.gdeltMinWeight = QStringLiteral("0");
+            check(!build(file, gk, &r), QStringLiteral("--gdelt-min-weight 0 is an error"));
+            gk.gdeltMinWeight = QStringLiteral("x");
+            check(!build(file, gk, &r), QStringLiteral("--gdelt-min-weight x is an error"));
+            gk.gdeltMinWeight = QString();
+            gk.gdeltMaxEntities = QStringLiteral("-1");
+            check(!build(file, gk, &r), QStringLiteral("--gdelt-max-entities -1 is an error"));
+            OpenArguments ev;
+            ev.format = QStringLiteral("gdelt_events");
+            ev.gdeltActors = QStringLiteral("country");
+            ev.gdeltWeight = QStringLiteral("goldstein");
+            ev.gdeltEventClass = QStringLiteral("conflict");
+            ev.gdeltRootOnly = true;
+            ev.gdeltUndirected = true;
+            ev.gdeltMinWeight = QStringLiteral("2");
+            check(build(file, ev, &r) && r.gdeltEvents.actors == GdeltEvents::ActorLevel::Country && r.gdeltEvents.weight == GdeltEvents::WeightMode::MeanGoldstein &&
+                      r.gdeltEvents.eventClass == GdeltEvents::EventClass::Conflict && r.gdeltEvents.rootOnly && !r.gdeltEvents.directed && r.gdeltEvents.minEdgeWeight == 2,
+                  QStringLiteral("GDELT event options"));
+            ev.gdeltWeight = QStringLiteral("mean");
+            check(!build(file, ev, &r), QStringLiteral("--gdelt-weight mean is an error"));
+            OpenArguments defaults;
+            defaults.format = QStringLiteral("gdelt_events");
+            check(build(file, defaults, &r) && r.gdeltEvents.directed && !r.gdeltOptionsGiven, QStringLiteral("event options default to directed"));
+        }
         check(!validDelimiterNames().isEmpty() && !validTwoModeNames().isEmpty(), QStringLiteral("a valid-values text is empty"));
         printKV("OPTION_CASES", formatArgs.size() + delimiters.size() + modes.size());
     }

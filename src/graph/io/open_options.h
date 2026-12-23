@@ -16,6 +16,9 @@
 #include <QString>
 #include <QStringList>
 
+#include "gdelt/gdelt_events.h"
+#include "gdelt/gdelt_gkg.h"
+
 namespace SocNetV::IO
 {
 
@@ -72,5 +75,58 @@ bool twoModeFromName(const QString &text, int *mode);
 
 /// The values twoModeFromName() accepts, for the error text.
 QString validTwoModeNames();
+
+/**
+ * @brief The raw text of the command-line options that open a network (`--format`, `--encoding`,
+ *        `--delimiter`, `--labels`, `--two-mode`, `--gdelt-*`). A null QString means the option was not given.
+ */
+struct OpenArguments
+{
+    QString format;
+    QString encoding;
+    QString delimiter;
+    QString labels;
+    QString twoMode;
+    QString gdeltEntity;
+    QString gdeltMinWeight;
+    QString gdeltMaxEntities;
+    QString gdeltActors;
+    QString gdeltWeight;
+    QString gdeltEventClass;
+    bool gdeltColorByTone = false;
+    bool gdeltRootOnly = false;
+    bool gdeltUndirected = false;
+    bool gdeltColorByGoldstein = false;
+};
+
+/**
+ * @brief A request to open one network, as made by the command line: the files and the choices that
+ *        were given. Anything left empty (or -1) is filled from detection when the file is opened.
+ */
+struct OpenRequest
+{
+    QStringList files;         ///< the first is the main file; a GDELT format reads all of them into one network
+    bool direct = false;       ///< --format was given: open without any dialog
+    bool autoDetect = false;   ///< --format auto: take the format from detection
+    int fileType = -1;         ///< the FileType, when direct and not autoDetect
+    QString encoding;          ///< empty: detect
+    QString delimiter;         ///< empty: detect (a certain delimiter), else space or tab
+    int twoMode = 0;           ///< 0: bipartite
+    int labels = -1;           ///< -1: detect; 0 or 1
+    GdeltGkg::Options gdelt;             ///< GKG options, when given
+    GdeltEvents::Options gdeltEvents;    ///< event options, when given
+    bool gdeltOptionsGiven = false;      ///< any --gdelt-* option was given
+};
+
+/**
+ * @brief Checks the command-line options that open a network and builds the request.
+ *
+ * Rules: `--format` needs a file; `--delimiter`, `--labels`, `--two-mode` and the `--gdelt-*` options
+ * need `--format`; `--encoding` alone is valid (it only presets the encoding); every value must be valid.
+ *
+ * @param error on failure, one line with the offending option and its valid values
+ * @return false if an option or value is invalid; then @p request is unchanged.
+ */
+bool openRequestFromArguments(const QStringList &files, const OpenArguments &arguments, OpenRequest *request, QString *error);
 
 } // namespace SocNetV::IO
