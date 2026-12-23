@@ -513,6 +513,45 @@ Notes:
 
 ---
 
+## Format Detection Kernel
+
+* Kernel: `format_detect`
+* JSON schema: `schema = 12`
+
+Protects the file format detection (WS8 W8.7): which format, encoding, delimiter and line ending a
+file has, from its first 64 KB and its name. The manifest lists the true format of each of the 85
+files in `src/data/` (79 networks, 6 GDELT files), and the other formats whose parsers also load the
+file; `scripts/format_detect_loads_as.py` writes and checks it by loading every file with every `-f`.
+
+Sections:
+
+* `manifest` — the result for each manifest file. A file passes when its format is the top candidate
+  (for a file other parsers also accept, at least one of the candidates).
+* `bytes` — byte-level cases built in memory: byte order marks (UTF-8, UTF-16, UTF-32), UTF-16 without
+  one, invalid UTF-8, a sample cut inside a character, zip, gzip, bzip2, xz, 7-zip, zstd, PDF, PNG,
+  JPEG, GIF, SQLite, OLE2, ELF, Mach-O and Windows executables, binary data, and the line endings.
+* `text` — text-level cases: every signature (GraphML, Pajek, UCINET DL, GML, GraphViz, GDELT; GEXF,
+  GDF, VNA, JSON and other XML as unsupported), delimiters, matrix shapes, the edge lists, header rows,
+  empty fields, prose, a name that disagrees with the content.
+* `variants` — every manifest file with a UTF-8 byte order mark, as UTF-16 and UTF-32, with CRLF and
+  CR line endings, and under other extensions; the format must not change (for the numeric formats
+  it must stay among the candidates).
+* `sweep` — every prefix of every file (each length below 256, then every 97th) and 800 random
+  buffers from a fixed seed; each is detected twice and the two results must be identical.
+
+Any failed case makes the exit status 1, with or without a baseline. `--compare-json` compares the
+whole result, so a change in ranking or notes shows up even if every case still passes.
+
+Cross-checks in `run_golden_compares.sh`: `scripts/format_detect_loads_as.py --check` (the labels
+load), and `scripts/format_detect_independent.py`, a classifier written in Python that shares no code
+with SocNetV and must agree with the labels, the kernel's top candidate for each file, and
+`--detect-format` on the variants.
+
+Update the baseline with `./scripts/run_golden_compares.sh --update` after a deliberate change to the
+rules, and review the diff.
+
+---
+
 ## GDELT Kernel
 
 * Kernel: `gdelt`
@@ -711,6 +750,17 @@ Self-check of the file format registry (`src/graph/io/format_registry.*`, WS8). 
 
 `run_golden_compares.sh` runs it once.
 
+---
+
+#### `--detect-format`
+
+With `-i <file>`, prints what the file format detection (`src/graph/io/format_detect.*`, WS8) finds,
+without loading the file: `DETECT_KIND` (`network`, `unsupported`, `not-text`, `empty`),
+`DETECT_CANDIDATES` (registry ids with scores, best first), `DETECT_NAME` (what an unsupported or
+non-text file is), `DETECT_ENCODING`, `DETECT_BOM`, `DETECT_LINE_ENDING`, `DETECT_DELIMITER`,
+`DETECT_COLUMNS`, `DETECT_ROWS`, `DETECT_LABELS`, `DETECT_WEAK` (no signature or shape matched),
+`DETECT_SAMPLE_CUT` and `DETECT_NOTES`. Needs no `-f`. Exit status 0.
+
 ### Kernel selection
 
 #### `--kernel <name>`
@@ -730,6 +780,7 @@ Supported kernels:
 * `vertex_connectivity` — schema v9
 * `signed` — schema v10
 * `gdelt` — schema v11
+* `format_detect` — schema v12 (reads a manifest, not a network; see below)
 
 Examples:
 
@@ -1096,6 +1147,22 @@ Notes:
   the kernel's own section above.
 * On a negative cycle, per-vertex values in both sections are not meaningful — check
   `negative_cycle_detected` in each section before trusting any value there.
+
+---
+
+### `--kernel format_detect` (schema v12)
+
+Allowed:
+
+* `-i <manifest>` — the manifest, `src/tools/baselines/format_detect/manifest.tsv`, not a network file;
+  `-f` is ignored and nothing is loaded
+* `--detect-data-dir DIR` — the folder the manifest's file names are relative to (default: `src/data`,
+  found from the manifest's folder)
+* `--dump-json`, `--compare-json`
+
+Not applicable: `-c`, `-w`, `-x`, `-k`, `--bench`.
+
+See "Format Detection Kernel" below.
 
 ---
 

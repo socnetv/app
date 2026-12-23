@@ -37,9 +37,8 @@ workstream.
 ## Status
 
 🚧 In progress (updated 2026-12-23). Done: W8.1 (uniform parse signature), W8.2 (the format registry),
-W8.5 (every `MainWindow`, `Graph` and CLI lookup reads the registry). W8.7 (format detection): the
-helper and its four rule tiers are committed; the `format_detect` kernel, the independent classifier
-and the docs are next. Not started: W8.8–W8.10 (the dialog, the GDELT hand-off, cleanup) and
+W8.5 (every `MainWindow`, `Graph` and CLI lookup reads the registry), W8.7 (format detection: the
+helper, the `format_detect` kernel and the independent classifier). Not started: W8.8–W8.10 (the dialog, the GDELT hand-off, cleanup) and
 W8.3, W8.4, W8.6 (dispatch migration and the GML/TWO-MODE export gap).
 
 History: amended 2026-12-21 (GDELT formats added to the format list, the file-open flow added as
@@ -156,15 +155,19 @@ in sync — the GML/TWOMODE export gap above is exactly the kind of drift this p
   because it is how a user opens a simple or weighted edge list with those extensions; only `.xml` and
   `.adj`, which the old code asked about although it handled them, now open directly.
 
-- **W8.7 (in progress, 2026-12-23):** `src/graph/io/format_detect.{h,cpp}` (QtCore only) and
-  `socnetv-cli --detect-format -i FILE`. Done, one commit each: the manifest of the 85 data files
+- **W8.7 (done, 2026-12-23):** `src/graph/io/format_detect.{h,cpp}` (QtCore only) and
+  `socnetv-cli --detect-format -i FILE`. One commit each: the manifest of the 85 data files
   (`src/tools/baselines/format_detect/`, labels checked by loading every file with every `-f`, by
   `scripts/format_detect_loads_as.py`); the byte tier (byte order marks, UTF-16 without one, invalid
   UTF-8, archives, documents, images, executables, binary data); the signature rules (GraphML, Pajek,
   UCINET DL, GML, GraphViz, both GDELT formats; recognised but unsupported GEXF, GDF, VNA, JSON and other
   XML; GDELT zips by the name of their first entry); the delimiter, matrix and list rules with the
-  extension as tie-break. All 85 files are detected correctly at top-1. Left: the `format_detect` kernel
-  with the run-time variants and the robustness sweep, the independent classifier, and the docs.
+  extension as tie-break. All 85 files are detected correctly at top-1. The twelfth kernel,
+  `format_detect` (schema v12), runs the manifest, 52 byte cases, 80 text cases, 1,145 run-time variants
+  and a sweep of 17,010 prefixes and 800 random buffers, against a committed baseline in
+  `run_golden_compares.sh`; it was also run under AddressSanitizer and UndefinedBehaviorSanitizer
+  (clean). A Python classifier that shares no code with SocNetV agrees with the labels, the kernel and
+  the CLI on every variant. The docs list twelve kernel families.
 
 ## What Remains Open
 
@@ -418,7 +421,7 @@ A new `socnetv-cli` kernel `format_detect` (schema v12, the twelfth family):
   extension swapped, a GraphML file named `.csv`, a ragged matrix, an empty file, a binary file, a zip,
   and a gzip header.
 - An independent script (Python, sharing no code with SocNetV) classifies the same files and must agree.
-- Update the "eleven kernel families" line in the docs to twelve.
+- Update the "eleven kernel families" line in the docs to twelve (done).
 
 ### Open network dialog layout (W8.8)
 
@@ -630,9 +633,9 @@ first-field check off.
    in `run_golden_compares.sh`. Also run once under AddressSanitizer and UndefinedBehaviorSanitizer
    (a separate build): clean. Negative controls that make it fail: the Pajek rule off, the extension
    weighted 60 instead of 15, the UTF-16 rule off.
-6. The Python classifier and the cross-check in `run_golden_compares.sh`. **Done** (see below).
+6. The Python classifier and the cross-check in `run_golden_compares.sh`. **Done** (`9c251b93`).
 7. Docs: "eleven" kernel families becomes twelve, the CLI regression tool document, this roadmap.
-   Carries `[ci]`.
+   Carries `[ci]`. **Done.**
 
 **As built (differences from the plan above):**
 - Mach-O executables (all four byte orders and sizes, and fat binaries) are recognised as well; `MZ` counts

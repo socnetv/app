@@ -29,7 +29,7 @@ Algorithm slices / engines
 └── matrices
 ```
 
-The `Graph` object is a façade and state coordinator — not a monolith. Algorithm logic lives in dedicated slices under `src/graph/`. A headless CLI regression harness (11 kernels) guards against silent regressions.
+The `Graph` object is a façade and state coordinator — not a monolith. Algorithm logic lives in dedicated slices under `src/graph/`. A headless CLI regression harness (12 kernels) guards against silent regressions.
 
 ---
 
@@ -71,7 +71,7 @@ hand-maintained per-format switch statements, and replace the chain of file-open
 "Open network" dialog (#314).
 
 **In progress:** the format registry (`src/graph/io/format_registry.*`) and the lookups that read it
-(W8.1, W8.2, W8.5) are done; format detection (W8.7) is built and being verified. Next: the dialog
+(W8.1, W8.2, W8.5) and format detection (W8.7) are done. Next: the dialog
 (W8.8), the GDELT hand-off (W8.9), cleanup (W8.10), then the parse and export dispatch (W8.3, W8.4, W8.6).
 
 ---
@@ -187,7 +187,7 @@ WS18 (signed networks) — see its own entry above for current status, not dupli
 renamed release is tagged.
 
 **In progress:** WS8 (IO layer stabilization) — the format registry, the lookups that read it and the
-detection helper are in; the Open network dialog and the parse/export dispatch are next.
+format detection are in; the Open network dialog and the parse/export dispatch are next.
 
 **Ongoing, demand-driven (no fixed end state):** WS10 (canvas rendering — Phase 1/#250/#260
 shipped, rest of the checklist open-ended), WS11 (algorithm additions — #7/#272 shipped, backlog
