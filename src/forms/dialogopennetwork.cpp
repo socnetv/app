@@ -38,6 +38,7 @@
 #include "../graph/io/format_registry.h"
 #include "../graph/io/text_decode.h"
 
+SOCNETV_USE_NAMESPACE
 using namespace SocNetV::IO;
 
 namespace
