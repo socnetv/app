@@ -38,6 +38,7 @@
 
 #include "global.h"
 #include "forms/dialoggdeltimport.h"
+#include "graph/io/open_options.h"
 #include "graph/filters/filter_condition.h"
 
 // WS7 MW0: declared here since mainwindow.h is included by every src/mainwindow/<domain>/ slice
@@ -188,6 +189,8 @@ public slots:
     void slotNetworkFileRecentUpdateActions();
     bool slotNetworkFilePreview(const QString &, const int &);
     void slotNetworkFileLoad (const QString &fileNameToLoad, const QString &codeName, const int &fileFormat);
+    void loadNetworkFile(const QString &fileNameToLoad, const SocNetV::IO::OpenChoices &choices);
+    SocNetV::IO::OpenChoices askOpenChoices(const QString &codecName, const int &fileFormat);
     void slotNetworkFileLoaded(const int &type,
                                const QString &fName=QString(),
                                const QString &netName=QString(),

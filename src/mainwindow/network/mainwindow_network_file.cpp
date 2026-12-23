@@ -584,13 +584,22 @@ void MainWindow::slotNetworkFileLoad(const QString &fileNameToLoad,
                                      const QString &codecName,
                                      const int &fileFormat)
 {
-    qCDebug(lcMainWindow) << "Request to to load the file:" << fileNameToLoad
-             << "codecName" << codecName
-             << "fileFormat" << fileFormat;
+    // The preview dialog and the Import entries that have no options dialog yet land here.
+    loadNetworkFile(fileNameToLoad, askOpenChoices(codecName, fileFormat));
+}
 
-    initApp();
+/**
+ * @brief Asks, with message boxes, for the options a format needs: the two-mode import mode, whether
+ *        an adjacency matrix has node labels, and the column delimiter of adjacency and edge lists.
+ *
+ * Used by the entry points that do not show the Open network dialog.
+ */
+SocNetV::IO::OpenChoices MainWindow::askOpenChoices(const QString &codecName, const int &fileFormat)
+{
+    SocNetV::IO::OpenChoices choices;
+    choices.codecName = codecName;
+    choices.fileFormat = fileFormat;
 
-    userSelectedCodecName = codecName; // var for future use in a Settings dialog
     QString delimiter = QString();
     int sm_two_mode = 0;
     int sm_has_labels = 0;
@@ -684,6 +693,38 @@ void MainWindow::slotNetworkFileLoad(const QString &fileNameToLoad,
         qCDebug(lcMainWindow) << "selected delimiter" << delimiter;
     }
 
+    choices.delimiter = delimiter;
+    choices.twoMode = sm_two_mode;
+    choices.hasLabels = sm_has_labels != 0;
+    return choices;
+}
+
+/**
+ * @brief Loads the given network file with the given choices.
+ *
+ * Calls initApp(), then Graph::loadFile(). The load runs on the parser thread; the result arrives
+ * in slotNetworkFileLoaded().
+ */
+void MainWindow::loadNetworkFile(const QString &fileNameToLoad, const SocNetV::IO::OpenChoices &choices)
+{
+    qCDebug(lcMainWindow) << "Request to to load the file:" << fileNameToLoad
+                          << "codecName" << choices.codecName
+                          << "fileFormat" << choices.fileFormat;
+
+    initApp();
+
+    userSelectedCodecName = choices.codecName; // var for future use in a Settings dialog
+
+    // Columnar formats read an empty delimiter as space or tab.
+    QString delimiter = choices.delimiter;
+    if (delimiter.isEmpty() &&
+        (choices.fileFormat == FileType::ADJACENCY ||
+         choices.fileFormat == FileType::EDGELIST_SIMPLE ||
+         choices.fileFormat == FileType::EDGELIST_WEIGHTED))
+    {
+        delimiter = QStringLiteral(" ");
+    }
+
     // Change the cursor to wait cursor
     QApplication::setOverrideCursor(QCursor(Qt::WaitCursor));
 
@@ -691,11 +732,11 @@ void MainWindow::slotNetworkFileLoad(const QString &fileNameToLoad,
 
     activeGraph->loadFile(
         fileNameToLoad,
-        codecName,
-        fileFormat,
+        choices.codecName,
+        choices.fileFormat,
         delimiter,
-        sm_two_mode,
-        sm_has_labels);
+        choices.twoMode,
+        choices.hasLabels ? 1 : 0);
 }
 
 /**

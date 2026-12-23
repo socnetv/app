@@ -99,6 +99,7 @@ HEADERS += src/mainwindow.h \
     src/graph/io/format_registry.h \
     src/graph/io/format_detect.h \
     src/graph/io/text_decode.h \
+    src/graph/io/open_options.h \
     src/graph/io/graph_parse_sink_graph.h \
     src/graph/io/table_export.h \
     src/graph/io/table_import.h \

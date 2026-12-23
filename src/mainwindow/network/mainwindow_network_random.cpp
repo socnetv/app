@@ -73,7 +73,12 @@ void MainWindow::slotNetworkDataSetRecreate(const QString m_fileName)
     // The data sets are written in the formats of the Recreate menu; the extension tells which.
     const int fileFormat = SocNetV::IO::defaultFormatForFileName(m_fileName);
 
-    slotNetworkFileLoad(appSettings["dataDir"] + m_fileName, "UTF-8", fileFormat);
+    // Load with the defaults: UTF-8, a two-mode set as a bipartite graph, no prompts.
+    SocNetV::IO::OpenChoices choices;
+    choices.fileFormat = fileFormat;
+    if (fileFormat == FileType::TWOMODE)
+        choices.twoMode = 1;
+    loadNetworkFile(appSettings["dataDir"] + m_fileName, choices);
 }
 
 /**
