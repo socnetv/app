@@ -624,10 +624,13 @@ first-field check off.
    run from a scratch script until commit 5). **Done** (`2702e7e5`).
 3. Text signature tier (XML, Pajek, DL, GML, GraphViz, VNA, GDF, JSON, GDELT). **Done** (`8aae089a`).
 4. Delimited-text tier and ranking. **Done** (`b2f6301b`).
-5. The kernel, the baseline and the variants; CMake and `.pro` entries. The scratch scripts that stand
-   in for it so far (53 byte cases, about 1,100 text and variant cases, the 85-file manifest check)
-   become its cases.
-6. The Python classifier and the cross-check in `run_golden_compares.sh`.
+5. The kernel, the baseline and the variants; CMake entry (the `.pro` does not build the CLI). **Done**
+   (`9b7fc383`): 85 manifest files, 52 byte cases, 80 text cases, 1,145 variants, a sweep of 17,010
+   prefixes and 800 random buffers (deterministic: each is detected twice), and a baseline JSON compared
+   in `run_golden_compares.sh`. Also run once under AddressSanitizer and UndefinedBehaviorSanitizer
+   (a separate build): clean. Negative controls that make it fail: the Pajek rule off, the extension
+   weighted 60 instead of 15, the UTF-16 rule off.
+6. The Python classifier and the cross-check in `run_golden_compares.sh`. **Done** (see below).
 7. Docs: "eleven" kernel families becomes twelve, the CLI regression tool document, this roadmap.
    Carries `[ci]`.
 

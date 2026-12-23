@@ -1256,6 +1256,16 @@ else
       echo "[FAIL] format_detect manifest labels"
       FAILS=$((FAILS+1))
     fi
+    # An independent classifier (Python, no shared code) must agree with the labels, the kernel's
+    # top candidate for each file, and the CLI on run-time variants of every file.
+    echo "==> format_detect independent classifier"
+    if indep_out=$(SOCNETV_CLI="$CLI" python3 -I "${ROOT_DIR}/scripts/format_detect_independent.py"); then
+      echo "$indep_out" | tail -3
+    else
+      echo "$indep_out" | tail -25
+      echo "[FAIL] format_detect independent classifier"
+      FAILS=$((FAILS+1))
+    fi
   fi
 fi
 
