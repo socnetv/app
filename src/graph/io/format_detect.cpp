@@ -9,10 +9,13 @@
  */
 
 #include "format_detect.h"
+#include "format_registry.h"
 #include "global.h"
 
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonDocument>
+#include <QRegularExpression>
 #include <QStringConverter>
 
 namespace SocNetV::IO
@@ -199,6 +202,401 @@ QString decodeUtf(const QByteArray &bytes, QStringConverter::Encoding encoding, 
     return text;
 }
 
+
+void addCandidate(DetectionResult &r, int fileType, int score, const QString &why)
+{
+    r.candidates.append({fileType, score, why});
+    r.weak = false;
+}
+
+/// A line of the sample: as read, and as the parsers see it (simplified, so tabs become spaces).
+struct SampleLine
+{
+    QString raw;
+    QString simple;
+};
+
+/// The first `limit` lines that are neither blank nor a comment (as Parser::isComment() decides:
+/// '#', '%', '//', '/*').
+QList<SampleLine> significantLines(const QString &text, int limit)
+{
+    QList<SampleLine> lines;
+    int start = 0;
+    const int n = text.size();
+    while (start <= n && lines.size() < limit)
+    {
+        int end = start;
+        while (end < n && text.at(end) != QLatin1Char('\n') && text.at(end) != QLatin1Char('\r'))
+            ++end;
+        const QString raw = text.mid(start, end - start);
+        const QString simple = raw.simplified();
+        if (!(simple.isEmpty() || simple.startsWith(QLatin1Char('#')) || simple.startsWith(QLatin1Char('%')) ||
+              simple.startsWith(QLatin1String("//")) || simple.startsWith(QLatin1String("/*"))))
+            lines.append({raw, simple});
+        if (end >= n)
+            break;
+        start = end + ((text.at(end) == QLatin1Char('\r') && end + 1 < n && text.at(end + 1) == QLatin1Char('\n')) ? 2 : 1);
+    }
+    return lines;
+}
+
+/// The first tokens of a DOT or GML file: words, quoted strings (kept with their quotes) and the
+/// brackets '[' ']' '{' '}'. Comments are skipped: '//' and '/* */' anywhere, and '#' or '%' at the
+/// start of a line.
+QStringList leadingTokens(const QString &text, int count)
+{
+    QStringList tokens;
+    const int n = text.size();
+    int i = 0;
+    bool lineStart = true;
+    while (i < n && tokens.size() < count)
+    {
+        const QChar c = text.at(i);
+        if (c == QLatin1Char('\n') || c == QLatin1Char('\r'))
+        {
+            lineStart = true;
+            ++i;
+            continue;
+        }
+        if (c.isSpace())
+        {
+            ++i;
+            continue;
+        }
+        if (lineStart && (c == QLatin1Char('#') || c == QLatin1Char('%')))
+        {
+            while (i < n && text.at(i) != QLatin1Char('\n') && text.at(i) != QLatin1Char('\r'))
+                ++i;
+            continue;
+        }
+        lineStart = false;
+        if (c == QLatin1Char('/') && i + 1 < n && text.at(i + 1) == QLatin1Char('/'))
+        {
+            while (i < n && text.at(i) != QLatin1Char('\n') && text.at(i) != QLatin1Char('\r'))
+                ++i;
+            continue;
+        }
+        if (c == QLatin1Char('/') && i + 1 < n && text.at(i + 1) == QLatin1Char('*'))
+        {
+            const int close = text.indexOf(QLatin1String("*/"), i + 2);
+            if (close < 0)
+                break;
+            i = close + 2;
+            continue;
+        }
+        if (c == QLatin1Char('[') || c == QLatin1Char(']') || c == QLatin1Char('{') || c == QLatin1Char('}'))
+        {
+            tokens << QString(c);
+            ++i;
+            continue;
+        }
+        if (c == QLatin1Char('"'))
+        {
+            int j = i + 1;
+            while (j < n && text.at(j) != QLatin1Char('"'))
+                j += (text.at(j) == QLatin1Char('\\') && j + 1 < n) ? 2 : 1;
+            tokens << text.mid(i, qMin(j + 1, n) - i);
+            i = j + 1;
+            continue;
+        }
+        int j = i;
+        while (j < n && !text.at(j).isSpace() && text.at(j) != QLatin1Char('[') && text.at(j) != QLatin1Char(']') &&
+               text.at(j) != QLatin1Char('{') && text.at(j) != QLatin1Char('}') && text.at(j) != QLatin1Char('"'))
+            ++j;
+        tokens << text.mid(i, j - i);
+        i = j;
+    }
+    return tokens;
+}
+
+bool tokenIs(const QStringList &tokens, int index, const char *word)
+{
+    return index < tokens.size() && tokens.at(index).compare(QLatin1String(word), Qt::CaseInsensitive) == 0;
+}
+
+/// XML: the root element's local name, or empty. Skips the XML declaration, comments, processing
+/// instructions and the DOCTYPE. `declaredEncoding` receives the declaration's encoding, if any.
+QString xmlRootElement(const QString &text, QString *declaredEncoding)
+{
+    int i = 0;
+    const int n = text.size();
+    while (i < n)
+    {
+        while (i < n && text.at(i).isSpace())
+            ++i;
+        if (i >= n || text.at(i) != QLatin1Char('<'))
+            return QString();
+        if (text.mid(i, 5) == QLatin1String("<?xml") && i + 5 < n && !text.at(i + 5).isLetterOrNumber())
+        {
+            const int close = text.indexOf(QLatin1String("?>"), i);
+            if (close < 0)
+                return QString();
+            static const QRegularExpression enc(QStringLiteral("encoding\\s*=\\s*[\"']([^\"']+)[\"']"));
+            const QRegularExpressionMatch m = enc.match(text.mid(i, close - i));
+            if (m.hasMatch() && declaredEncoding)
+                *declaredEncoding = m.captured(1);
+            i = close + 2;
+        }
+        else if (text.mid(i, 2) == QLatin1String("<?"))
+        {
+            const int close = text.indexOf(QLatin1String("?>"), i);
+            if (close < 0)
+                return QString();
+            i = close + 2;
+        }
+        else if (text.mid(i, 4) == QLatin1String("<!--"))
+        {
+            const int close = text.indexOf(QLatin1String("-->"), i + 4);
+            if (close < 0)
+                return QString();
+            i = close + 3;
+        }
+        else if (text.mid(i, 9).compare(QLatin1String("<!DOCTYPE"), Qt::CaseInsensitive) == 0)
+        {
+            // The DOCTYPE may hold an internal subset in [ ... ].
+            int j = i + 9;
+            int depth = 0;
+            while (j < n && !(text.at(j) == QLatin1Char('>') && depth == 0))
+            {
+                if (text.at(j) == QLatin1Char('['))
+                    ++depth;
+                else if (text.at(j) == QLatin1Char(']'))
+                    --depth;
+                ++j;
+            }
+            if (j >= n)
+                return QString();
+            i = j + 1;
+        }
+        else
+        {
+            int j = i + 1;
+            while (j < n && !text.at(j).isSpace() && text.at(j) != QLatin1Char('>') && text.at(j) != QLatin1Char('/'))
+                ++j;
+            const QString name = text.mid(i + 1, j - i - 1);
+            return name.mid(name.lastIndexOf(QLatin1Char(':')) + 1); // drop a namespace prefix
+        }
+    }
+    return QString();
+}
+
+bool nameEndsWith(const QString &fileName, const char *suffix)
+{
+    return fileName.endsWith(QLatin1String(suffix), Qt::CaseInsensitive);
+}
+
+void setUnsupported(DetectionResult &r, const QString &name)
+{
+    r.kind = DetectionResult::Unsupported;
+    r.unsupportedName = name;
+    r.weak = false;
+}
+
+/// The signature rules of the text tier. Returns true if one decided the format.
+bool detectBySignature(DetectionResult &r, const QString &text, const QString &fileName)
+{
+    // --- XML: GraphML, GEXF -------------------------------------------------
+    {
+        int k = 0;
+        while (k < text.size() && text.at(k).isSpace())
+            ++k;
+        if (k < text.size() && text.at(k) == QLatin1Char('<'))
+        {
+            QString declared;
+            const QString root = xmlRootElement(text, &declared);
+            if (!declared.isEmpty())
+            {
+                const QString d = declared.toUpper().remove(QLatin1Char('-')).remove(QLatin1Char('_'));
+                const QString e = r.encoding.toUpper().remove(QLatin1Char('-')).remove(QLatin1Char('_'));
+                if (d != e && !(d == QLatin1String("UTF16") && e.startsWith(QLatin1String("UTF16"))) &&
+                    !(d == QLatin1String("UTF32") && e.startsWith(QLatin1String("UTF32"))))
+                    r.notes << QStringLiteral("the XML declaration says %1; the bytes look like %2").arg(declared, r.encoding);
+            }
+            if (root.compare(QLatin1String("graphml"), Qt::CaseInsensitive) == 0)
+            {
+                addCandidate(r, FileType::GRAPHML, 100, QStringLiteral("<graphml> root element"));
+                return true;
+            }
+            if (root.compare(QLatin1String("gexf"), Qt::CaseInsensitive) == 0)
+            {
+                setUnsupported(r, QStringLiteral("GEXF"));
+                return true;
+            }
+            if (!root.isEmpty())
+            {
+                setUnsupported(r, QStringLiteral("XML document (<%1>)").arg(root.left(40)));
+                return true;
+            }
+            r.notes << QStringLiteral("looks like XML but no root element is in the sample");
+            return false;
+        }
+    }
+
+    // --- JSON ---------------------------------------------------------------
+    {
+        int k = 0;
+        while (k < text.size() && text.at(k).isSpace())
+            ++k;
+        if (k < text.size() && (text.at(k) == QLatin1Char('{') || text.at(k) == QLatin1Char('[')))
+        {
+            bool json = false;
+            if (!r.sampleCut)
+                json = QJsonDocument::fromJson(text.toUtf8()).isNull() == false;
+            else
+            {
+                int m = k + 1;
+                while (m < text.size() && text.at(m).isSpace())
+                    ++m;
+                json = m < text.size() && (text.at(m) == QLatin1Char('"') || text.at(m) == QLatin1Char('{') ||
+                                           text.at(m) == QLatin1Char('[') || text.at(m) == QLatin1Char(']') ||
+                                           text.at(m) == QLatin1Char('}') || text.at(m).isDigit());
+            }
+            if (json)
+            {
+                setUnsupported(r, QStringLiteral("JSON"));
+                return true;
+            }
+        }
+    }
+
+    const QList<SampleLine> lines = significantLines(text, 200);
+    r.rows = lines.size();
+    if (lines.isEmpty())
+    {
+        r.notes << QStringLiteral("only blank and comment lines");
+        return false;
+    }
+    const QString &first = lines.first().simple;
+
+    // --- Pajek, VNA, GDF, UCINET DL: the first significant line --------------
+    if (first.startsWith(QLatin1String("*network"), Qt::CaseInsensitive) ||
+        first.startsWith(QLatin1String("*vertices"), Qt::CaseInsensitive))
+    {
+        addCandidate(r, FileType::PAJEK, 100, QStringLiteral("first line starts with *Network or *Vertices"));
+        return true;
+    }
+    if (first.startsWith(QLatin1String("*node data"), Qt::CaseInsensitive) ||
+        first.startsWith(QLatin1String("*tie data"), Qt::CaseInsensitive))
+    {
+        setUnsupported(r, QStringLiteral("VNA (NetDraw)"));
+        return true;
+    }
+    if (first.startsWith(QLatin1String("nodedef>"), Qt::CaseInsensitive))
+    {
+        setUnsupported(r, QStringLiteral("GDF (GUESS)"));
+        return true;
+    }
+    static const QRegularExpression dlStart(QStringLiteral("^dl(?![A-Za-z0-9_])"), QRegularExpression::CaseInsensitiveOption);
+    if (dlStart.match(first).hasMatch())
+    {
+        addCandidate(r, FileType::UCINET, 100, QStringLiteral("first line starts with DL"));
+        static const QRegularExpression format(QStringLiteral("^format\\s*=\\s*([A-Za-z0-9]+)"),
+                                               QRegularExpression::CaseInsensitiveOption);
+        static const QRegularExpression dims(QStringLiteral("\\b(NR|NC)\\s*="), QRegularExpression::CaseInsensitiveOption);
+        for (int i = 0; i < lines.size() && i < 30; ++i)
+        {
+            QString compact = lines.at(i).simple;
+            compact.remove(QLatin1Char(' '));
+            const QRegularExpressionMatch m = format.match(compact);
+            if (m.hasMatch() && m.captured(1).compare(QLatin1String("FULLMATRIX"), Qt::CaseInsensitive) != 0 &&
+                m.captured(1).compare(QLatin1String("EDGELIST1"), Qt::CaseInsensitive) != 0)
+                r.notes << QStringLiteral("DL format %1 is not supported (FULLMATRIX and EDGELIST1 are)").arg(m.captured(1));
+        }
+        if (dims.match(first).hasMatch())
+            r.notes << QStringLiteral("two-mode UCINET file (NR and NC)");
+        return true;
+    }
+
+    // --- GraphViz and GML: the first tokens ----------------------------------
+    {
+        const QStringList t = leadingTokens(text, 12);
+        int i = 0;
+        if (tokenIs(t, i, "strict"))
+            ++i;
+        if (tokenIs(t, i, "graph") || tokenIs(t, i, "digraph"))
+        {
+            const bool directed = tokenIs(t, i, "digraph");
+            ++i;
+            if (i < t.size() && t.at(i) != QLatin1String("{") && t.at(i) != QLatin1String("["))
+                ++i; // the graph's name
+            if (i < t.size() && t.at(i) == QLatin1String("{"))
+            {
+                addCandidate(r, FileType::GRAPHVIZ, 100,
+                             directed ? QStringLiteral("digraph ... {") : QStringLiteral("graph ... {"));
+                return true;
+            }
+        }
+        i = 0;
+        while ((tokenIs(t, i, "creator") || tokenIs(t, i, "version") || tokenIs(t, i, "comment")) && i + 1 < t.size())
+            i += 2;
+        if (tokenIs(t, i, "graph") && i + 1 < t.size() && t.at(i + 1) == QLatin1String("["))
+        {
+            addCandidate(r, FileType::GML, 100, QStringLiteral("graph ["));
+            return true;
+        }
+    }
+
+    // --- GDELT: tab-separated, no header --------------------------------------
+    {
+        const QString &raw = lines.first().raw;
+        const int tabs = raw.count(QLatin1Char('\t'));
+        const QStringList fields = raw.split(QLatin1Char('\t'));
+        static const QRegularExpression gkgId(QStringLiteral("^\\d{14}-\\d+$"));
+        static const QRegularExpression digits(QStringLiteral("^\\d+$"));
+        static const QRegularExpression date8(QStringLiteral("^\\d{8}$"));
+        const bool gkgName = nameEndsWith(fileName, ".gkg.csv");
+        const bool eventsName = nameEndsWith(fileName, ".export.csv");
+        const bool lineCut = r.sampleCut && lines.size() == 1;
+        if (tabs >= 10 && gkgId.match(fields.first()).hasMatch() && (tabs >= 26 || lineCut))
+        {
+            addCandidate(r, FileType::GDELT_GKG, tabs >= 26 ? 100 : 85,
+                         tabs >= 26 ? QStringLiteral("GKG record: %1 columns").arg(tabs + 1)
+                                    : QStringLiteral("GKG record id; the line is longer than the sample"));
+            return true;
+        }
+        if (tabs >= 60 && digits.match(fields.first()).hasMatch())
+        {
+            addCandidate(r, FileType::GDELT_EVENTS, 100, QStringLiteral("event record: %1 columns").arg(tabs + 1));
+            return true;
+        }
+        if (lineCut && tabs >= 10 && digits.match(fields.first()).hasMatch() && fields.size() > 1 &&
+            date8.match(fields.at(1)).hasMatch())
+        {
+            addCandidate(r, FileType::GDELT_EVENTS, 70, QStringLiteral("event record id and date; the line is longer than the sample"));
+            return true;
+        }
+        if (gkgName || eventsName)
+            r.notes << QStringLiteral("the name suggests a GDELT %1 file, the content does not match").arg(gkgName ? QStringLiteral("GKG") : QStringLiteral("events"));
+    }
+    return false;
+}
+
+/// Notes when the extension suggests another format than the content does.
+void noteExtensionConflict(DetectionResult &r, const QString &fileName)
+{
+    if (r.candidates.isEmpty() || r.candidates.first().score < 90 || fileName.isEmpty())
+        return;
+    // GDELT names are not in the registry's extension defaults: compare them here.
+    const bool gkgName = nameEndsWith(fileName, ".gkg.csv");
+    const bool eventsName = nameEndsWith(fileName, ".export.csv");
+    if (gkgName || eventsName)
+    {
+        const int named = gkgName ? FileType::GDELT_GKG : FileType::GDELT_EVENTS;
+        if (r.candidates.first().fileType != named)
+            r.notes << QStringLiteral("the name suggests a GDELT %1 file; the content looks like %2")
+                           .arg(gkgName ? QStringLiteral("GKG") : QStringLiteral("events"),
+                                fileFormatInfo(r.candidates.first().fileType)->filterName);
+        return;
+    }
+    const int byName = defaultFormatForFileName(fileName);
+    if (byName == FileType::UNRECOGNIZED || byName == r.candidates.first().fileType)
+        return;
+    const FormatInfo *name = fileFormatInfo(byName);
+    const FormatInfo *content = fileFormatInfo(r.candidates.first().fileType);
+    if (name && content)
+        r.notes << QStringLiteral("the extension suggests %1; the content looks like %2").arg(name->filterName, content->filterName);
+}
+
 } // namespace
 
 QString detectionKindName(DetectionResult::Kind kind)
@@ -219,7 +617,6 @@ QString detectionKindName(DetectionResult::Kind kind)
 
 DetectionResult detectFormat(const QByteArray &sample, const QString &fileName, bool sampleCut)
 {
-    Q_UNUSED(fileName); // used by the text rules
     DetectionResult r;
     r.sampleCut = sampleCut;
 
@@ -284,6 +681,15 @@ DetectionResult detectFormat(const QByteArray &sample, const QString &fileName, 
             startsWith(sample, "PK\x07\x08"))
         {
             const QString entry = zipFirstEntryName(sample);
+            if (nameEndsWith(entry, ".export.csv") || nameEndsWith(entry, ".gkg.csv"))
+            {
+                const bool gkg = nameEndsWith(entry, ".gkg.csv");
+                r.container = QStringLiteral("zip");
+                addCandidate(r, gkg ? FileType::GDELT_GKG : FileType::GDELT_EVENTS, 100,
+                             QStringLiteral("zip archive holding %1").arg(entry));
+                r.notes << QStringLiteral("zip archive holding a GDELT %1 file").arg(gkg ? QStringLiteral("GKG") : QStringLiteral("events"));
+                return r;
+            }
             r.unsupportedName = entry.isEmpty() ? QStringLiteral("zip") : QStringLiteral("zip (%1)").arg(entry);
             r.kind = DetectionResult::Unsupported;
             return r;
@@ -359,6 +765,8 @@ DetectionResult detectFormat(const QByteArray &sample, const QString &fileName, 
 
     r.lineEnding = lineEndingOf(text);
     r.weak = true; // until a text rule recognises the content
+    detectBySignature(r, text, fileName);
+    noteExtensionConflict(r, fileName);
     return r;
 }
 

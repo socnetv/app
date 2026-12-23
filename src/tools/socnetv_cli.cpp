@@ -382,6 +382,13 @@ int main(int argc, char *argv[])
         const SocNetV::IO::DetectionResult d = SocNetV::IO::detectFormatFile(cfg.inputPath);
         cli::printKV("FILE", QFileInfo(cfg.inputPath).fileName());
         cli::printKV("DETECT_KIND", SocNetV::IO::detectionKindName(d.kind));
+        QStringList candidates;
+        for (const SocNetV::IO::FormatCandidate &c : d.candidates)
+        {
+            const SocNetV::IO::FormatInfo *info = SocNetV::IO::fileFormatInfo(c.fileType);
+            candidates << QStringLiteral("%1:%2").arg(info ? info->id : QString::number(c.fileType)).arg(c.score);
+        }
+        cli::printKV("DETECT_CANDIDATES", candidates.join(QLatin1Char(',')));
         cli::printKV("DETECT_NAME", d.unsupportedName);
         cli::printKV("DETECT_CONTAINER", d.container);
         cli::printKV("DETECT_ENCODING", d.encoding);
