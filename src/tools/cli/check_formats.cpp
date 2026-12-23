@@ -8,6 +8,7 @@
 #include "global.h"
 #include "graph.h"
 #include "graph/io/format_registry.h"
+#include "graph/io/open_options.h"
 #include "graph/io/text_decode.h"
 #include "tools/cli/cli_common.h"
 #include "tools/headless_graph_loader.h"
@@ -548,6 +549,68 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat)
         }
         printKV("DECODE_CASES", decodeCases.size());
         printKV("ENCODINGS", encodings.size());
+    }
+
+    // Command-line vocabulary of the open options.
+    {
+        struct FormatArgCase { const char *text; bool ok; bool autoDetect; int fileType; };
+        const QList<FormatArgCase> formatArgs = {
+            {"auto", true, true, -1}, {"AUTO", true, true, -1}, {" auto ", true, true, -1},
+            {"graphml", true, false, FileType::GRAPHML}, {"GraphML", true, false, FileType::GRAPHML},
+            {"pajek", true, false, FileType::PAJEK}, {"adjacency", true, false, FileType::ADJACENCY},
+            {"graphviz", true, false, FileType::GRAPHVIZ}, {"ucinet", true, false, FileType::UCINET},
+            {"gml", true, false, FileType::GML}, {"edgelist_weighted", true, false, FileType::EDGELIST_WEIGHTED},
+            {"edgelist_simple", true, false, FileType::EDGELIST_SIMPLE}, {"twomode", true, false, FileType::TWOMODE},
+            {"gdelt_gkg", true, false, FileType::GDELT_GKG}, {"gdelt_events", true, false, FileType::GDELT_EVENTS},
+            {"1", true, false, FileType::GRAPHML}, {"7", true, false, FileType::EDGELIST_WEIGHTED}, {"11", true, false, FileType::GDELT_EVENTS},
+            {"", false, false, -1}, {"0", false, false, -1}, {"12", false, false, -1}, {"-1", false, false, -1},
+            {"edgelist", false, false, -1}, {"xyz", false, false, -1}, {"1.0", false, false, -1},
+        };
+        for (const FormatArgCase &c : formatArgs)
+        {
+            FormatArgument arg;
+            const bool ok = formatFromArgument(QString::fromLatin1(c.text), &arg);
+            check(ok == c.ok && (!ok || (arg.autoDetect == c.autoDetect && arg.fileType == c.fileType)),
+                  QStringLiteral("formatFromArgument('%1'): ok %2, auto %3, type %4").arg(QString::fromLatin1(c.text)).arg(ok).arg(arg.autoDetect).arg(arg.fileType));
+        }
+        // Every registry id and number must be accepted; the help text must name them all.
+        const QString validFormats = validFormatArguments();
+        for (const FormatInfo &info : fileFormats())
+        {
+            FormatArgument byId, byNumber;
+            check(formatFromArgument(info.id, &byId) && byId.fileType == info.fileType &&
+                      formatFromArgument(QString::number(info.fileType), &byNumber) && byNumber.fileType == info.fileType,
+                  QStringLiteral("formatFromArgument does not take the id or number of '%1'").arg(info.id));
+            check(validFormats.contains(info.id), QStringLiteral("validFormatArguments() lacks '%1'").arg(info.id));
+        }
+
+        struct DelimCase { const char *text; bool ok; const char *delimiter; };
+        const QList<DelimCase> delimiters = {
+            {"space", true, " "}, {"SPACE", true, " "}, {"comma", true, ","}, {"semicolon", true, ";"}, {"pipe", true, "|"},
+            {",", true, ","}, {";", true, ";"}, {"|", true, "|"}, {"::", true, "::"}, {"Tab", true, "Tab"}, {" ", true, " "},
+            {"", false, ""},
+        };
+        for (const DelimCase &c : delimiters)
+        {
+            QString delimiter;
+            const bool ok = delimiterFromName(QString::fromLatin1(c.text), &delimiter);
+            check(ok == c.ok && (!ok || delimiter == QString::fromLatin1(c.delimiter)),
+                  QStringLiteral("delimiterFromName('%1'): ok %2, got '%3'").arg(QString::fromLatin1(c.text)).arg(ok).arg(delimiter));
+        }
+
+        struct ModeCase { const char *text; bool ok; int mode; };
+        const QList<ModeCase> modes = {
+            {"bipartite", true, 1}, {"1", true, 1}, {"person", true, 2}, {"2", true, 2}, {"event", true, 3}, {"3", true, 3},
+            {"Event", true, 3}, {" person ", true, 2}, {"", false, 0}, {"0", false, 0}, {"4", false, 0}, {"both", false, 0},
+        };
+        for (const ModeCase &c : modes)
+        {
+            int mode = 0;
+            const bool ok = twoModeFromName(QString::fromLatin1(c.text), &mode);
+            check(ok == c.ok && mode == c.mode, QStringLiteral("twoModeFromName('%1'): ok %2, got %3").arg(QString::fromLatin1(c.text)).arg(ok).arg(mode));
+        }
+        check(!validDelimiterNames().isEmpty() && !validTwoModeNames().isEmpty(), QStringLiteral("a valid-values text is empty"));
+        printKV("OPTION_CASES", formatArgs.size() + delimiters.size() + modes.size());
     }
 
     printKV("FILTER_CASES", filters.size());
