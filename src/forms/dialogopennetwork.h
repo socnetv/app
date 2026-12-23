@@ -40,6 +40,9 @@ class QTableWidget;
  * preselects what it found and keeps the preview and the warnings in step with every change. It only
  * gathers choices; loading is done by the caller, with choices().
  *
+ * Open is disabled for a file detection finds binary (a PNG, a zip of something else) or empty; it stays
+ * enabled for a recognised network format SocNetV cannot read (GEXF, ...), with a banner.
+ *
  * Remembered between sessions, per format (QSettings): the delimiter, the labels checkbox and the
  * two-mode import mode. The encoding is not: it belongs to the file. What detection is certain of (a
  * delimiter, a labels comment line) wins over the remembered value.

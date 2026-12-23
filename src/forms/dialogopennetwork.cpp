@@ -405,11 +405,11 @@ QStringList DialogOpenNetwork::banners(int fileType) const
     QStringList out;
     const DetectionResult &d = m_detected;
     if (d.kind == DetectionResult::Empty)
-        out << tr("The file is empty.");
+        out << tr("The file is empty. There is nothing to open.");
     else if (d.kind == DetectionResult::Unsupported)
         out << tr("This looks like %1, which SocNetV cannot read. Open stays enabled.").arg(d.unsupportedName.toHtmlEscaped());
     else if (d.kind == DetectionResult::NotText)
-        out << tr("This is %1, not a network file. Open stays enabled.").arg(d.unsupportedName.toHtmlEscaped());
+        out << tr("This is %1, not a network file. It cannot be opened.").arg(d.unsupportedName.toHtmlEscaped());
     else if (m_detectedFormat < 0)
         out << tr("The format could not be told from the content. Choose it above.");
     else if (m_detectedFormat == FileType::GDELT_GKG || m_detectedFormat == FileType::GDELT_EVENTS)
@@ -456,6 +456,10 @@ void DialogOpenNetwork::refresh()
         lines << QStringLiteral("(i) ") + b;
     m_warningLabel->setText(lines.join(QStringLiteral("<br>")));
     m_warningLabel->setVisible(!lines.isEmpty());
+
+    // A binary or empty file cannot load whatever the format; a recognised but unsupported one
+    // (GEXF, ...) stays openable, since the user may know better.
+    m_openButton->setEnabled(m_detected.kind != DetectionResult::NotText && m_detected.kind != DetectionResult::Empty);
 
     // Preview: the table for tabular formats, the text otherwise.
     m_tableRadio->setEnabled(m_preview.tabular);
