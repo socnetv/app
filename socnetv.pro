@@ -100,6 +100,7 @@ HEADERS += src/mainwindow.h \
     src/graph/io/format_detect.h \
     src/graph/io/text_decode.h \
     src/graph/io/open_options.h \
+    src/graph/io/open_preview.h \
     src/graph/io/graph_parse_sink_graph.h \
     src/graph/io/table_export.h \
     src/graph/io/table_import.h \
@@ -187,6 +188,7 @@ SOURCES += src/main.cpp \
     src/graph/io/format_detect.cpp \
     src/graph/io/text_decode.cpp \
     src/graph/io/open_options.cpp \
+    src/graph/io/open_preview.cpp \
     src/graph/io/graph_parse_sink_graph.cpp \
     src/graph/io/table_export.cpp \
     src/graph/io/table_import.cpp \

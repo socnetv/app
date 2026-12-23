@@ -952,3 +952,14 @@ alongside or after the `FormatHandler` migration, not blocked on it.
     `--format <id>` and with `--format auto`, and with `socnetv-cli`; nodes and ties agree on all 85
     (a control with the comparison inverted fails every file). It is not in `run_golden_compares.sh`
     (170 GUI launches; needs the offscreen plugin).
+
+**Where it stands (paused 2026-12-23).** Commits 1–4 are pushed and verified. Commit 5 is started:
+`src/graph/io/open_preview.{h,cpp}` (`buildOpenPreview`, `previewText`) is written and compiles in both targets,
+but it is **not yet checked**: the `--check-formats` cases are still to write. They are: the preview of every
+adjacency, edge-list and two-mode file in `src/data/` gives no warning (a new optional data-directory argument of
+`runCheckFormats`, from the manifest labels), hand-made ragged, non-square, mislabelled, weighted-with-4-columns and
+empty-field cases give the expected warning, the row/column caps, and a negative control for each rule.
+Remaining after that: commit 6 (`DialogOpenNetwork`, File > Open; GUI test), 7 (Import entries; GUI test),
+8 (recent files, startup file, `--encoding`; GUI test), 9 (roadmap, manual pages in the website repo, `[ci]`).
+The macOS CI job of `d80ccfdb` was cancelled with no steps run; not re-run.
+
