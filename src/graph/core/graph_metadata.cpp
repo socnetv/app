@@ -89,17 +89,16 @@ void Graph::setFileFormat(const int &fileFormat)
 }
 
 /**
- * @brief Returns true if the fileFormat is supported for saving
- * @param fileFormat
- * @return
+ * @brief Returns true if saveToFile() has an exporter for the file format
+ *
+ * The answer comes from the exporter table, the same one saveToFile() dispatches on.
+ *
+ * @param fileFormat a FileType value
+ * @return true if the format can be saved
  */
 bool Graph::isFileFormatExportSupported(const int &fileFormat) const
 {
-    if (m_graphFileFormatExportSupported.contains(fileFormat))
-    {
-        return true;
-    }
-    return false;
+    return exporterFor(fileFormat) != nullptr;
 }
 
 /**

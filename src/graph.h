@@ -515,6 +515,9 @@ public:
 
     bool isFileFormatExportSupported(const int &fileFormat) const;
 
+    /// The FileType of every format saveToFile() has an exporter for.
+    static QList<int> exportableFileTypes();
+
     void setModStatus(const int &graphNewStatus, const bool &signalMW = true);
 
     bool isModified() const;
@@ -539,6 +542,9 @@ public:
                     const bool &saveZeroWeightEdges = false);
 
     // Every saveTo*Format() takes the same arguments, so saveToFile() can call them uniformly.
+    using ExportFunction = bool (Graph::*)(const QString &, const ExportOptions &);
+    static const QList<QPair<int, ExportFunction>> &exporterTable();
+    static ExportFunction exporterFor(int fileType);
     bool saveToPajekFormat(const QString &fileName, const ExportOptions &options = ExportOptions());
 
     bool saveToAdjacencyFormat(const QString &fileName, const ExportOptions &options = ExportOptions());
@@ -1630,8 +1636,6 @@ private:
 
     QList<QString> m_relationsList;
     QList<bool> m_relationsDirected;
-
-    QList<int> m_graphFileFormatExportSupported;
 
     QList<int> triadTypeFreqs; // stores triad type frequencies
     QList<int> structuralBalanceCounts; // stores structural balance bucket counts (+++/++-/+--/---/open)

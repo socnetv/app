@@ -99,8 +99,8 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat, const QStrin
             seen.insert(ext);
         }
 
-        // Graph's list of exportable formats is built from this registry; the saves below show
-        // that saveToFile() really writes exactly these.
+        // Graph's exporter table must agree with canExport; the saves below show that saveToFile()
+        // really writes exactly these.
         check(f.canExport == g.isFileFormatExportSupported(f.fileType),
               who + QStringLiteral(": canExport differs from Graph::isFileFormatExportSupported()"));
         check(f.canExport == !f.exportExtensions.isEmpty(),
@@ -140,6 +140,19 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat, const QStrin
               QStringLiteral("parser dispatch table [%1] differs from the registry's importable formats [%2]")
                   .arg(typesToString(parserTypes), typesToString(registryImport)));
         printKV(QStringLiteral("PARSER_TYPES"), typesToString(parserTypes));
+
+        // The same for the exporters: Graph's table lists exactly the registry's canExport formats.
+        QList<int> registryExport;
+        for (const FormatInfo &f : formats)
+            if (f.canExport)
+                registryExport << f.fileType;
+        QList<int> exporterTypes = Graph::exportableFileTypes();
+        std::sort(registryExport.begin(), registryExport.end());
+        std::sort(exporterTypes.begin(), exporterTypes.end());
+        check(registryExport == exporterTypes,
+              QStringLiteral("exporter table [%1] differs from the registry's exportable formats [%2]")
+                  .arg(typesToString(exporterTypes), typesToString(registryExport)));
+        printKV(QStringLiteral("EXPORTER_TYPES"), typesToString(exporterTypes));
     }
 
     // Lookup by file name. Expected values come from the Import file dialog filters and from the

@@ -158,12 +158,6 @@ Graph::Graph(const int &reserveVerticesSize, const int &reserveEdgesPerVertexSiz
 
     web_crawler = 0;
 
-    for (const SocNetV::IO::FormatInfo &format : SocNetV::IO::fileFormats())
-    {
-        if (format.canExport)
-            m_graphFileFormatExportSupported << format.fileType;
-    }
-
     randomizeThings();
 
     htmlHead = QString("<!DOCTYPE html>"

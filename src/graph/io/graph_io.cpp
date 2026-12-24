@@ -224,6 +224,49 @@ void Graph::graphFileLoaded(const int &fileType,
 }
 
 /**
+ * @brief The dispatch table: one entry per format with an exporter, mapping its FileType to the
+ *        saveTo*Format() function that writes it.
+ */
+const QList<QPair<int, Graph::ExportFunction>> &Graph::exporterTable()
+{
+    static const QList<QPair<int, ExportFunction>> table = {
+        {FileType::GRAPHML, &Graph::saveToGraphMLFormat},
+        {FileType::PAJEK, &Graph::saveToPajekFormat},
+        {FileType::ADJACENCY, &Graph::saveToAdjacencyFormat},
+        {FileType::GRAPHVIZ, &Graph::saveToDotFormat},
+        {FileType::UCINET, &Graph::saveToUCINETDLFormat},
+        {FileType::EDGELIST_WEIGHTED, &Graph::saveToEdgeListWeightedFormat},
+        {FileType::EDGELIST_SIMPLE, &Graph::saveToEdgeListSimpleFormat}};
+    return table;
+}
+
+/**
+ * @brief The exporter of a FileType, or nullptr if the format has none.
+ */
+Graph::ExportFunction Graph::exporterFor(int fileType)
+{
+    for (const auto &entry : exporterTable())
+    {
+        if (entry.first == fileType)
+            return entry.second;
+    }
+    return nullptr;
+}
+
+/**
+ * @brief The FileType of every format saveToFile() writes, in dispatch-table order.
+ *
+ * The format registry lists the same formats as canExport; --check-formats compares the two.
+ */
+QList<int> Graph::exportableFileTypes()
+{
+    QList<int> types;
+    for (const auto &entry : exporterTable())
+        types << entry.first;
+    return types;
+}
+
+/**
  * @brief Saves the current graph to a file.
  *
  * Calls the exporter of the requested file type with the two options. A type without an exporter
@@ -245,49 +288,15 @@ void Graph::saveToFile(const QString &fileName,
     ExportOptions options;
     options.saveEdgeWeights = saveEdgeWeights;
     options.saveZeroWeightEdges = saveZeroWeightEdges;
-    switch (fileType)
+    const ExportFunction save = exporterFor(fileType);
+    if (save)
     {
-    case FileType::PAJEK:
-    {
-        saved = saveToPajekFormat(fileName, options);
-        break;
+        saved = (this->*save)(fileName, options);
     }
-    case FileType::ADJACENCY:
-    {
-        saved = saveToAdjacencyFormat(fileName, options);
-        break;
-    }
-    case FileType::GRAPHVIZ:
-    {
-        saved = saveToDotFormat(fileName, options);
-        break;
-    }
-    case FileType::GRAPHML:
-    {
-        saved = saveToGraphMLFormat(fileName, options);
-        break;
-    }
-    case FileType::UCINET:
-    {
-        saved = saveToUCINETDLFormat(fileName, options);
-        break;
-    }
-    case FileType::EDGELIST_WEIGHTED:
-    {
-        saved = saveToEdgeListWeightedFormat(fileName, options);
-        break;
-    }
-    case FileType::EDGELIST_SIMPLE:
-    {
-        saved = saveToEdgeListSimpleFormat(fileName, options);
-        break;
-    }
-    default:
+    else
     {
         setFileFormat(FileType::UNRECOGNIZED);
-        break;
     }
-    };
     if (saved)
     {
         setModStatus(ModStatus::SavedUnchanged);
