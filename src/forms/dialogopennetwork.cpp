@@ -403,6 +403,26 @@ void DialogOpenNetwork::delimiterChoiceChanged()
     refresh();
 }
 
+bool DialogOpenNetwork::formatMismatch(int fileType) const
+{
+    if (m_detected.kind != DetectionResult::Network || m_detected.weak || m_detectedFormat < 0)
+        return false;
+    // Only the formats with a signature (a keyword or tag that no other format has) rule each other out.
+    // The shapes of the delimited ones overlap: a square binary matrix may be an adjacency matrix or a
+    // two-mode one, and only the user knows.
+    const auto hasSignature = [](int t)
+    {
+        return t == FileType::GRAPHML || t == FileType::PAJEK || t == FileType::GML || t == FileType::GRAPHVIZ ||
+               t == FileType::UCINET || t == FileType::GDELT_GKG || t == FileType::GDELT_EVENTS;
+    };
+    if (!hasSignature(fileType) && !hasSignature(m_detectedFormat))
+        return false;
+    for (const FormatCandidate &c : m_detected.candidates)
+        if (c.fileType == fileType)
+            return false;
+    return true;
+}
+
 QStringList DialogOpenNetwork::banners(int fileType) const
 {
     QStringList out;
@@ -416,10 +436,14 @@ QStringList DialogOpenNetwork::banners(int fileType) const
     else if (m_detectedFormat < 0)
         out << tr("The format could not be told from the content. Choose it above.");
     else if (m_detectedFormat == FileType::GDELT_GKG || m_detectedFormat == FileType::GDELT_EVENTS)
-        out << tr("This looks like a GDELT %1 file.")
+        out << tr("This looks like a GDELT %1 file. Open it with Network > Create from GDELT..., from disk. Open is disabled here.")
                    .arg(m_detectedFormat == FileType::GDELT_EVENTS ? tr("events") : tr("GKG"));
+    else if (formatMismatch(fileType))
+        out << tr("The content is %1, not %2. Choose %1 above to open it; Open is disabled until the format fits.")
+                   .arg(fileFormatInfo(m_detectedFormat)->filterName.toHtmlEscaped(),
+                        fileFormatInfo(fileType)->filterName.toHtmlEscaped());
     else if (fileType != m_detectedFormat)
-        out << tr("The content looks like %1, not %2.")
+        out << tr("The content looks more like %1 than %2.")
                    .arg(fileFormatInfo(m_detectedFormat)->filterName.toHtmlEscaped(),
                         fileFormatInfo(fileType)->filterName.toHtmlEscaped());
     for (const QString &note : d.notes)
@@ -460,9 +484,11 @@ void DialogOpenNetwork::refresh()
     m_warningLabel->setText(lines.join(QStringLiteral("<br>")));
     m_warningLabel->setVisible(!lines.isEmpty());
 
-    // A binary or empty file cannot load whatever the format; a recognised but unsupported one
-    // (GEXF, ...) stays openable, since the user may know better.
-    m_openButton->setEnabled(m_detected.kind != DetectionResult::NotText && m_detected.kind != DetectionResult::Empty);
+    // A binary or empty file cannot load whatever the format, and neither can a file whose content
+    // detection is sure of (no candidate) when another format is chosen. A recognised but unsupported
+    // one (GEXF, ...) stays openable, since the user may know better.
+    m_openButton->setEnabled(m_detected.kind != DetectionResult::NotText && m_detected.kind != DetectionResult::Empty &&
+                             !formatMismatch(type));
 
     // Preview: the table for tabular formats, the text otherwise.
     m_tableRadio->setEnabled(m_preview.tabular);

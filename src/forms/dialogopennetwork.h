@@ -40,8 +40,13 @@ class QTableWidget;
  * preselects what it found and keeps the preview and the warnings in step with every change. It only
  * gathers choices; loading is done by the caller, with choices().
  *
- * Open is disabled for a file detection finds binary (a PNG, a zip of something else) or empty; it stays
- * enabled for a recognised network format SocNetV cannot read (GEXF, ...), with a banner.
+ * Open is disabled for a file detection finds binary (a PNG, a zip of something else) or empty, and for a
+ * chosen format that detection rules out: the content is not weak, either the chosen or the detected
+ * format is one with a signature (GraphML, GML, Pajek, GraphViz, UCINET, GDELT), and the chosen format is
+ * not among the candidates (a GraphML file with Pajek chosen; a GDELT file, which none of the offered
+ * formats fit). Among the delimited formats (adjacency, two-mode, the edge lists) detection only advises:
+ * their shapes overlap, and any choice is allowed.
+ * Open stays enabled for a recognised network format SocNetV cannot read (GEXF, ...), with a banner.
  *
  * Remembered between sessions, per format (QSettings): the delimiter, the labels checkbox and the
  * two-mode import mode. The encoding is not: it belongs to the file. What detection is certain of (a
@@ -81,6 +86,7 @@ private slots:
 
 private:
     int currentFormat() const;
+    bool formatMismatch(int fileType) const;
     QString currentDelimiter() const;
     int currentTwoMode() const;
     void rememberOptions() const;
