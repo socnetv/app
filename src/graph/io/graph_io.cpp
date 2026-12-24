@@ -226,10 +226,13 @@ void Graph::graphFileLoaded(const int &fileType,
 /**
  * @brief Saves the current graph to a file.
  *
- * Checks the requested file type and calls the corresponding saveGraphTo...() method
+ * Calls the exporter of the requested file type with the two options. A type without an exporter
+ * saves nothing: the graph's file format becomes UNRECOGNIZED and signalGraphSavedStatus() reports it.
  *
  * @param fileName
  * @param fileType
+ * @param saveEdgeWeights     Adjacency: write the tie weights
+ * @param saveZeroWeightEdges GraphML: write the edges of weight 0
  *
  */
 void Graph::saveToFile(const QString &fileName,
@@ -239,41 +242,44 @@ void Graph::saveToFile(const QString &fileName,
 {
     qCDebug(lcGraphIO) << "Saving current graph to file named:" << fileName;
     bool saved = false;
+    ExportOptions options;
+    options.saveEdgeWeights = saveEdgeWeights;
+    options.saveZeroWeightEdges = saveZeroWeightEdges;
     switch (fileType)
     {
     case FileType::PAJEK:
     {
-        saved = saveToPajekFormat(fileName, getName(), canvasWidth, canvasHeight);
+        saved = saveToPajekFormat(fileName, options);
         break;
     }
     case FileType::ADJACENCY:
     {
-        saved = saveToAdjacencyFormat(fileName, saveEdgeWeights);
+        saved = saveToAdjacencyFormat(fileName, options);
         break;
     }
     case FileType::GRAPHVIZ:
     {
-        saved = saveToDotFormat(fileName);
+        saved = saveToDotFormat(fileName, options);
         break;
     }
     case FileType::GRAPHML:
     {
-        saved = saveToGraphMLFormat(fileName, saveZeroWeightEdges);
+        saved = saveToGraphMLFormat(fileName, options);
         break;
     }
     case FileType::UCINET:
     {
-        saved = saveToUCINETDLFormat(fileName);
+        saved = saveToUCINETDLFormat(fileName, options);
         break;
     }
     case FileType::EDGELIST_WEIGHTED:
     {
-        saved = saveToEdgeListWeightedFormat(fileName);
+        saved = saveToEdgeListWeightedFormat(fileName, options);
         break;
     }
     case FileType::EDGELIST_SIMPLE:
     {
-        saved = saveToEdgeListSimpleFormat(fileName);
+        saved = saveToEdgeListSimpleFormat(fileName, options);
         break;
     }
     default:
@@ -314,25 +320,27 @@ void Graph::saveToFile(const QString &fileName,
  *
  * Notes:
  *  - Numeric output is written using the C locale for stable decimal formatting.
- *  - `maxWidth`/`maxHeight` are used to scale vertex coordinates to Pajek's
- *    normalized coordinate space. If 0, current canvas dimensions are used.
+ *  - The current canvas width and height scale the vertex coordinates to Pajek's
+ *    normalized coordinate space.
  *  - The active relation is restored before returning.
  *  - On success, updates the graph’s file name and file format metadata.
  *
+ * The network name is the graph's name, and the canvas size is the current one. If the name is
+ * "unnamed", it is derived from the file name without extension.
+ *
  * @param fileName Output file path (should end in .paj).
- * @param networkName Optional exported network name. If empty, uses graph name.
- *                    If "unnamed", derives from file name without extension.
- * @param maxWidth  Canvas width used to normalize X coordinates (0 => use current).
- * @param maxHeight Canvas height used to normalize Y coordinates (0 => use current).
+ * @param options  Not used by this format.
  *
  * @return true on success, false if the file cannot be opened/written.
  */
-bool Graph::saveToPajekFormat(const QString &fileName,
-                              QString networkName,
-                              int maxWidth,
-                              int maxHeight)
+bool Graph::saveToPajekFormat(const QString &fileName, const ExportOptions &options)
 {
+    Q_UNUSED(options);
     qCDebug(lcGraphIO) << "Saving graph to Pajek-formatted file:" << fileName;
+
+    QString networkName = getName();
+    int maxWidth = canvasWidth;
+    int maxHeight = canvasHeight;
 
     qreal weight = 0;
     QFileInfo fileInfo(fileName);
@@ -546,13 +554,14 @@ bool Graph::saveToPajekFormat(const QString &fileName,
 /**
  * @brief Saves the active graph to an adjacency-formatted file
  *
- * @param fileName
+ * @param fileName Destination file path.
+ * @param options  saveEdgeWeights: write the tie weights; if false, every tie is written as 1.
  *
- * @return bool
+ * @return true on success, false if the file cannot be opened.
  */
-bool Graph::saveToAdjacencyFormat(const QString &fileName,
-                                  const bool &saveEdgeWeights)
+bool Graph::saveToAdjacencyFormat(const QString &fileName, const ExportOptions &options)
 {
+    const bool saveEdgeWeights = options.saveEdgeWeights;
 
     qCDebug(lcGraphIO) << "Saving graph to adjacency-formatted file:" << fileName;
 
@@ -594,10 +603,12 @@ bool Graph::saveToAdjacencyFormat(const QString &fileName,
  * this method.
  *
  * @param fileName  Destination file path.
+ * @param options   Not used by this format.
  * @return true on success, false if the file could not be opened.
  */
-bool Graph::saveToDotFormat(const QString &fileName)
+bool Graph::saveToDotFormat(const QString &fileName, const ExportOptions &options)
 {
+    Q_UNUSED(options);
     qCDebug(lcGraphIO) << "Saving graph to GraphViz DOT file:" << fileName;
 
     QFile f(fileName);
@@ -708,19 +719,19 @@ bool Graph::saveToDotFormat(const QString &fileName)
 /**
  * @brief Saves the current graph to a GraphML-formatted file
  *
- * @param fileName
- * @param networkName
- * @param maxWidth
- * @param maxHeight
+ * The network name is the graph's name and the canvas size is the current one.
  *
- * @return bool
+ * @param fileName Destination file path.
+ * @param options  saveZeroWeightEdges: also write the edges of weight 0.
+ *
+ * @return true on success, false if the file cannot be opened.
  */
-bool Graph::saveToGraphMLFormat(const QString &fileName,
-                                const bool &saveZeroWeightEdges,
-                                QString networkName,
-                                int maxWidth,
-                                int maxHeight)
+bool Graph::saveToGraphMLFormat(const QString &fileName, const ExportOptions &options)
 {
+    const bool saveZeroWeightEdges = options.saveZeroWeightEdges;
+    QString networkName;
+    int maxWidth = 0;
+    int maxHeight = 0;
 
     qCDebug(lcGraphIO) << "Saving graph to GraphML-formatted file:" << fileName;
 
@@ -1217,10 +1228,12 @@ bool Graph::saveToGraphMLFormat(const QString &fileName,
  * Edge weights are written as-is (0 for absent edges).
  *
  * @param fileName  Destination file path.
+ * @param options   Not used by this format.
  * @return true on success, false if the file cannot be opened.
  */
-bool Graph::saveToUCINETDLFormat(const QString &fileName)
+bool Graph::saveToUCINETDLFormat(const QString &fileName, const ExportOptions &options)
 {
+    Q_UNUSED(options);
     qCDebug(lcGraphIO) << "Saving graph to UCINET DL file:" << fileName;
 
     QFile f(fileName);
@@ -1314,10 +1327,12 @@ bool Graph::saveToUCINETDLFormat(const QString &fileName)
  * Only the currently active relation is exported.
  *
  * @param fileName  Destination file path.
+ * @param options   Not used by this format.
  * @return true on success, false if the file cannot be opened.
  */
-bool Graph::saveToEdgeListWeightedFormat(const QString &fileName)
+bool Graph::saveToEdgeListWeightedFormat(const QString &fileName, const ExportOptions &options)
 {
+    Q_UNUSED(options);
     qCDebug(lcGraphIO) << "Saving graph to weighted edge list file:" << fileName;
 
     QFile f(fileName);
@@ -1381,10 +1396,12 @@ bool Graph::saveToEdgeListWeightedFormat(const QString &fileName)
  * Only the currently active relation is exported.
  *
  * @param fileName  Destination file path.
+ * @param options   Not used by this format.
  * @return true on success, false if the file cannot be opened.
  */
-bool Graph::saveToEdgeListSimpleFormat(const QString &fileName)
+bool Graph::saveToEdgeListSimpleFormat(const QString &fileName, const ExportOptions &options)
 {
+    Q_UNUSED(options);
     qCDebug(lcGraphIO) << "Saving graph to simple edge list file:" << fileName;
 
     QFile f(fileName);

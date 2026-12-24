@@ -93,6 +93,14 @@ typedef QList<int> L_int;
 typedef QList<int> V_int;
 typedef QList<QString> V_str;
 
+/// What an exporter (Graph::saveTo*Format()) may be asked for besides the file name. An exporter reads
+/// the fields it uses and ignores the rest; the network name and the canvas size come from the graph.
+struct ExportOptions
+{
+    bool saveEdgeWeights = true;      ///< Adjacency: write the weights, not 1 for every tie
+    bool saveZeroWeightEdges = false; ///< GraphML: write the edges of weight 0
+};
+
 /**
  * @brief The Graph class
  * This is the main class for a Graph, used in conjuction with GraphVertex, Parser and Matrix objects.
@@ -530,25 +538,20 @@ public:
                     const bool &saveEdgeWeights = true,
                     const bool &saveZeroWeightEdges = false);
 
-    bool saveToPajekFormat(const QString &fileName,
-                           QString networkName = "",
-                           int maxWidth = 0, int maxHeight = 0);
+    // Every saveTo*Format() takes the same arguments, so saveToFile() can call them uniformly.
+    bool saveToPajekFormat(const QString &fileName, const ExportOptions &options = ExportOptions());
 
-    bool saveToAdjacencyFormat(const QString &fileName,
-                               const bool &saveEdgeWeights = true);
+    bool saveToAdjacencyFormat(const QString &fileName, const ExportOptions &options = ExportOptions());
 
-    bool saveToGraphMLFormat(const QString &fileName,
-                             const bool &saveZeroWeightEdges = false,
-                             QString networkName = "",
-                             int maxWidth = 0, int maxHeight = 0);
+    bool saveToGraphMLFormat(const QString &fileName, const ExportOptions &options = ExportOptions());
 
-    bool saveToDotFormat(const QString &fileName);
+    bool saveToDotFormat(const QString &fileName, const ExportOptions &options = ExportOptions());
 
-    bool saveToUCINETDLFormat(const QString &fileName);
+    bool saveToUCINETDLFormat(const QString &fileName, const ExportOptions &options = ExportOptions());
 
-    bool saveToEdgeListWeightedFormat(const QString &fileName);
+    bool saveToEdgeListWeightedFormat(const QString &fileName, const ExportOptions &options = ExportOptions());
 
-    bool saveToEdgeListSimpleFormat(const QString &fileName);
+    bool saveToEdgeListSimpleFormat(const QString &fileName, const ExportOptions &options = ExportOptions());
 
     QString graphMatrixTypeToString(const int &matrixType) const;
 
