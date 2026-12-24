@@ -234,6 +234,7 @@ const QList<QPair<int, Graph::ExportFunction>> &Graph::exporterTable()
         {FileType::PAJEK, &Graph::saveToPajekFormat},
         {FileType::ADJACENCY, &Graph::saveToAdjacencyFormat},
         {FileType::GRAPHVIZ, &Graph::saveToDotFormat},
+        {FileType::GML, &Graph::saveToGMLFormat},
         {FileType::UCINET, &Graph::saveToUCINETDLFormat},
         {FileType::EDGELIST_WEIGHTED, &Graph::saveToEdgeListWeightedFormat},
         {FileType::EDGELIST_SIMPLE, &Graph::saveToEdgeListSimpleFormat}};
@@ -721,6 +722,92 @@ bool Graph::saveToDotFormat(const QString &fileName, const ExportOptions &option
 
     setFileName(fileName);
     setFileFormat(FileType::GRAPHVIZ);
+    progressStatus(tr("File %1 saved").arg(QFileInfo(fileName).fileName()));
+    return true;
+}
+
+/**
+ * @brief Saves the active relation to a GML file.
+ *
+ * Writes `graph [ directed 0|1 ... ]` with one `node [ id label ]` per node and one
+ * `edge [ source target value ]` per tie of the active relation. The node id is the node number and
+ * the tie weight is written as `value` (negative weights included). In an undirected network each
+ * tie is written once, from the lower-numbered node.
+ *
+ * Not written: node positions, colours and shapes, edge labels and colours, custom attributes, and
+ * the other relations of a multi-relation network; the caller warns the user about the last.
+ * Labels are written as GML strings: `&` and `"` become `&amp;` and `&quot;`. The GML parser of
+ * SocNetV reads only the last word of a label and does not decode those entities.
+ *
+ * Numbers are written in the C locale with up to 12 significant digits.
+ *
+ * @param fileName Destination file path.
+ * @param options  Not used by this format.
+ * @return true on success, false if the file cannot be opened.
+ */
+bool Graph::saveToGMLFormat(const QString &fileName, const ExportOptions &options)
+{
+    Q_UNUSED(options);
+    qCDebug(lcGraphIO) << "Saving graph to GML file:" << fileName;
+
+    QFile f(fileName);
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Text))
+    {
+        qCDebug(lcGraphIO) << "Could not open (for writing) file:" << fileName;
+        progressStatus(tr("Error. Could not write to ") + fileName);
+        return false;
+    }
+
+    QTextStream t(&f);
+    t.setLocale(QLocale::c());
+    t.setRealNumberNotation(QTextStream::SmartNotation);
+    t.setRealNumberPrecision(12);
+
+    // A GML string: the characters it reserves become entities.
+    auto gmlString = [](const QString &value) -> QString
+    {
+        QString s = value;
+        s.replace('&', QStringLiteral("&amp;"));
+        s.replace('"', QStringLiteral("&quot;"));
+        return QLatin1Char('"') + s + QLatin1Char('"');
+    };
+
+    const int activeRel = relationCurrent();
+
+    t << "graph [\n";
+    t << "  directed " << (isDirected() ? 1 : 0) << "\n";
+
+    for (VList::const_iterator it = m_graph.cbegin(); it != m_graph.cend(); ++it)
+    {
+        t << "  node [ id " << (*it)->number() << " label " << gmlString((*it)->label()) << " ]\n";
+    }
+
+    for (VList::const_iterator it = m_graph.cbegin(); it != m_graph.cend(); ++it)
+    {
+        GraphVertex *sv = *it;
+        const H_edges &oe = sv->outEdges();
+        for (auto ei = oe.constBegin(); ei != oe.constEnd(); ++ei)
+        {
+            const int tgt = ei.key();
+            const int relIdx = ei.value().first;
+            const qreal weight = ei.value().second.first;
+            const bool enabled = ei.value().second.second;
+
+            if (!enabled || relIdx != activeRel)
+                continue;
+            // An undirected tie is stored in both directions: write it once.
+            if (!isDirected() && sv->number() > tgt)
+                continue;
+
+            t << "  edge [ source " << sv->number() << " target " << tgt << " value " << weight << " ]\n";
+        }
+    }
+
+    t << "]\n";
+    f.close();
+
+    setFileName(fileName);
+    setFileFormat(FileType::GML);
     progressStatus(tr("File %1 saved").arg(QFileInfo(fileName).fileName()));
     return true;
 }

@@ -553,6 +553,8 @@ public:
 
     bool saveToDotFormat(const QString &fileName, const ExportOptions &options = ExportOptions());
 
+    bool saveToGMLFormat(const QString &fileName, const ExportOptions &options = ExportOptions());
+
     bool saveToUCINETDLFormat(const QString &fileName, const ExportOptions &options = ExportOptions());
 
     bool saveToEdgeListWeightedFormat(const QString &fileName, const ExportOptions &options = ExportOptions());

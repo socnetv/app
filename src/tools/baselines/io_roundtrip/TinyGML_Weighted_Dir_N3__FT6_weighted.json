@@ -71,7 +71,7 @@
     ],
     "roundtrip_result": {
         "equivalent": true,
-        "performed": false
+        "performed": true
     },
     "run": {
         "considerWeights": false,
@@ -120,6 +120,6 @@
         "load_ms": 0,
         "reload_ms": 0,
         "save_ms": 0,
-        "total_ms": 0
+        "total_ms": 1
     }
 }

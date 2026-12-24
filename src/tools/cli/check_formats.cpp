@@ -331,7 +331,7 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat, const QStrin
         {FileType::ADJACENCY, "Adjacency (*.csv *.sm *.adj *.txt)", "Adjacency (*.csv *.txt *.adj *.sm)"},
         {FileType::GRAPHVIZ, "GraphViz (*.dot)", "GraphViz DOT (*.dot)"},
         {FileType::UCINET, "UCINET (*.dl *.dat)", "UCINET DL (*.dl *.dat)"},
-        {FileType::GML, "GML (*.gml)", ""},
+        {FileType::GML, "GML (*.gml)", "GML (*.gml)"},
         {FileType::EDGELIST_WEIGHTED, "Weighted Edge List (*.txt *.list *.edgelist *.lst *.wlst)",
          "Weighted Edge List (*.wlst *.csv *.txt)"},
         {FileType::EDGELIST_SIMPLE, "Simple Edge List (*.txt *.list *.edgelist *.lst)",
@@ -356,7 +356,7 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat, const QStrin
           QStringLiteral("filters for a type without an entry are not empty"));
     check(fileFormatForFilter(QStringLiteral("All (*)"), false) == FileType::UNRECOGNIZED &&
               fileFormatForFilter(QString(), true) == FileType::UNRECOGNIZED &&
-              fileFormatForFilter(QStringLiteral("GML (*.gml)"), true) == FileType::UNRECOGNIZED,
+              fileFormatForFilter(QStringLiteral("Two-Mode Sociomatrix (*.2sm *.aff)"), true) == FileType::UNRECOGNIZED,
           QStringLiteral("fileFormatForFilter() matched something it should not"));
     // "GraphViz" and "GraphViz DOT" differ only by the label; neither may match the other's entry.
     check(fileFormatForFilter(QStringLiteral("GraphViz DOT (*.dot)"), false) == FileType::UNRECOGNIZED,
@@ -519,7 +519,7 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat, const QStrin
         {FileType::GRAPHML, ".graphml"}, {FileType::PAJEK, ".paj"},
         {FileType::ADJACENCY, ".csv"},   {FileType::GRAPHVIZ, ".dot"},
         {FileType::UCINET, ".dl"},       {FileType::EDGELIST_WEIGHTED, ".wlst"},
-        {FileType::EDGELIST_SIMPLE, ".lst"}, {FileType::GML, ""},
+        {FileType::EDGELIST_SIMPLE, ".lst"}, {FileType::GML, ".gml"},
         {FileType::TWOMODE, ""},         {FileType::GDELT_GKG, ""},
         {FileType::GDELT_EVENTS, ""},    {FileType::UNRECOGNIZED, ""},
     };

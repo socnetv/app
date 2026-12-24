@@ -101,7 +101,10 @@ QList<FormatInfo> buildRegistry()
     gml.filterName = gml.exportFilterName = gml.statusName = QStringLiteral("GML");
     gml.importExtensions = {QStringLiteral("gml")};
     gml.defaultForExtensions = gml.importExtensions;
-    gml.canImport = true;
+    gml.exportExtensions = {QStringLiteral("gml")};
+    gml.defaultExportExtension = QStringLiteral("gml");
+    gml.canImport = gml.canExport = true;
+    gml.singleRelationOnly = true;
     list << gml;
 
     FormatInfo weighted;
@@ -133,6 +136,10 @@ QList<FormatInfo> buildRegistry()
     simple.singleRelationOnly = true;
     list << simple;
 
+    // Import-only on purpose. A two-mode sociomatrix is a rectangular persons x events matrix, and the
+    // import builds a bipartite network, a person network or an event network from it; the last two
+    // are projections that cannot be turned back. The graph has no bipartite model yet (#282), so no
+    // network can be written as the matrix without guessing which nodes are the rows.
     FormatInfo twomode;
     twomode.fileType = FileType::TWOMODE;
     twomode.id = QStringLiteral("twomode");

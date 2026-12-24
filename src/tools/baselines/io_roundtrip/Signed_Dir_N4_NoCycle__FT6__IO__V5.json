@@ -18,7 +18,7 @@
     "kernel": "io_roundtrip",
     "load_report": {
         "fileType_signal": 6,
-        "load_ms": 0,
+        "load_ms": 4,
         "load_msg": "",
         "net_name": "Signed_Dir_N4_NoCycle.gml",
         "ok": true
@@ -80,7 +80,7 @@
     ],
     "roundtrip_result": {
         "equivalent": true,
-        "performed": false
+        "performed": true
     },
     "run": {
         "considerWeights": false,
@@ -135,9 +135,9 @@
         ]
     },
     "timings": {
-        "load_ms": 0,
+        "load_ms": 4,
         "reload_ms": 0,
         "save_ms": 0,
-        "total_ms": 0
+        "total_ms": 4
     }
 }
