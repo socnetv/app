@@ -10,7 +10,48 @@ All notable changes to this project are documented in this file.
     networks as balanced/unbalanced (Heider/Cartwright-Harary), plus a network-level balance
     ratio. Available via `socnetv-cli --kernel signed` and a new report writer.
 
+  - **One Open network dialog for every format** (WS8, #314): *File > Open*, every *File > Import*
+    entry, a recent file and a file given on the command line now open the same dialog, in place of
+    the encoding preview and the question boxes that followed it (node labels? delimiter? import
+    mode? weighted or simple list?). It reads the start of the file and detects the format and the
+    text encoding from the content (UTF-8, UTF-16 with or without a byte-order mark, ISO-8859-1 for
+    a file that is not valid UTF-8), preselects them, and shows on one page the options of the
+    format: node labels and the column delimiter of an adjacency matrix, the delimiter of an edge
+    list, the import mode of a two-mode sociomatrix. A preview, as a table or as text, follows
+    every change and warns about what the parser would refuse, for instance "Row 4 (line 4) has 23
+    columns, row 1 has 24: not a rectangular table". The delimiter, labels and import mode are
+    remembered for each format. A file that is binary or empty cannot be opened, and neither can a
+    GraphML, GML, Pajek, GraphViz, UCINET or GDELT file with another format chosen; the formats
+    that look alike (a square 0/1 matrix, the two edge lists) stay your choice.
+
+  - **Open a network from the command line without a dialog** (WS8): `socnetv --format <format>
+    file` opens any format with no dialog, for scripts and other programs. `--format` takes `auto`
+    (detect the format from the content), a format name (`graphml`, `pajek`, `adjacency`,
+    `graphviz`, `ucinet`, `gml`, `edgelist_weighted`, `edgelist_simple`, `twomode`, `gdelt_gkg`,
+    `gdelt_events`) or its number. The options `--delimiter`, `--labels` and `--two-mode`, and the
+    `--gdelt-*` options of `socnetv-cli`, complete it; what is left out is detected from the file,
+    never taken from the remembered dialog options, so the same command gives the same network
+    everywhere. A wrong value exits with status 2 before any window opens, and a failed load exits
+    with status 1. When the load ends one line goes to the standard error:
+    `SOCNETV_LOAD ok=1 format=adjacency nodes=4 ties=4 file=...`. `--encoding` now loads GraphML,
+    GML, Pajek, GraphViz and UCINET files at once and shows the dialog, with the encoding fixed,
+    for the other formats. With `--interactive-script`, the script starts when the load has finished.
+
 ### Improvements
+
+  - **File format detection** (WS8): a new helper recognises the 11 formats from a file's content,
+    plus the formats SocNetV cannot read (GEXF, GDF, VNA, JSON, other XML) and binary files, by
+    signature and by the shape of delimited text, and reports the encoding, delimiter and whether
+    the first line holds node labels. A square numeric table with a few rows of another length is
+    taken for an adjacency matrix with a damaged row, so that the dialog can say which row. The new
+    `format_detect` kernel of `socnetv-cli` (the twelfth) and `--detect-format` check it on the
+    85 data files, on 1,145 variants of them (encodings, line endings, extensions) and on every
+    prefix of each; an independent classifier written separately cross-checks the labels.
+
+  - **One table of file formats** (WS8): the file dialogs' filters, the extensions, the format names
+    in the status bar, the default export extension and the `-f` help of `socnetv-cli` all read one
+    format registry. `--check-formats` checks it. An unknown text encoding now decodes as UTF-8
+    instead of crashing the parser.
 
   - **GDELT co-mention networks** (WS20): *Network > Create from GDELT...* (also in the *Auto
     Create* box) builds a network from the GDELT Global Knowledge Graph. Download a window of
@@ -66,6 +107,10 @@ All notable changes to this project are documented in this file.
     Counts and other integer results are still compared exactly.
 
 ### Fixes
+
+  - Fixed the status bar and the window title showing the previous file name after exporting to
+    GraphViz, UCINET or an edge list: every export now adopts the saved name, as the Pajek and
+    adjacency exports already did.
 
   - Fixed undirected edges losing their label, color and custom attributes when saved as GraphML
     (#313) if the file listed them with the larger node number first. Both arcs of an undirected

@@ -748,7 +748,19 @@ Self-check of the file format registry (`src/graph/io/format_registry.*`, WS8). 
 - `importFilter()`, `exportFilter()` and `fileFormatForFilter()` give, for every format, the strings
   the Import and Export dialogs show, copied from the dialog code.
 
-`run_golden_compares.sh` runs it once.
+With `--detect-data-dir DIR` it also covers the text decoding, the command-line option vocabulary
+(`--format`, `--delimiter`, `--two-mode`, the combination rules) and the Open dialog's preview
+(`src/graph/io/text_decode.*`, `open_options.*`, `open_preview.*`): decoding of known and unknown encoding names,
+BOMs and the encoding list; 49 vocabulary cases and the option rules; 28 preview cases (ragged and non-square
+matrices, labels, delimiters, empty fields, reserved words, edge lists, two-mode, the row, column and line caps)
+and, for every adjacency, edge-list and two-mode file of the manifest in `DIR/../tools/baselines/format_detect/`,
+a preview with no warning.
+
+`run_golden_compares.sh` runs it once, with `--detect-data-dir`.
+
+`scripts/run_gui_load_parity.sh` (not part of the golden run) loads the 85 manifest files with the GUI binary
+(`SOCNETV_GUI`, run with `QT_QPA_PLATFORM=offscreen`, no window) with `--format <id>` and with `--format auto`,
+and with `socnetv-cli`, and fails if nodes and ties differ.
 
 ---
 

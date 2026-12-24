@@ -40,8 +40,9 @@ workstream.
 W8.5 (every `MainWindow`, `Graph` and CLI lookup reads the registry), W8.7 (format detection: the
 helper, the `format_detect` kernel and the independent classifier). W8.8 (the dialog) is under way: commits 1–4 done
 (`decodeText`; the parsers use it; `OpenChoices` and `loadNetworkFile`; command-line loading without a dialog,
-checked by `scripts/run_gui_load_parity.sh` over the 85 files); `open_preview`, `DialogOpenNetwork` and the entry
-points remain. Not started: W8.9, W8.10 (the GDELT hand-off, cleanup) and
+checked by `scripts/run_gui_load_parity.sh` over the 85 files), `open_preview`, `DialogOpenNetwork` and every entry
+point (File > Open, the Import entries, recent files, the startup file, `--encoding`) done and GUI-tested
+(2026-12-24). Not started: W8.9, W8.10 (the GDELT hand-off, cleanup) and
 W8.3, W8.4, W8.6 (dispatch migration and the GML/TWO-MODE export gap).
 
 History: amended 2026-12-21 (GDELT formats added to the format list, the file-open flow added as
@@ -971,3 +972,14 @@ alongside or after the `FormatHandler` migration, not blocked on it.
   weighted/simple prompt goes), 8 (recent files, the startup file without `--format`, and `--encoding`),
   9 (roadmap, manual pages in the website repo, CI). The old `DialogPreviewFile` and the message boxes of
   `askOpenChoices()` stay until W8.10.
+
+**W8.8 done (2026-12-24).** Commits 7–9 as planned: the Import entries open the dialog with their format
+preselected (the weighted/simple question became the dialog's Format combo); recent files, the startup file and
+`--encoding` go through `MainWindow::openNetworkFile()`; `--encoding` loads GraphML, GML, Pajek, GraphViz and
+UCINET at once and locks the encoding in the dialog for the rest. Rules added after testing: Open is disabled for
+binary and empty files, and when the chosen format contradicts a signature format in the content (GraphML, GML,
+Pajek, GraphViz, UCINET, GDELT; a GDELT file has no choice in the dialog until W8.9). Detection, the kernel baseline
+and the independent classifier gained the damaged-matrix rule. `slotNetworkFileChoose()`,
+`slotNetworkFilePreview()`, `DialogPreviewFile` and `askOpenChoices()` have no caller left except
+`slotNetworkFileLoad()`'s own chain; they go in W8.10. Manual pages (intro and formats) updated in the website
+repo, uncommitted until a release. Next: W8.9 (GDELT hand-off), W8.10 (cleanup).
