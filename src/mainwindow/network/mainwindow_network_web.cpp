@@ -18,7 +18,6 @@
 #include "graphicswidget.h"
 #include "texteditor.h"
 #include "webcrawler.h"
-#include "forms/dialogpreviewfile.h"
 #include "forms/dialogdatasetselect.h"
 #include "forms/dialogranderdosrenyi.h"
 #include "forms/dialograndsmallworld.h"

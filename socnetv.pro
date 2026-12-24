@@ -118,7 +118,6 @@ HEADERS += src/mainwindow.h \
     src/forms/dialogwebcrawler.h \
     src/forms/dialogdatasetselect.h \
     src/forms/dialogopennetwork.h \
-    src/forms/dialogpreviewfile.h \
     src/forms/dialognodeedit.h \
     src/forms/dialogranderdosrenyi.h \
     src/forms/dialograndsmallworld.h \
@@ -273,7 +272,6 @@ SOURCES += src/main.cpp \
     src/forms/dialogwebcrawler.cpp \
     src/forms/dialogdatasetselect.cpp \
     src/forms/dialogopennetwork.cpp \
-    src/forms/dialogpreviewfile.cpp \
     src/forms/dialognodeedit.cpp \
     src/forms/dialogranderdosrenyi.cpp \
     src/forms/dialograndsmallworld.cpp \

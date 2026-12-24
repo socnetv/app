@@ -299,7 +299,6 @@ set(SOURCES
     src/forms/dialogwebcrawler.cpp 
     src/forms/dialogdatasetselect.cpp 
     src/forms/dialogopennetwork.cpp
-    src/forms/dialogpreviewfile.cpp 
     src/forms/dialognodeedit.cpp
     src/forms/dialogedgeedit.cpp
     src/forms/dialogbulkedit.cpp

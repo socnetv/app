@@ -79,7 +79,6 @@ class GraphicsWidget;
 class GraphicsEdge;
 class GraphicsNode;
 class Chart;
-class DialogPreviewFile;
 class DialogWebCrawler;
 class DialogDataSetSelect;
 class DialogRandErdosRenyi;
@@ -184,17 +183,8 @@ public slots:
     void slotNetworkOpen();
     void openNetworkFile(const QString &path, const QString &encoding = QString(), int presetFormat = -1);
     void openNetworkWithDialog(int presetFormat = -1, const QStringList &filters = QStringList());
-    void slotNetworkFileChoose(QString m_fileName = QString(),
-                               int fileFormat = -1,
-                               const bool &checkSelectFileType = true);
-    void slotNetworkFileDialogFileSelected(const QString &fileName);
-    void slotNetworkFileDialogFilterSelected(const QString &filter);
-    void slotNetworkFileDialogRejected();
     void slotNetworkFileRecentUpdateActions();
-    bool slotNetworkFilePreview(const QString &, const int &);
-    void slotNetworkFileLoad (const QString &fileNameToLoad, const QString &codeName, const int &fileFormat);
     void loadNetworkFile(const QString &fileNameToLoad, const SocNetV::IO::OpenChoices &choices);
-    SocNetV::IO::OpenChoices askOpenChoices(const QString &codecName, const int &fileFormat);
     void openNetworkDirect(const SocNetV::IO::OpenRequest &request);
     void directLoadFinished(bool ok, int fileType, int nodes, int ties, const QString &file, const QString &message);
     void slotNetworkFileLoaded(const int &type,
@@ -655,7 +645,6 @@ private:
 
     QString fileName, previous_fileName, fileNameNoPath, progressMsg;
     QString initTextCodecName, userSelectedCodecName;
-    QString m_encodingOverride;
     QStringList m_interactiveScriptLines;
     int m_interactiveScriptIndex;
     bool m_interactiveScriptQuitting = false;
@@ -727,7 +716,6 @@ private:
     DialogClusteringHierarchical *m_dialogClusteringHierarchical;
     DialogSettings *m_settingsDialog;
     DialogSystemInfo *m_systemInfoDialog;
-    DialogPreviewFile *m_dialogPreviewFile;
 
     QToolBar *toolBar;
 

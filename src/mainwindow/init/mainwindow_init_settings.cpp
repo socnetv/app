@@ -20,7 +20,6 @@
 #include "chart.h"
 #include "widgets/filterbarwidget.h"
 #include "widgets/graphtablewidget.h"
-#include "forms/dialogpreviewfile.h"
 
 #include <QtWidgets>
 #include <QtCharts>
@@ -266,13 +265,6 @@ QMap<QString, QString> MainWindow::initSettings(const int &debugLevel, const boo
     //
     qCDebug(lcMainWindow) << "initializing text codecs list..";
     initNetworkAvailableTextCodecs();
-
-    qCDebug(lcMainWindow) << "creating preview file dialog and passing the codecs list: " << codecs;
-    m_dialogPreviewFile = new DialogPreviewFile(this);
-    m_dialogPreviewFile->setCodecList(codecs);
-
-    connect(m_dialogPreviewFile, &DialogPreviewFile::loadNetworkFileWithCodec,
-            this, &MainWindow::slotNetworkFileLoad);
 
     // return the setting
     return appSettings;

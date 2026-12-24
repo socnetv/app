@@ -57,7 +57,6 @@
 #include "graphicsedge.h"
 #include "chart.h"
 
-#include "forms/dialogpreviewfile.h"
 #include "forms/dialogwebcrawler.h"
 #include "forms/dialogdatasetselect.h"
 #include "forms/dialogranderdosrenyi.h"
@@ -113,7 +112,6 @@ MainWindow::MainWindow(const QString &m_fileName, const bool &forceProgress, con
                        const QString &encodingOverride, const QString &interactiveScriptPath,
                        const SocNetV::IO::OpenRequest &openRequest)
 {
-    m_encodingOverride = encodingOverride;
     m_scripted = !interactiveScriptPath.isEmpty();
 
     qCDebug(lcMainWindow) << "=========== MainWindow (MW) constructor starting on thread:" << thread();
