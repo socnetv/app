@@ -181,6 +181,17 @@ void MainWindow::initActions()
     connect(networkExportDotAct, &QAction::triggered,
             this, &MainWindow::slotNetworkExportDot);
 
+    networkExportGMLAct = new QAction(QIcon(":/images/file_download_48px.svg"),
+                                      tr("&GML..."), this);
+    networkExportGMLAct->setStatusTip(tr("Export the active relation to a GML (.gml) file"));
+    networkExportGMLAct->setWhatsThis(tr("Export GML\n\n"
+                                         "Exports the currently active relation to a GML file: node ids "
+                                         "and labels, and the ties with their weights. Positions, "
+                                         "colors and custom attributes are not written, and only the "
+                                         "active relation is exported."));
+    connect(networkExportGMLAct, &QAction::triggered,
+            this, &MainWindow::slotNetworkExportGML);
+
     networkExportNodesCSVAct = new QAction(QIcon(":/images/file_download_48px.svg"),
                                            tr("Nodes as &CSV..."), this);
     networkExportNodesCSVAct->setStatusTip(tr("Export all node data to a CSV file"));

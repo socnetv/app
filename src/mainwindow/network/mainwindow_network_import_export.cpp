@@ -514,6 +514,51 @@ void MainWindow::slotNetworkExportDot()
 }
 
 /**
+ * @brief Exports the active relation to a GML (.gml) file.
+ *
+ * Writes the node ids and labels and the ties with their weights. Warns the user if the graph has
+ * multiple relations, since only the active one is written.
+ */
+void MainWindow::slotNetworkExportGML()
+{
+    if (!activeNodes())
+    {
+        slotHelpMessageToUser(USER_MSG_CRITICAL_NO_NETWORK);
+        return;
+    }
+
+    statusMessage(tr("Exporting active relation to GML file…"));
+
+    if (activeGraph->relations() > 1)
+    {
+        slotHelpMessageToUser(
+            USER_MSG_INFO,
+            tr("Only active relation will be exported"),
+            tr("Multi-relation graph — GML format"),
+            tr("GML supports a single graph. "
+               "Only the currently active relation \"%1\" will be written.")
+                .arg(activeGraph->relationCurrentName()));
+    }
+
+    QString fn = QFileDialog::getSaveFileName(
+        this,
+        tr("Export Network to GML File…"),
+        getLastPath(),
+        SocNetV::IO::exportFilter(FileType::GML) + ";;" + tr("All (*)"));
+
+    if (fn.isEmpty())
+    {
+        statusMessage(tr("Export aborted."));
+        return;
+    }
+    if (QFileInfo(fn).suffix().isEmpty())
+        fn.append(SocNetV::IO::defaultExportSuffix(FileType::GML));
+
+    adoptSavedFileName(fn);
+    activeGraph->saveToFile(fn, FileType::GML);
+}
+
+/**
  * @brief Exports the current graph to a UCINET DL-formatted file.
  *
  * Uses FULLMATRIX format.  Multi-relation graphs are fully supported:

@@ -101,6 +101,7 @@ void MainWindow::initMenuBar()
     exportSubMenu->addAction(networkExportSMAct);
     exportSubMenu->addAction(networkExportPajek);
     exportSubMenu->addAction(networkExportDotAct);
+    exportSubMenu->addAction(networkExportGMLAct);
     exportSubMenu->addAction(networkExportDLAct);
     exportSubMenu->addAction(networkExportListAct);
     // exportSubMenu->addAction (networkExportGW);

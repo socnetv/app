@@ -232,6 +232,7 @@ public slots:
     void slotNetworkExportPajek();
     void slotNetworkExportSM();
     void slotNetworkExportDot();
+    void slotNetworkExportGML();
     bool slotNetworkExportDL();
     bool slotNetworkExportGW();
     bool slotNetworkExportList();
@@ -749,7 +750,7 @@ private:
     *networkCloseAct, *networkPrintAct,*networkQuitAct;
     QAction *networkExportImageAct, *networkExportPajek,
     *networkExportPDFAct, *networkExportDLAct, *networkExportGWAct, *networkExportSMAct,
-    *networkExportListAct, *networkExportDotAct;
+    *networkExportListAct, *networkExportDotAct, *networkExportGMLAct;
     QAction *networkExportNodesCSVAct, *networkExportEdgesCSVAct,
     *networkExportNodesJSONAct, *networkExportEdgesJSONAct;
     QAction *networkImportPajekAct, *networkImportGMLAct, *networkImportAdjAct, *networkImportListAct,
