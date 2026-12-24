@@ -70,9 +70,11 @@ Consolidate per-format IO dispatch behind a single `FormatHandler` registry, rep
 hand-maintained per-format switch statements, and replace the chain of file-open prompts with one
 "Open network" dialog (#314).
 
-**In progress:** the format registry (`src/graph/io/format_registry.*`) and the lookups that read it
-(W8.1, W8.2, W8.5) and format detection (W8.7) are done. Next: the dialog
-(W8.8), the GDELT hand-off (W8.9), cleanup (W8.10), then the parse and export dispatch (W8.3, W8.4, W8.6).
+**Done except one GUI check:** the format registry (`src/graph/io/format_registry.*`) and the lookups that
+read it, format detection, the Open network dialog with its GDELT hand-off, the cleanup of the old prompts,
+the parser and exporter dispatch tables and GML export (W8.1–W8.10). Open: a manual check of the new
+*Export to other... > GML...* menu entry; then this workstream moves to the completed list. Two-mode export
+stays out on purpose (needs a bipartite model, #282).
 
 ---
 
@@ -188,7 +190,7 @@ renamed release is tagged.
 
 **In progress:** WS8 (IO layer stabilization) — the format registry, the lookups that read it and the
 format detection, the Open network dialog (with command-line loading), the GDELT hand-off from that dialog and
-the removal of the old preview dialog and prompts are in; the parse/export dispatch (W8.3, W8.4, W8.6) is next.
+the removal of the old preview dialog and prompts, the parser and exporter dispatch tables and GML export are in.
 
 **Ongoing, demand-driven (no fixed end state):** WS10 (canvas rendering — Phase 1/#250/#260
 shipped, rest of the checklist open-ended), WS11 (algorithm additions — #7/#272 shipped, backlog

@@ -40,6 +40,16 @@ All notable changes to this project are documented in this file.
     GML, Pajek, GraphViz and UCINET files at once and shows the dialog, with the encoding fixed,
     for the other formats. With `--interactive-script`, the script starts when the load has finished.
 
+  - **Export to GML** (#316): *Network > Export to other... > GML...* writes the active relation as a GML
+    file: the directed flag, the nodes with their ids and labels, and the ties with their weights
+    (negative weights included). Positions, colors, custom attributes and the other relations are not
+    written. A GML file written by SocNetV loads back to the same network, and other GML readers get the
+    same ties and weights; a label with spaces, `&` or `"` is cut to its last word by SocNetV's own GML
+    reader. Two-mode sociomatrix files stay import-only: there is no bipartite model yet to write them from.
+
+  - **Write a network from the command line**: `socnetv-cli --export-to FILE [--export-format N]` loads
+    `-i` and writes it in any exportable format, for scripts and for comparing the output of two builds.
+
 ### Improvements
 
   - **File format detection** (WS8): a new helper recognises the 11 formats from a file's content,
@@ -111,6 +121,11 @@ All notable changes to this project are documented in this file.
 
   - Removed the old encoding preview dialog and the question boxes it led to; the Open network
     dialog replaces them for every way of opening a file.
+
+  - **Format dispatch** (WS8): reading and writing a file now look the parser or exporter up in one table
+    each, and `socnetv-cli --check-formats` compares both tables with the format registry. A format with
+    no parser fails with "No parser for file format N" instead of being read as GraphML;
+    `socnetv-cli` without `-f` still reads GraphML.
 
 ### Fixes
 

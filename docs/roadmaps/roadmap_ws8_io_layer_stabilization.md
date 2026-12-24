@@ -36,14 +36,14 @@ workstream.
 
 ## Status
 
-🚧 In progress (updated 2026-12-23). Done: W8.1 (uniform parse signature), W8.2 (the format registry),
+✅ Done except the GUI test of the GML export entry (updated 2026-12-24). Done: W8.1 (uniform parse signature), W8.2 (the format registry),
 W8.5 (every `MainWindow`, `Graph` and CLI lookup reads the registry), W8.7 (format detection: the
 helper, the `format_detect` kernel and the independent classifier). W8.8 (the dialog) is under way: commits 1–4 done
 (`decodeText`; the parsers use it; `OpenChoices` and `loadNetworkFile`; command-line loading without a dialog,
 checked by `scripts/run_gui_load_parity.sh` over the 85 files), `open_preview`, `DialogOpenNetwork` and every entry
 point (File > Open, the Import entries, recent files, the startup file, `--encoding`) done and GUI-tested
-(2026-12-24). W8.9 (the GDELT hand-off) and W8.10 (cleanup) done and GUI-tested (2026-12-24). Not started:
-W8.3, W8.4, W8.6 (dispatch migration and the GML/TWO-MODE export gap).
+(2026-12-24). W8.9 (the GDELT hand-off) and W8.10 (cleanup) done and GUI-tested (2026-12-24). W8.3 and W8.4
+(parser and exporter dispatch tables) and W8.6 (GML export; two-mode stays import-only) done, see the end of this file.
 
 History: amended 2026-12-21 (GDELT formats added to the format list, the file-open flow added as
 W8.7–W8.10, #314). Originally three aspirational bullet points in `ARCHITECTURAL_REFACTORING_ROADMAP.md`
@@ -199,11 +199,11 @@ W8.1, W8.2 and W8.5 are done; their descriptions stay below for the record, and 
   (W8.5, W8.7–W8.9) before the `parse`/`exportTo` function pointers are wired in (W8.3, W8.4).
   The Open network dialog needs only the metadata.
 
-- **W8.3 — Migrate `Parser::load()` to registry-backed dispatch.** Replace the `switch` with a
+- **W8.3 — Migrate `Parser::load()` to registry-backed dispatch (done 2026-12-24).** Replace the `switch` with a
   lookup + uniform call through the registry. Completion criteria: `run_golden_compares.sh` and
   `run_golden_io_roundtrip.sh` pass unchanged.
 
-- **W8.4 — Migrate `Graph::saveToFile()` to registry-backed dispatch.** Same treatment for export.
+- **W8.4 — Migrate `Graph::saveToFile()` to registry-backed dispatch (done 2026-12-24).** Same treatment for export.
   Completion criteria: golden IO roundtrip baselines unchanged.
 
 - **W8.5 — Migrate the `MainWindow` switches to registry lookups (done 2026-12-22).** File-dialog filter string,
@@ -213,7 +213,7 @@ W8.1, W8.2 and W8.5 are done; their descriptions stay below for the record, and 
   the file dialog, confirm filter strings unchanged; trigger the multi-relation export warning on
   one of the four affected formats, confirm the message is unchanged.
 
-- **W8.6 — Close the GML/TWOMODE export gap, or document it as intentional.** Once the registry
+- **W8.6 — Close the GML/TWOMODE export gap, or document it as intentional (done 2026-12-24: GML implemented, two-mode documented).** Once the registry
   makes the asymmetry visible in one place (`supportsExport: false` for those two), decide
   explicitly whether to implement the missing exporters or document why they're intentionally
   import-only, rather than leaving it as an undocumented gap only discoverable by reading two
@@ -1004,3 +1004,37 @@ slots, `slotNetworkFilePreview()`, `slotNetworkFileLoad()`, `askOpenChoices()`, 
 mainwindow. The `--encoding` constructor argument stays: `openNetworkFile()` reads it. The write-only members
 `initTextCodecName` and `userSelectedCodecName` are left for a later sweep. Earlier passages of this file that
 name the removed functions describe the state at the time they were written.
+
+**W8.3, W8.4, W8.6 done (2026-12-24).**
+- *Tables.* `Parser::parserTable()` (in `parser.cpp`) and `Graph::exporterTable()` (in `graph_io.cpp`) map a
+  `FileType` to a pointer-to-member; `load()` and `saveToFile()` look the function up. They stay next to the
+  code they call and do not live in the registry, which must not depend on `Parser` or `Graph`.
+  `Parser::supportedFileTypes()` and `Graph::exportableFileTypes()` list them; `--check-formats` compares the
+  lists with the registry's `canImport` and `canExport` formats, and loads as the types 0, -1 and 99 must fail.
+  Negative controls: removing the GML parser entry, and the UCINET exporter entry, fails the check.
+  `isFileFormatExportSupported()` answers from the table; the separate list `Graph` kept is gone.
+- *Decisions.* D1: `Parser::load()` no longer parses an unknown format as GraphML; it ends with "No parser for
+  file format N". `socnetv-cli -f` now defaults to 1 so a run without it still reads GraphML (no baseline has
+  filetype 0, and the golden scripts always pass `-f`). D2: an unsupported save still sets the graph's file
+  format to UNRECOGNIZED, as before. D3: GML export implemented (#316); two-mode stays import-only.
+- *Exporters.* All seven take `(fileName, ExportOptions)`, with the two flags `saveEdgeWeights` and
+  `saveZeroWeightEdges`. The network name and the canvas size stay inside the exporters (Pajek writes the raw
+  name, GraphML the HTML-escaped one, so one shared name would have changed the output).
+- *Verification of the refactor.* `socnetv-cli --export-to FILE --export-format N` (new) wrote all 85 manifest
+  files in the 7 export formats, 595 files, before and after each commit. With `QT_HASH_SEED=0` the edge-list,
+  adjacency and UCINET files are byte-identical between two runs of the same binary; GraphML, Pajek and DOT
+  differ in the random coordinates of the nodes whose source has none, so those are compared with the
+  coordinates masked. Zero differences after W8.4a, W8.4b and after the GML commit. Negative control: forcing
+  `saveEdgeWeights` off changed 42 files.
+- *GML export.* `Graph::saveToGMLFormat()`: `directed`, `node [ id label ]`, `edge [ source target value ]`,
+  active relation only, no positions, colors, edge labels or custom attributes (registry: single-relation, no
+  attributes). Menu entry *Network > Export to other... > GML...*, `slotNetworkExportGML()`. The three
+  `io_roundtrip` baselines for type 6 now have `performed: true` (regenerated on purpose; the round trip is
+  equivalent, with negative weights in one of them). Independent check: the 85 GML files read by a separate GML
+  reader (R, in the scratchpad, not in the repo) give the same weighted adjacency matrix as SocNetV's adjacency
+  export of the same network, 85 of 85; negative controls (a changed weight, a flipped `directed`) fail.
+- *Two-mode.* Import-only on purpose, explained in the registry source, the manual's formats page and here: the
+  import builds a bipartite network or a person or event projection, the projections cannot be turned back, and
+  the graph has no bipartite model (#282).
+- *Found, not fixed.* `parseAsGML()` reads a label as the last word of its line and does not decode `&amp;` and
+  `&quot;`, so labels with spaces, `&` or `"` do not survive a round trip through SocNetV's own reader (#8 area).
