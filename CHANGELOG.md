@@ -22,7 +22,10 @@ All notable changes to this project are documented in this file.
     columns, row 1 has 24: not a rectangular table". The delimiter, labels and import mode are
     remembered for each format. A file that is binary or empty cannot be opened, and neither can a
     GraphML, GML, Pajek, GraphViz, UCINET or GDELT file with another format chosen; the formats
-    that look alike (a square 0/1 matrix, the two edge lists) stay your choice.
+    that look alike (a square 0/1 matrix, the two edge lists) stay your choice. A GDELT file chosen
+    in the dialog (events or GKG, also as the `.zip` GDELT publishes) is recognised from its content,
+    and *Open with the GDELT options...* continues in *Network > Create from GDELT...* with the
+    file, the network type and the from-disk source already set.
 
   - **Open a network from the command line without a dialog** (WS8): `socnetv --format <format>
     file` opens any format with no dialog, for scripts and other programs. `--format` takes `auto`

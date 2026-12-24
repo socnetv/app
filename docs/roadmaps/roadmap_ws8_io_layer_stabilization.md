@@ -983,3 +983,11 @@ and the independent classifier gained the damaged-matrix rule. `slotNetworkFileC
 `slotNetworkFilePreview()`, `DialogPreviewFile` and `askOpenChoices()` have no caller left except
 `slotNetworkFileLoad()`'s own chain; they go in W8.10. Manual pages (intro and formats) updated in the website
 repo, uncommitted until a release. Next: W8.9 (GDELT hand-off), W8.10 (cleanup).
+
+**W8.9 done (2026-12-24, awaiting the GUI test).** `DialogGdeltImport::presetLocalFiles(kind, files)` and, in
+`DialogOpenNetwork`, the button "Open with the GDELT options..." (visible only for a detected GDELT file;
+`gdeltRequested()`, `gdeltFileType()`). `MainWindow::openNetworkFile()` closes the current network first, with
+its save prompt, as `slotNetworkGdeltDialog()` does, shows the GDELT dialog preset to the file and passes its
+choices to `gdeltImportStart()`. **Open** stays disabled for a GDELT file; the button is the way. Manual (gui,
+formats, generate) and changelog updated; the manual stays uncommitted until a release.
+
