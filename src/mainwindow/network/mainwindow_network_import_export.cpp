@@ -32,7 +32,6 @@
 #include "graph/io/table_export.h"
 
 #include <QtWidgets>
-#include <QTextCodec>
 #include <QNetworkReply>
 #include <QNetworkAccessManager>
 #include <QPrintDialog>

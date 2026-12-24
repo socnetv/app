@@ -143,9 +143,6 @@ void MainWindow::closeEvent(QCloseEvent *ce)
     // attached to a live QToolBar at this point in closeEvent, and ~QAction() reaching into
     // QToolBar::actionEvent()/removeAction() to detach itself segfaulted.
 
-    qCDebug(lcMainWindow) << "Clearing codecs...";
-    codecs.clear();
-
     qCDebug(lcMainWindow) << "Finished. Bye!";
 }
 

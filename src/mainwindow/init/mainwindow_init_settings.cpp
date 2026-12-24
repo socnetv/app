@@ -23,7 +23,6 @@
 
 #include <QtWidgets>
 #include <QtCharts>
-#include <QTextCodec>
 
 /**
  * @brief Reads user-defined settings (or uses defaults) and initializes some app settings
@@ -259,12 +258,6 @@ QMap<QString, QString> MainWindow::initSettings(const int &debugLevel, const boo
 
     // Max nodes used by createRandomNetwork dialogues
     maxRandomlyCreatedNodes = 5000;
-
-    //
-    // Initialize list of supported text codecs and prepare the preview file dialog
-    //
-    qCDebug(lcMainWindow) << "initializing text codecs list..";
-    initNetworkAvailableTextCodecs();
 
     // return the setting
     return appSettings;

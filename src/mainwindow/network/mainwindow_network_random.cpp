@@ -30,7 +30,6 @@
 #include "forms/dialogexportpdf.h"
 
 #include <QtWidgets>
-#include <QTextCodec>
 #include <QNetworkReply>
 #include <QNetworkAccessManager>
 

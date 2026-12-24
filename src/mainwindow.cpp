@@ -46,7 +46,6 @@
 #include <QAbstractSeries>
 #include <QRegularExpression>
 #include <QRegularExpressionMatch>
-#include <QTextCodec>
 #include <QUrl>
 
 #include "mainwindow.h"
@@ -303,8 +302,6 @@ MainWindow::~MainWindow()
     }
 
     m_textEditors.clear();
-
-    codecs.clear();
 
     qCDebug(lcMainWindow) << "Destruct function finished - bye!";
 }

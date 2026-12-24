@@ -23,7 +23,6 @@
 
 #include <QtWidgets>
 #include <QtCharts>
-#include <QTextCodec>
 
 /**
  * @brief Initializes our graphics widget, the canvas where we draw networks
@@ -705,55 +704,3 @@ void MainWindow::initComboBoxes()
     toolBoxEditNodeSubgraphSelect->setCurrentIndex(0);
 }
 
-/**
- * @brief Setup a list of all text codecs supported by OS
- */
-void MainWindow::initNetworkAvailableTextCodecs()
-{
-    qCDebug(lcMainWindow) << "Checking which text codecs are supported and storing them to a list";
-    QMap<QString, QTextCodec *> codecMap;
-    QRegularExpression iso8859RegExp("ISO[- ]8859-([0-9]+).*");
-    QRegularExpressionMatch match;
-
-    foreach (int mib, QTextCodec::availableMibs())
-    {
-        QTextCodec *codec = QTextCodec::codecForMib(mib);
-
-        //    // FOR FUTURE REFERENCE (IF QTextCodec Class GETS REMOVED FROM QT6 QT5 CORE COMPAT MODULE)
-        // Verify that Codec/Encoding is supported by QStringConverter,
-        // Otherwise skip it.
-        //        std::optional<QStringConverter::Encoding> test_support = QStringConverter::encodingForName(codec->name());
-        //        if ( ! test_support.has_value()) {
-        //            continue;
-        //        }
-
-        QString sortKey = codec->name().toUpper();
-        match = iso8859RegExp.match(sortKey);
-
-        int rank;
-
-        if (sortKey.startsWith("UTF-8"))
-        {
-            rank = 1;
-        }
-        else if (sortKey.startsWith("UTF-16"))
-        {
-            rank = 2;
-        }
-        else if (match.hasMatch())
-        {
-            if (match.captured(1).size() == 1)
-                rank = 3;
-            else
-                rank = 4;
-        }
-        else
-        {
-            rank = 5;
-        }
-        sortKey.prepend(QChar('0' + rank));
-
-        codecMap.insert(sortKey, codec);
-    }
-    codecs = codecMap.values();
-}

@@ -67,7 +67,6 @@ class QSslError;
 class QString;
 class QAbstractSeries;
 class QAbstractAxis;
-class QTextCodec;
 class QUrl;
 QT_END_NAMESPACE
 
@@ -159,7 +158,6 @@ public:
     void initWindowLayout();
     void initSignalSlots();
     QMap<QString, QString> initSettings(const int &debugLevel=0, const bool &forceProgress=false);
-    void initNetworkAvailableTextCodecs();
     void saveSettings();
 
     void initApp();
@@ -657,8 +655,6 @@ private:
     QStringList nodeShapeList;
 
     QMap<QString,QString> appSettings;
-
-    QList<QTextCodec *> codecs;
 
     QList<TextEditor *> m_textEditors;
 

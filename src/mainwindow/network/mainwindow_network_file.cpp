@@ -37,7 +37,6 @@
 
 #include <QtWidgets>
 #include <QTextStream>
-#include <QTextCodec>
 #include <QNetworkReply>
 #include <QNetworkAccessManager>
 #include <QPrintDialog>
