@@ -773,6 +773,20 @@ non-text file is), `DETECT_ENCODING`, `DETECT_BOM`, `DETECT_LINE_ENDING`, `DETEC
 `DETECT_COLUMNS`, `DETECT_ROWS`, `DETECT_LABELS`, `DETECT_WEAK` (no signature or shape matched),
 `DETECT_SAMPLE_CUT` and `DETECT_NOTES`. Needs no `-f`. Exit status 0.
 
+#### `--export-to <path>` and `--export-format <n>`
+
+Loads `-i <file>` with `-f`, writes the network to `<path>` in the format `--export-format` (a number, as
+`-f`; default: the value of `-f`) and stops: no kernel runs. Only the formats the app exports are accepted
+(`Graph::saveToFile()`, `canExport` in the format registry); weights are written, zero-weight edges are not,
+as in File > Export. Prints `EXPORT_OK`, `EXPORT_FORMAT` and `EXPORT_FILE`. Exit status 0 on success, 1 if the
+load or the write fails, 2 for a format that cannot be exported. An existing file is overwritten.
+
+```bash
+./build/socnetv-cli -i src/data/Padgett_Florentine_Families.paj -f 2 --export-to out.graphml --export-format 1
+```
+
+It is the way to get the exact bytes an exporter writes, for instance to compare two builds with `cmp`.
+
 ### Kernel selection
 
 #### `--kernel <name>`

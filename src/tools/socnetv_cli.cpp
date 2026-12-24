@@ -93,6 +93,17 @@ int main(int argc, char *argv[])
     QCommandLineOption checkFormatsOpt(QStringList() << "check-formats",
                                        "Self-check of the file format registry (needs no input file).");
 
+    QCommandLineOption exportToOpt(QStringList() << "export-to",
+                                   "Write the loaded network to this file and stop; no kernel runs. The format is "
+                                   "--export-format, by default the one of -f. Prints EXPORT_OK=1 and exits 0 on success, "
+                                   "1 if the load or the write fails, 2 for a format that cannot be exported.",
+                                   "path");
+
+    QCommandLineOption exportFormatOpt(QStringList() << "export-format",
+                                       "File type of --export-to, as a number: " + SocNetV::IO::fileTypeNumbersHelp() +
+                                           ". Only the formats the app can export are accepted. Default: the value of -f.",
+                                       "int", "-1");
+
     QCommandLineOption detectFormatOpt(QStringList() << "detect-format",
                                        "Print what the format detection finds for the --input file (needs no -f).");
 
@@ -255,6 +266,8 @@ int main(int argc, char *argv[])
     cli.addOption(kernelOpt);
     cli.addOption(checkFormatsOpt);
     cli.addOption(detectFormatOpt);
+    cli.addOption(exportToOpt);
+    cli.addOption(exportFormatOpt);
     cli.addOption(detectDataDirOpt);
     cli.addOption(walksLenOpt);
     cli.addOption(connTypeOpt);
@@ -466,6 +479,22 @@ int main(int argc, char *argv[])
         return 2;
     }
 
+    // --export-to: the format must be one the app can write, checked before the file is loaded.
+    const QString exportPath = cli.value(exportToOpt);
+    int exportFormat = cfg.fileFormat;
+    if (cli.isSet(exportToOpt))
+    {
+        if (cli.isSet(exportFormatOpt) && !parseIntArg(cli, exportFormatOpt, exportFormat))
+            return 2;
+        const SocNetV::IO::FormatInfo *exportInfo = SocNetV::IO::fileFormatInfo(exportFormat);
+        if (exportPath.isEmpty() || !exportInfo || !exportInfo->canExport)
+        {
+            QTextStream(stderr) << "ERROR: --export-to needs a file name and an exportable --export-format "
+                                   "(or -f), got format " << exportFormat << "\n";
+            return 2;
+        }
+    }
+
     GdeltGkg::Options gdeltOptions;
     if (!GdeltGkg::entityTypeFromString(cfg.gdeltEntity, &gdeltOptions.entity))
     {
@@ -536,6 +565,18 @@ int main(int argc, char *argv[])
     cli::printKV("RELATIONS", g.relations());
     cli::printKV("TIES_GRAPH", ties_graph);
     cli::printKV("LINKS_SNA", links_sna);
+    if (cli.isSet(exportToOpt))
+    {
+        bool saveFailed = false;
+        QObject::connect(&g, &Graph::signalGraphSavedStatus, [&saveFailed](const int &status)
+                         { saveFailed = saveFailed || status == FileType::UNRECOGNIZED; });
+        g.saveToFile(exportPath, exportFormat, true /*saveEdgeWeights*/, false /*saveZeroWeightEdges*/);
+        const bool exported = !saveFailed && QFileInfo::exists(exportPath);
+        cli::printKV("EXPORT_OK", exported ? 1 : 0);
+        cli::printKV("EXPORT_FORMAT", exportFormat);
+        cli::printKV("EXPORT_FILE", exportPath);
+        return exported ? 0 : 1;
+    }
     if (cfg.kernel == "io_roundtrip")
     {
         cli::printKV("KERNEL_DESC",
