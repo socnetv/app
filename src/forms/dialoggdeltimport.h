@@ -67,6 +67,15 @@ public:
 
     Choices choices() const;
 
+    /**
+     * @brief Sets up the dialog to build a network from GDELT files the user already has.
+     *
+     * Selects the network type for @p kind, switches the source to "Open files from disk" and lists
+     * @p files. Used when the Open network dialog finds a GDELT file and hands it over. The other options
+     * keep the values remembered from the last use, and the user can still choose more files.
+     */
+    void presetLocalFiles(Kind kind, const QStringList &files);
+
     /// Slots of the chosen window, one list per requested feed, in download order.
     QVector<qint64> slotList() const;
 

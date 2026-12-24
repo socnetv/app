@@ -419,6 +419,15 @@ DialogGdeltImport::Choices DialogGdeltImport::choices() const
     return c;
 }
 
+void DialogGdeltImport::presetLocalFiles(Kind kind, const QStringList &files)
+{
+    m_kindCombo->setCurrentIndex(m_kindCombo->findData(int(kind)));
+    m_localRadio->setChecked(true);
+    m_localFiles = files;
+    m_filesLabel->setText(files.size() == 1 ? QFileInfo(files.first()).fileName() : tr("%1 files").arg(files.size()));
+    onKindChanged();
+}
+
 void DialogGdeltImport::onSourceChanged()
 {
     const bool download = m_downloadRadio->isChecked();
