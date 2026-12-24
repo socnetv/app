@@ -27,7 +27,7 @@ QList<FormatInfo> buildRegistry()
     QList<FormatInfo> list;
 
     // Import and export lists below are copied from the file dialogs: Import menu entries
-    // (slotNetworkFileChoose), Export and Save entries (mainwindow_network_import_export.cpp,
+    // (the former slotNetworkFileChoose), Export and Save entries (mainwindow_network_import_export.cpp,
     // mainwindow_network_file.cpp), and the status names (slotNetworkFileLoaded).
 
     FormatInfo graphml;

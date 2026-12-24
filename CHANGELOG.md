@@ -109,6 +109,9 @@ All notable changes to this project are documented in this file.
     three cases on every run on Ubuntu 26.04, where results differ from macOS in the last digits.
     Counts and other integer results are still compared exactly.
 
+  - Removed the old encoding preview dialog and the question boxes it led to; the Open network
+    dialog replaces them for every way of opening a file.
+
 ### Fixes
 
   - Fixed *File > Open*, the *File > Import* entries and recent files discarding an unsaved network

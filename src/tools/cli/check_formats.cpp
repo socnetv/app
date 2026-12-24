@@ -126,7 +126,7 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat, const QStrin
     }
 
     // Lookup by file name. Expected values come from the Import file dialog filters and from the
-    // extension chain in slotNetworkFileChoose(), read by hand.
+    // extension chain of the old file chooser, read by hand before it was removed.
     struct NameCase
     {
         const char *name;
@@ -280,7 +280,7 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat, const QStrin
     }
 
     // Filter entries: the strings the Import and Export dialogs use today (without "All (*)"),
-    // copied from slotNetworkFileChoose() and the export slots.
+    // copied from the old file chooser and the export slots.
     struct FilterCase
     {
         int fileType;

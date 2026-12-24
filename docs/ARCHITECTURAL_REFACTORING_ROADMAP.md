@@ -187,8 +187,8 @@ WS18 (signed networks) — see its own entry above for current status, not dupli
 renamed release is tagged.
 
 **In progress:** WS8 (IO layer stabilization) — the format registry, the lookups that read it and the
-format detection and the Open network dialog (with command-line loading) are in; the GDELT hand-off from
-that dialog, cleanup of the old preview dialog and prompts, and the parse/export dispatch are next.
+format detection, the Open network dialog (with command-line loading), the GDELT hand-off from that dialog and
+the removal of the old preview dialog and prompts are in; the parse/export dispatch (W8.3, W8.4, W8.6) is next.
 
 **Ongoing, demand-driven (no fixed end state):** WS10 (canvas rendering — Phase 1/#250/#260
 shipped, rest of the checklist open-ended), WS11 (algorithm additions — #7/#272 shipped, backlog

@@ -42,7 +42,7 @@ helper, the `format_detect` kernel and the independent classifier). W8.8 (the di
 (`decodeText`; the parsers use it; `OpenChoices` and `loadNetworkFile`; command-line loading without a dialog,
 checked by `scripts/run_gui_load_parity.sh` over the 85 files), `open_preview`, `DialogOpenNetwork` and every entry
 point (File > Open, the Import entries, recent files, the startup file, `--encoding`) done and GUI-tested
-(2026-12-24). Not started: W8.9, W8.10 (the GDELT hand-off, cleanup) and
+(2026-12-24). W8.9 (the GDELT hand-off) and W8.10 (cleanup) done and GUI-tested (2026-12-24). Not started:
 W8.3, W8.4, W8.6 (dispatch migration and the GML/TWO-MODE export gap).
 
 History: amended 2026-12-21 (GDELT formats added to the format list, the file-open flow added as
@@ -299,8 +299,8 @@ a milestone carries `[ci]`. Every new source file goes into both `CMakeLists.txt
   The dialog offers "space or tab" as one delimiter, plus custom single characters, until #315 is fixed.
 - **Some files cannot be told apart by content**: a 3x3 adjacency matrix and a 3-line weighted edge
   list are identical. Detection returns ranked candidates and uses the extension as the tie-break.
-- `src/data/` holds 79 network files and 6 GDELT files (85), not the "55" quoted in `CLAUDE.md` and the
-  docs; fix the number in W8.10.
+- `src/data/` holds 79 network files and 6 GDELT files (85), not the "55" quoted in the developer
+  guidance file; corrected in W8.10.
 
 ### W8.1 inventory (2026-12-22)
 
@@ -997,3 +997,10 @@ unsaved network: `loadNetworkFile()` calls `initApp()`, which resets it, and the
 `openNetworkFile()` calls `slotNetworkClose()` once the user has confirmed (Open in the dialog, or OK in the GDELT
 dialog); the GDELT hand-off no longer asks before its dialog. Also `File > Open` lists the two GDELT file filters.
 
+**W8.10 done (2026-12-24).** Removed: `DialogPreviewFile` (`src/forms/dialogpreviewfile.{h,cpp}`, its build
+entries, `m_dialogPreviewFile`), `slotNetworkFileChoose()` with its extension chain and the three file-dialog
+slots, `slotNetworkFilePreview()`, `slotNetworkFileLoad()`, `askOpenChoices()`, the text codec list
+(`initNetworkAvailableTextCodecs()`, `codecs`), `m_encodingOverride` and the `QTextCodec` includes of the
+mainwindow. The `--encoding` constructor argument stays: `openNetworkFile()` reads it. The write-only members
+`initTextCodecName` and `userSelectedCodecName` are left for a later sweep. Earlier passages of this file that
+name the removed functions describe the state at the time they were written.
