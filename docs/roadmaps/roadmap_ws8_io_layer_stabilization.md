@@ -958,13 +958,16 @@ alongside or after the `FormatHandler` migration, not blocked on it.
     (a control with the comparison inverted fails every file). It is not in `run_golden_compares.sh`
     (170 GUI launches; needs the offscreen plugin).
 
-**Where it stands (paused 2026-12-23).** Commits 1–4 are pushed and verified. Commit 5 is started:
-`src/graph/io/open_preview.{h,cpp}` (`buildOpenPreview`, `previewText`) is written and compiles in both targets,
-but it is **not yet checked**: the `--check-formats` cases are still to write. They are: the preview of every
-adjacency, edge-list and two-mode file in `src/data/` gives no warning (a new optional data-directory argument of
-`runCheckFormats`, from the manifest labels), hand-made ragged, non-square, mislabelled, weighted-with-4-columns and
-empty-field cases give the expected warning, the row/column caps, and a negative control for each rule.
-Remaining after that: commit 6 (`DialogOpenNetwork`, File > Open; GUI test), 7 (Import entries; GUI test),
-8 (recent files, startup file, `--encoding`; GUI test), 9 (roadmap, manual pages in the website repo, `[ci]`).
-The macOS CI job of `d80ccfdb` was cancelled with no steps run; not re-run.
-
+**Where it stands (2026-12-24).** Commits 1–6 are done and tested.
+- Commit 5: `open_preview.{h,cpp}` with 28 hand-made cases and a sweep of every tabular file of the data set
+  (no warnings on valid files) in `--check-formats`; each rule has a negative control.
+- Commit 6: `DialogOpenNetwork` (`src/forms/dialogopennetwork.{h,cpp}`), wired to File > Open through
+  `MainWindow::slotNetworkOpen()`. GUI-tested steps 1–10: GraphML, adjacency, Latin-1, UTF-16, delimiters,
+  two-mode, a PNG, a format switch, cancel, remembered options. Findings from that test:
+  - a matrix with one damaged row was classed as a simple edge list, so no warning appeared: detection now
+    gives such a square table an Adjacency candidate (see the delimited-text rules above);
+  - Open is disabled for binary and empty files and stays enabled for a recognised unsupported format.
+- Not started: commit 7 (the Import entries open the dialog with their format preselected; the edge-list
+  weighted/simple prompt goes), 8 (recent files, the startup file without `--format`, and `--encoding`),
+  9 (roadmap, manual pages in the website repo, CI). The old `DialogPreviewFile` and the message boxes of
+  `askOpenChoices()` stay until W8.10.
