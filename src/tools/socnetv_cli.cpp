@@ -77,7 +77,7 @@ int main(int argc, char *argv[])
     QCommandLineOption strictOpt(QStringList() << "strict", "Fail on timing regressions (io_roundtrip kernel).");
     QCommandLineOption fileOpt(QStringList() << "i" << "input", "Input network file path.", "path");
     QCommandLineOption typeOpt(QStringList() << "f" << "format",
-                               "File type, as a number: " + SocNetV::IO::fileTypeNumbersHelp() + ".", "int", "0");
+                               "File type, as a number: " + SocNetV::IO::fileTypeNumbersHelp() + ". Default 1 (GraphML).", "int", "1");
     QCommandLineOption delimOpt(QStringList() << "d" << "delim", "Delimiter.", "str", " ");
     QCommandLineOption twoModeOpt(QStringList() << "m" << "two-mode", "Two-mode int.", "int", "0");
     QCommandLineOption labelsOpt(QStringList() << "l" << "labels", "Adjacency has labels (0/1).", "int", "0");

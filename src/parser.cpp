@@ -68,7 +68,59 @@ void Parser::setOwnedParseSink(std::unique_ptr<SocNetV::IO::IGraphParseSink> sin
     m_parseSink = m_ownedParseSink.get();
 }
 /**
- * @brief Loads the data of the given network file, and calls the relevant method to parse it.
+ * @brief The dispatch table: one entry per format with a parser, mapping its FileType to the
+ *        parseAs*() function that reads it.
+ */
+const QList<QPair<int, Parser::ParseFunction>> &Parser::parserTable()
+{
+    static const QList<QPair<int, ParseFunction>> table = {
+        {FileType::GRAPHML, &Parser::parseAsGraphML},
+        {FileType::PAJEK, &Parser::parseAsPajek},
+        {FileType::ADJACENCY, &Parser::parseAsAdjacency},
+        {FileType::GRAPHVIZ, &Parser::parseAsDot},
+        {FileType::UCINET, &Parser::parseAsDL},
+        {FileType::GML, &Parser::parseAsGML},
+        {FileType::EDGELIST_WEIGHTED, &Parser::parseAsEdgeListWeighted},
+        {FileType::EDGELIST_SIMPLE, &Parser::parseAsEdgeListSimple},
+        {FileType::TWOMODE, &Parser::parseAsTwoModeSociomatrix},
+        {FileType::GDELT_GKG, &Parser::parseAsGdeltGkg},
+        {FileType::GDELT_EVENTS, &Parser::parseAsGdeltEvents}};
+    return table;
+}
+
+/**
+ * @brief The parse function of a FileType, or nullptr if the format has none.
+ */
+Parser::ParseFunction Parser::parseFunctionFor(int fileType)
+{
+    for (const auto &entry : parserTable())
+    {
+        if (entry.first == fileType)
+            return entry.second;
+    }
+    return nullptr;
+}
+
+/**
+ * @brief The FileType of every format this parser can read, in dispatch-table order.
+ *
+ * What load() dispatches on. The format registry lists the same formats as canImport; the
+ * --check-formats check compares the two.
+ */
+QList<int> Parser::supportedFileTypes()
+{
+    QList<int> types;
+    for (const auto &entry : parserTable())
+        types << entry.first;
+    return types;
+}
+
+/**
+ * @brief Loads the data of the given network file and parses it with the parser of the given format.
+ *
+ * The parser comes from the dispatch table (parserTable()), which has one entry per format. A format
+ * without an entry, including FileType::NOT_SAVED and FileType::UNRECOGNIZED, is not read as another
+ * format: the load ends with the error "No parser for file format N" through the sink's fileLoaded().
  *
  * @param fileName
  * @param codecName
@@ -205,80 +257,15 @@ void Parser::load(const QString &fileName,
     // Close the file
     file.close();
 
-    switch (fileFormat)
+    const ParseFunction parse = parseFunctionFor(fileFormat);
+    if (parse)
     {
-    case FileType::GRAPHML:
-        if (parseAsGraphML(rawData, cfg))
-        {
-            fileLoaded = true;
-        }
-        break;
-    case FileType::PAJEK:
-        if (parseAsPajek(rawData, cfg))
-        {
-            fileLoaded = true;
-        }
-        break;
-    case FileType::ADJACENCY:
-        if (parseAsAdjacency(rawData, cfg))
-        {
-            fileLoaded = true;
-        }
-        break;
-    case FileType::GRAPHVIZ:
-        if (parseAsDot(rawData, cfg))
-        {
-            fileLoaded = true;
-        }
-        break;
-    case FileType::UCINET:
-        if (parseAsDL(rawData, cfg))
-        {
-            fileLoaded = true;
-        }
-        break;
-    case FileType::GML:
-        if (parseAsGML(rawData, cfg))
-        {
-            fileLoaded = true;
-        }
-        break;
-    case FileType::EDGELIST_WEIGHTED:
-        if (parseAsEdgeListWeighted(rawData, cfg))
-        {
-            fileLoaded = true;
-        }
-        break;
-    case FileType::EDGELIST_SIMPLE:
-        if (parseAsEdgeListSimple(rawData, cfg))
-        {
-            fileLoaded = true;
-        }
-        break;
-    case FileType::TWOMODE:
-        if (parseAsTwoModeSociomatrix(rawData, cfg))
-        {
-            fileLoaded = true;
-        }
-        break;
-    case FileType::GDELT_GKG:
-        if (parseAsGdeltGkg(rawData, cfg))
-        {
-            fileLoaded = true;
-        }
-        break;
-    case FileType::GDELT_EVENTS:
-        if (parseAsGdeltEvents(rawData, cfg))
-        {
-            fileLoaded = true;
-        }
-        break;
-    default: // GraphML
-        if (parseAsGraphML(rawData, cfg))
-        {
-            fileLoaded = true;
-        }
-        break;
+        fileLoaded = (this->*parse)(rawData, cfg);
+    }
+    else
+    {
+        errorMessage = tr("No parser for file format %1.").arg(fileFormat);
+        qCDebug(lcParser) << errorMessage;
     }
 
     // Store computation time

@@ -210,11 +210,19 @@ public:
     void readGraphMLElementEdgeGraphics(QXmlStreamReader &);
     void createMissingNodeEdges();
 
+    /// A member function that parses the whole file contents of one format.
+    using ParseFunction = bool (Parser::*)(const QByteArray &, const ParseConfig &);
+    static const QList<QPair<int, ParseFunction>> &parserTable();
+    static ParseFunction parseFunctionFor(int fileType);
+
     bool isComment(QString str);
     void createRandomNodes(const int &fixedNum = 1, const QString &label = QString(),
                            const int &newNodes = 1);
 
     static QString normalizeQuotedIdentifier(const QString &s);
+
+    /// The FileType of every format load() has a parser for.
+    static QList<int> supportedFileTypes();
 
 signals:
 

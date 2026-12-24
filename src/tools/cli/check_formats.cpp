@@ -6,6 +6,7 @@
 #include "tools/cli/check_formats.h"
 
 #include "global.h"
+#include "parser.h"
 #include "graph.h"
 #include "graph/io/format_registry.h"
 #include "graph/io/open_options.h"
@@ -18,6 +19,7 @@
 #include <QRegularExpression>
 #include <QFileInfo>
 #include <QFile>
+#include <algorithm>
 #include <QDir>
 #include <QSet>
 #include <QTemporaryDir>
@@ -125,6 +127,21 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat, const QStrin
                     .arg(f.exportExtensions.join(QLatin1Char(','))));
     }
 
+    // The parser's dispatch table lists exactly the formats the registry says can be imported.
+    {
+        QList<int> registryImport;
+        for (const FormatInfo &f : formats)
+            if (f.canImport)
+                registryImport << f.fileType;
+        QList<int> parserTypes = Parser::supportedFileTypes();
+        std::sort(registryImport.begin(), registryImport.end());
+        std::sort(parserTypes.begin(), parserTypes.end());
+        check(registryImport == parserTypes,
+              QStringLiteral("parser dispatch table [%1] differs from the registry's importable formats [%2]")
+                  .arg(typesToString(parserTypes), typesToString(registryImport)));
+        printKV(QStringLiteral("PARSER_TYPES"), typesToString(parserTypes));
+    }
+
     // Lookup by file name. Expected values come from the Import file dialog filters and from the
     // extension chain of the old file chooser, read by hand before it was removed.
     struct NameCase
@@ -210,6 +227,14 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat, const QStrin
     int savesChecked = 0;
     if (!sampleNetwork.isEmpty())
     {
+        // A format without a parser is not read as another one: the load fails.
+        for (int unknown : {int(FileType::NOT_SAVED), int(FileType::UNRECOGNIZED), 99})
+        {
+            Graph none;
+            const HeadlessLoadResult refused =
+                loadGraphHeadless(none, sampleNetwork, "UTF-8", unknown, QString(), 0, false);
+            check(!refused.ok, QStringLiteral("a load as format %1 succeeded; it has no parser").arg(unknown));
+        }
         QTemporaryDir tmp;
         check(tmp.isValid(), QStringLiteral("could not create a temporary directory"));
         for (const FormatInfo &f : formats)
