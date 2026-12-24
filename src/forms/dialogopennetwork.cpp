@@ -196,6 +196,11 @@ DialogOpenNetwork::DialogOpenNetwork(const QString &filePath, QWidget *parent, i
     m_warningLabel->setWordWrap(true);
     m_warningLabel->setTextFormat(Qt::RichText);
 
+    m_gdeltButton = new QPushButton(tr("Open with the GDELT options..."));
+    m_gdeltButton->setToolTip(tr("Build the network with the options of Network > Create from GDELT..., from this file"));
+    m_gdeltButton->setVisible(false);
+    connect(m_gdeltButton, &QPushButton::clicked, this, &DialogOpenNetwork::gdeltHandOff);
+
     m_previewInfo = new QLabel;
     m_tableRadio = new QRadioButton(tr("Table"));
     m_textRadio = new QRadioButton(tr("Text"));
@@ -240,6 +245,7 @@ DialogOpenNetwork::DialogOpenNetwork(const QString &filePath, QWidget *parent, i
     layout->addLayout(top);
     layout->addWidget(optionsBox);
     layout->addWidget(m_warningLabel);
+    layout->addWidget(m_gdeltButton, 0, Qt::AlignLeft);
     layout->addLayout(previewHeader);
     layout->addWidget(m_previewPages, 1);
     layout->addWidget(buttons);
@@ -382,6 +388,18 @@ void DialogOpenNetwork::rememberOptions() const
     }
 }
 
+int DialogOpenNetwork::gdeltFileType() const
+{
+    return (m_detectedFormat == FileType::GDELT_GKG || m_detectedFormat == FileType::GDELT_EVENTS) ? m_detectedFormat : -1;
+}
+
+void DialogOpenNetwork::gdeltHandOff()
+{
+    // Base accept(): nothing to remember, the options of the formats of this dialog do not apply.
+    m_gdeltRequested = true;
+    QDialog::accept();
+}
+
 void DialogOpenNetwork::accept()
 {
     rememberOptions();
@@ -441,7 +459,7 @@ QStringList DialogOpenNetwork::banners(int fileType) const
     else if (m_detectedFormat < 0)
         out << tr("The format could not be told from the content. Choose it above.");
     else if (m_detectedFormat == FileType::GDELT_GKG || m_detectedFormat == FileType::GDELT_EVENTS)
-        out << tr("This looks like a GDELT %1 file. Open it with Network > Create from GDELT..., from disk. Open is disabled here.")
+        out << tr("This looks like a GDELT %1 file. It opens with the GDELT options: use the button below. Open is disabled here.")
                    .arg(m_detectedFormat == FileType::GDELT_EVENTS ? tr("events") : tr("GKG"));
     else if (formatMismatch(fileType))
         out << tr("The content is %1, not %2. Choose %1 above to open it; Open is disabled until the format fits.")
@@ -489,6 +507,7 @@ void DialogOpenNetwork::refresh()
         lines << QStringLiteral("(i) ") + b;
     m_warningLabel->setText(lines.join(QStringLiteral("<br>")));
     m_warningLabel->setVisible(!lines.isEmpty());
+    m_gdeltButton->setVisible(gdeltFileType() >= 0);
 
     // A binary or empty file cannot load whatever the format, and neither can a file whose content
     // detection is sure of (no candidate) when another format is chosen. A recognised but unsupported

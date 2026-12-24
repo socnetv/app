@@ -23,6 +23,7 @@
 #include "webcrawler.h"
 #include "forms/dialogpreviewfile.h"
 #include "forms/dialogopennetwork.h"
+#include "forms/dialoggdeltimport.h"
 #include "forms/dialogdatasetselect.h"
 #include "forms/dialogranderdosrenyi.h"
 #include "forms/dialograndsmallworld.h"
@@ -123,6 +124,11 @@ void MainWindow::openNetworkWithDialog(int presetFormat, const QStringList &filt
  * which detects the format and encoding and asks for the options of the format on one page; Cancel ends
  * the request. The choices go to loadNetworkFile().
  *
+ * A file detection takes for a GDELT file cannot load through that dialog: its "Open with the GDELT
+ * options..." button hands the file over. The current network is closed first (with the save prompt, as
+ * Network > Create from GDELT... does), then DialogGdeltImport opens in its from-disk mode, with the
+ * network type and the file preset; its choices go to gdeltImportStart().
+ *
  * With @p encoding (`--encoding`), a format that has no options (GraphML, GML, Pajek, GraphViz, UCINET)
  * loads at once with that encoding and no dialog, as that option always did; any other format shows the
  * dialog with the encoding preset and locked. The format is the one detection finds in the content, else
@@ -164,6 +170,24 @@ void MainWindow::openNetworkFile(const QString &path, const QString &encoding, i
     if (dialog.exec() != QDialog::Accepted)
     {
         statusMessage(tr("Opening aborted."));
+        return;
+    }
+    if (dialog.gdeltRequested())
+    {
+        // A GDELT file is built into a network with the options of Create from GDELT, which closes the
+        // current network first, with its save prompt.
+        if (!slotNetworkClose())
+            return;
+        DialogGdeltImport gdeltDialog(this);
+        gdeltDialog.presetLocalFiles(dialog.gdeltFileType() == FileType::GDELT_EVENTS ? DialogGdeltImport::Kind::Events
+                                                                                       : DialogGdeltImport::Kind::CoMention,
+                                     QStringList{path});
+        if (gdeltDialog.exec() != QDialog::Accepted)
+        {
+            statusMessage(tr("Opening aborted."));
+            return;
+        }
+        gdeltImportStart(gdeltDialog.choices());
         return;
     }
     loadNetworkFile(path, dialog.choices());

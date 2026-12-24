@@ -40,6 +40,10 @@ class QTableWidget;
  * preselects what it found and keeps the preview and the warnings in step with every change. It only
  * gathers choices; loading is done by the caller, with choices().
  *
+ * A file detection takes for a GDELT file (events or GKG, also zipped) cannot be opened here: none of the
+ * formats offered fits, and the dialog shows "Open with the GDELT options..." instead. The button closes the
+ * dialog with gdeltRequested() true, and the caller hands the file to DialogGdeltImport.
+ *
  * Open is disabled for a file detection finds binary (a PNG, a zip of something else) or empty, and for a
  * chosen format that detection rules out: the content is not weak, either the chosen or the detected
  * format is one with a signature (GraphML, GML, Pajek, GraphViz, UCINET, GDELT), and the chosen format is
@@ -73,6 +77,17 @@ public:
     /// What the user chose. Valid after the dialog is accepted.
     SocNetV::IO::OpenChoices choices() const;
 
+    /**
+     * @brief True if the user chose "Open with the GDELT options...": the dialog was closed (accepted)
+     *        to hand the file to the Create from GDELT dialog, not to load it. choices() is not
+     *        meaningful then; use gdeltFileType().
+     */
+    bool gdeltRequested() const { return m_gdeltRequested; }
+
+    /// The detected GDELT format: FileType::GDELT_GKG or FileType::GDELT_EVENTS, or -1 if the file is
+    /// not a GDELT file.
+    int gdeltFileType() const;
+
     /// The formats offered, as FileType values, in combo order. For tests.
     QList<int> offeredFormats() const;
 
@@ -83,6 +98,7 @@ public slots:
     void accept() override;
 
 private slots:
+    void gdeltHandOff();
     void formatChanged();
     void refresh();
     void delimiterChoiceChanged();
@@ -119,6 +135,8 @@ private:
     QRadioButton *m_twoModeRadio[3] = {nullptr, nullptr, nullptr};
     QLabel *m_twoModeInfo = nullptr;
     QLabel *m_warningLabel = nullptr;
+    QPushButton *m_gdeltButton = nullptr;
+    bool m_gdeltRequested = false;
     QLabel *m_previewInfo = nullptr;
     QRadioButton *m_tableRadio = nullptr;
     QRadioButton *m_textRadio = nullptr;
