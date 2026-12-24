@@ -991,3 +991,9 @@ its save prompt, as `slotNetworkGdeltDialog()` does, shows the GDELT dialog pres
 choices to `gdeltImportStart()`. **Open** stays disabled for a GDELT file; the button is the way. Manual (gui,
 formats, generate) and changelog updated; the manual stays uncommitted until a release.
 
+**Found while testing W8.9 (2026-12-24).** `File > Open`, the Import entries and recent files never asked about an
+unsaved network: `loadNetworkFile()` calls `initApp()`, which resets it, and the old open path
+(`slotNetworkFileChoose()` and the preview dialog) had no save check either (checked in `c4c2a39f`). Fixed:
+`openNetworkFile()` calls `slotNetworkClose()` once the user has confirmed (Open in the dialog, or OK in the GDELT
+dialog); the GDELT hand-off no longer asks before its dialog. Also `File > Open` lists the two GDELT file filters.
+

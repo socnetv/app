@@ -111,6 +111,11 @@ All notable changes to this project are documented in this file.
 
 ### Fixes
 
+  - Fixed *File > Open*, the *File > Import* entries and recent files discarding an unsaved network
+    without asking. They now ask whether to save it, after you have chosen the file and clicked
+    *Open* (Cancel there keeps the network and aborts the opening); cancelling an earlier dialog
+    costs nothing. *File > Open* also lists the GDELT file types in its file dialog.
+
   - Fixed the status bar and the window title showing the previous file name after exporting to
     GraphViz, UCINET or an edge list: every export now adopts the saved name, as the Pajek and
     adjacency exports already did.

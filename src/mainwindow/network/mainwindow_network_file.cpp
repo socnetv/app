@@ -91,7 +91,9 @@ void MainWindow::slotNetworkOpen()
  * dialog ends the request. The choices go to loadNetworkFile().
  *
  * @param presetFormat a FileType chosen by the menu entry, or -1 (File > Open): the file dialog then lists
- *                     the filter of that format first, and DialogOpenNetwork preselects it
+ *                     the filter of that format first, and DialogOpenNetwork preselects it. File > Open
+ *                     also lists the two GDELT file filters, since a GDELT file continues in the GDELT
+ *                     dialog
  * @param filters      file dialog filters to use instead of the default ones, for entries that cover
  *                     several formats (the edge lists); each as "Name (*.ext)"
  */
@@ -103,7 +105,8 @@ void MainWindow::openNetworkWithDialog(int presetFormat, const QStringList &filt
     else if (const SocNetV::IO::FormatInfo *info = SocNetV::IO::fileFormatInfo(presetFormat); info && info->viaFileDialog)
         filter = SocNetV::IO::importFilter(presetFormat) + ";;" + tr("All (*)");
     else
-        filter = SocNetV::IO::allImportFilters() + ";;" + tr("All (*)");
+        filter = SocNetV::IO::allImportFilters() + ";;" + SocNetV::IO::importFilter(FileType::GDELT_GKG) + ";;" +
+                 SocNetV::IO::importFilter(FileType::GDELT_EVENTS) + ";;" + tr("All (*)");
 
     statusMessage(tr("Choose a network file..."));
     const QString path = QFileDialog::getOpenFileName(this, tr("Open network"), getLastPath(), filter);
@@ -125,9 +128,13 @@ void MainWindow::openNetworkWithDialog(int presetFormat, const QStringList &filt
  * the request. The choices go to loadNetworkFile().
  *
  * A file detection takes for a GDELT file cannot load through that dialog: its "Open with the GDELT
- * options..." button hands the file over. The current network is closed first (with the save prompt, as
- * Network > Create from GDELT... does), then DialogGdeltImport opens in its from-disk mode, with the
- * network type and the file preset; its choices go to gdeltImportStart().
+ * options..." button hands the file over. DialogGdeltImport opens in its from-disk mode, with the network
+ * type and the file preset; its choices go to gdeltImportStart().
+ *
+ * The network being replaced is closed only after the user has confirmed everything (Open in
+ * DialogOpenNetwork, or OK in DialogGdeltImport), through slotNetworkClose(): an unsaved network asks
+ * whether to save it first, and Cancel there aborts the opening. Cancelling an earlier dialog costs
+ * nothing. A script run with --interactive-script discards unsaved changes without asking.
  *
  * With @p encoding (`--encoding`), a format that has no options (GraphML, GML, Pajek, GraphViz, UCINET)
  * loads at once with that encoding and no dialog, as that option always did; any other format shows the
@@ -161,6 +168,11 @@ void MainWindow::openNetworkFile(const QString &path, const QString &encoding, i
             SocNetV::IO::OpenChoices choices;
             choices.codecName = encoding;
             choices.fileFormat = type;
+            if (!slotNetworkClose())
+            {
+                statusMessage(tr("Opening aborted."));
+                return;
+            }
             loadNetworkFile(path, choices);
             return;
         }
@@ -174,10 +186,6 @@ void MainWindow::openNetworkFile(const QString &path, const QString &encoding, i
     }
     if (dialog.gdeltRequested())
     {
-        // A GDELT file is built into a network with the options of Create from GDELT, which closes the
-        // current network first, with its save prompt.
-        if (!slotNetworkClose())
-            return;
         DialogGdeltImport gdeltDialog(this);
         gdeltDialog.presetLocalFiles(dialog.gdeltFileType() == FileType::GDELT_EVENTS ? DialogGdeltImport::Kind::Events
                                                                                        : DialogGdeltImport::Kind::CoMention,
@@ -187,7 +195,17 @@ void MainWindow::openNetworkFile(const QString &path, const QString &encoding, i
             statusMessage(tr("Opening aborted."));
             return;
         }
+        if (!slotNetworkClose())
+        {
+            statusMessage(tr("Opening aborted."));
+            return;
+        }
         gdeltImportStart(gdeltDialog.choices());
+        return;
+    }
+    if (!slotNetworkClose())
+    {
+        statusMessage(tr("Opening aborted."));
         return;
     }
     loadNetworkFile(path, dialog.choices());
