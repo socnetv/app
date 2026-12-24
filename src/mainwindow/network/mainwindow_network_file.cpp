@@ -112,7 +112,55 @@ void MainWindow::openNetworkWithDialog(int presetFormat, const QStringList &filt
         return;
     }
 
-    DialogOpenNetwork dialog(path, this, presetFormat);
+    openNetworkFile(path, QString(), presetFormat);
+}
+
+/**
+ * @brief Opens a known network file: DialogOpenNetwork for the format and options, then the load.
+ *
+ * The part of every entry point that comes after the file is known: File > Open and the Import entries
+ * (through openNetworkWithDialog()), a recent file and the startup file. It shows DialogOpenNetwork,
+ * which detects the format and encoding and asks for the options of the format on one page; Cancel ends
+ * the request. The choices go to loadNetworkFile().
+ *
+ * With @p encoding (`--encoding`), a format that has no options (GraphML, GML, Pajek, GraphViz, UCINET)
+ * loads at once with that encoding and no dialog, as that option always did; any other format shows the
+ * dialog with the encoding preset and locked. The format is the one detection finds in the content, else
+ * the one the extension names.
+ *
+ * @param path         the network file; an unreadable one is reported in an error box
+ * @param encoding     a text encoding the user fixed on the command line, or empty
+ * @param presetFormat a FileType chosen by an Import entry, or -1 to take the detected one
+ */
+void MainWindow::openNetworkFile(const QString &path, const QString &encoding, int presetFormat)
+{
+    if (!QFileInfo(path).isFile())
+    {
+        slotHelpMessageToUserError(tr("Cannot read file %1").arg(path));
+        return;
+    }
+
+    const bool encodingGiven = SocNetV::IO::isKnownTextEncoding(encoding);
+    if (encodingGiven)
+    {
+        const SocNetV::IO::DetectionResult detected = SocNetV::IO::detectFormatFile(path);
+        int type = presetFormat;
+        if (type < 0 && detected.kind == SocNetV::IO::DetectionResult::Network && !detected.weak && !detected.candidates.isEmpty())
+            type = detected.candidates.first().fileType;
+        if (type < 0)
+            type = SocNetV::IO::unambiguousFormatForFileName(path);
+        if (type == FileType::GRAPHML || type == FileType::GML || type == FileType::PAJEK ||
+            type == FileType::GRAPHVIZ || type == FileType::UCINET)
+        {
+            SocNetV::IO::OpenChoices choices;
+            choices.codecName = encoding;
+            choices.fileFormat = type;
+            loadNetworkFile(path, choices);
+            return;
+        }
+    }
+
+    DialogOpenNetwork dialog(path, this, presetFormat, encodingGiven ? encoding : QString());
     if (dialog.exec() != QDialog::Accepted)
     {
         statusMessage(tr("Opening aborted."));
@@ -126,9 +174,10 @@ void MainWindow::openNetworkWithDialog(int presetFormat, const QStringList &filt
  *
  * If m_fileName is empty, opens a file selection dialog
  * Then calls slotNetworkFilePreview()
- * Called on application loading from command line with filename parameter
- * Called from slotNetworkImport* methods
- * Called from slotNetworkFileLoadRecent
+ *
+ * No entry point calls this any more: File > Open, the Import entries, recent files and the startup
+ * file all go through openNetworkFile() and DialogOpenNetwork. It stays, with the preview dialog and the
+ * extension chain, until they are deleted in W8.10.
  *
  * @param m_fileName
  * @param fileFormat
@@ -612,7 +661,8 @@ bool MainWindow::slotNetworkFilePreview(const QString &m_fileName,
 }
 
 /**
- * @brief Loads a selected file entry from the "Recent Files" menu
+ * @brief Opens a file chosen in the "Recent Files" menu, through openNetworkFile(): the Open network
+ *        dialog, with the format and encoding detected from the content.
  */
 void MainWindow::slotNetworkFileLoadRecent()
 {
@@ -621,7 +671,7 @@ void MainWindow::slotNetworkFileLoadRecent()
     if (action)
     {
         qCDebug(lcMainWindow) << "Loading recent file: " << action->data().toString();
-        slotNetworkFileChoose(action->data().toString());
+        openNetworkFile(action->data().toString());
     }
 }
 

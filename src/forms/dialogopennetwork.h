@@ -64,8 +64,11 @@ public:
      *                     formats are one choice: a preset edge list takes the detected edge list
      *                     format if there is one. The banner still says if the content looks like
      *                     something else.
+     * @param presetEncoding an encoding the user already chose (`--encoding`), or empty to take the
+     *                     detected one. A preset encoding is locked: the combo is disabled.
      */
-    explicit DialogOpenNetwork(const QString &filePath, QWidget *parent = nullptr, int presetFormat = -1);
+    explicit DialogOpenNetwork(const QString &filePath, QWidget *parent = nullptr, int presetFormat = -1,
+                               const QString &presetEncoding = QString());
 
     /// What the user chose. Valid after the dialog is accepted.
     SocNetV::IO::OpenChoices choices() const;
@@ -100,6 +103,7 @@ private:
     SocNetV::IO::DetectionResult m_detected;
     int m_detectedFormat = -1; ///< the top candidate, or -1 if detection is weak or finds no network
     SocNetV::IO::OpenPreview m_preview;
+    bool m_encodingLockedNote = false; ///< the encoding was preset and the combo is disabled
     bool m_updating = false; ///< filling the widgets: no refresh
 
     QComboBox *m_formatCombo = nullptr;

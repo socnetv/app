@@ -95,8 +95,8 @@ Q_LOGGING_CATEGORY(lcMainWindow, "socnetv.mainwindow")
  *
  * Startup file: with a direct request (`--format` given) the file opens without any dialog through
  * openNetworkDirect(), and the interactive script, if any, starts when that load has finished. Without
- * `--format`, a file name goes through slotNetworkFileChoose() as for File > Open, and the script starts
- * at once.
+ * `--format`, the file goes through openNetworkFile(): the Open network dialog (or, with `--encoding` and
+ * a format without options, a load at once), and the script starts at once.
  *
  * @param m_fileName          the startup network file, or empty
  * @param forceProgress       show progress dialogs and bars for every computation
@@ -262,7 +262,7 @@ MainWindow::MainWindow(const QString &m_fileName, const bool &forceProgress, con
     else if (!m_fileName.isEmpty())
     {
         qCDebug(lcMainWindow) << "Loading user provided file" << m_fileName;
-        slotNetworkFileChoose(m_fileName);
+        openNetworkFile(m_fileName, encodingOverride);
     }
 
     QString welcomeMsg = tr("Welcome to %1, version %2").arg(qApp->applicationName(), VERSION);

@@ -103,7 +103,7 @@ QString humanSize(qint64 bytes)
 }
 } // namespace
 
-DialogOpenNetwork::DialogOpenNetwork(const QString &filePath, QWidget *parent, int presetFormat)
+DialogOpenNetwork::DialogOpenNetwork(const QString &filePath, QWidget *parent, int presetFormat, const QString &presetEncoding)
     : QDialog(parent), m_path(filePath)
 {
     setWindowTitle(tr("Open network"));
@@ -260,9 +260,14 @@ DialogOpenNetwork::DialogOpenNetwork(const QString &filePath, QWidget *parent, i
     m_formatCombo->setCurrentIndex(qMax(0, m_formatCombo->findData(format)));
 
     QString encoding = isKnownTextEncoding(m_detected.encoding) ? m_detected.encoding : QStringLiteral("UTF-8");
+    const bool encodingLocked = isKnownTextEncoding(presetEncoding);
+    if (encodingLocked)
+        encoding = presetEncoding;
     if (m_encodingCombo->findText(encoding) < 0)
         m_encodingCombo->addItem(encoding);
     m_encodingCombo->setCurrentIndex(m_encodingCombo->findText(encoding));
+    m_encodingCombo->setEnabled(!encodingLocked);
+    m_encodingLockedNote = encodingLocked;
 
     loadRememberedOptions(currentFormat());
     m_updating = false;
@@ -468,7 +473,8 @@ void DialogOpenNetwork::refresh()
                 tr("%1: no options. The file declares its own structure; only the encoding applies.").arg(info->filterName));
 
     m_detectedLabel->setText(type == m_detectedFormat ? tr("Detected from the content") : QString());
-    m_encodingLabel->setText(m_detected.hasBom ? tr("Byte-order mark found")
+    m_encodingLabel->setText(m_encodingLockedNote ? tr("Set on the command line (--encoding)")
+                             : m_detected.hasBom ? tr("Byte-order mark found")
                                                : (encoding == m_detected.encoding ? tr("Detected from the content") : QString()));
 
     if (type == FileType::TWOMODE)
