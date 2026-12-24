@@ -182,6 +182,7 @@ public slots:
     //NETWORK MENU
     void slotNetworkNew();
     void slotNetworkOpen();
+    void openNetworkWithDialog(int presetFormat = -1, const QStringList &filters = QStringList());
     void slotNetworkFileChoose(QString m_fileName = QString(),
                                int fileFormat = -1,
                                const bool &checkSelectFileType = true);

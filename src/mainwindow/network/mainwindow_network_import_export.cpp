@@ -39,112 +39,97 @@
 #include <QPrintDialog>
 
 /**
- * @brief Imports a network from a GraphML formatted file
+ * @brief Imports a network from a GraphML formatted file.
+ *
+ * Asks for the file with the file dialog filtered to this format, then opens DialogOpenNetwork with the
+ * format preselected (see openNetworkWithDialog()).
  */
 void MainWindow::slotNetworkImportGraphML()
 {
-    bool m_checkSelectFileType = false;
-    slotNetworkFileChoose(QString(), FileType::GRAPHML, m_checkSelectFileType);
+    openNetworkWithDialog(FileType::GRAPHML);
 }
 
 /**
- * @brief Imports a network from a GML formatted file
+ * @brief Imports a network from a GML formatted file.
+ *
+ * Asks for the file with the file dialog filtered to this format, then opens DialogOpenNetwork with the
+ * format preselected (see openNetworkWithDialog()).
  */
 void MainWindow::slotNetworkImportGML()
 {
-    bool m_checkSelectFileType = false;
-    slotNetworkFileChoose(QString(), FileType::GML, m_checkSelectFileType);
+    openNetworkWithDialog(FileType::GML);
 }
 
 /**
- * @brief Imports a network from a Pajek-like formatted file
+ * @brief Imports a network from a Pajek-like formatted file.
+ *
+ * Asks for the file with the file dialog filtered to this format, then opens DialogOpenNetwork with the
+ * format preselected (see openNetworkWithDialog()).
  */
 void MainWindow::slotNetworkImportPajek()
 {
-    bool m_checkSelectFileType = false;
-    slotNetworkFileChoose(QString(), FileType::PAJEK, m_checkSelectFileType);
+    openNetworkWithDialog(FileType::PAJEK);
 }
 
 /**
- * @brief Imports a network from a Adjacency matrix formatted file
+ * @brief Imports a network from an adjacency matrix formatted file.
+ *
+ * Asks for the file with the file dialog filtered to this format, then opens DialogOpenNetwork with the
+ * format preselected (see openNetworkWithDialog()).
  */
 void MainWindow::slotNetworkImportAdjacency()
 {
-    bool m_checkSelectFileType = false;
-    slotNetworkFileChoose(QString(), FileType::ADJACENCY, m_checkSelectFileType);
+    openNetworkWithDialog(FileType::ADJACENCY);
 }
 
 /**
- * @brief Imports a network from a Dot (GraphViz) formatted file
+ * @brief Imports a network from a Dot (GraphViz) formatted file.
+ *
+ * Asks for the file with the file dialog filtered to this format, then opens DialogOpenNetwork with the
+ * format preselected (see openNetworkWithDialog()).
  */
 void MainWindow::slotNetworkImportGraphviz()
 {
-    bool m_checkSelectFileType = false;
-    slotNetworkFileChoose(QString(), FileType::GRAPHVIZ, m_checkSelectFileType);
+    openNetworkWithDialog(FileType::GRAPHVIZ);
 }
 
 /**
- * @brief Imports a network from a UCINET formatted file
+ * @brief Imports a network from a UCINET formatted file.
+ *
+ * Asks for the file with the file dialog filtered to this format, then opens DialogOpenNetwork with the
+ * format preselected (see openNetworkWithDialog()).
  */
 void MainWindow::slotNetworkImportUcinet()
 {
-    bool m_checkSelectFileType = false;
-    slotNetworkFileChoose(QString(), FileType::UCINET, m_checkSelectFileType);
+    openNetworkWithDialog(FileType::UCINET);
 }
 
 /**
- * @brief Imports a network from a simple List or weighted List formatted file
+ * @brief Imports a network from a simple or a weighted edge list file.
+ *
+ * Asks for the file with the file dialog filtered to both list formats, then opens DialogOpenNetwork
+ * with an edge list format preselected: the one detection finds in the content, else the weighted list.
+ * The Format combo of the dialog switches between the two, so no question about the kind of list is
+ * asked first.
  */
 void MainWindow::slotNetworkImportEdgeList()
 {
-
     qCDebug(lcMainWindow) << "Importing an edge list network file...";
-
-    bool m_checkSelectFileType = false;
-
-    switch (
-        slotHelpMessageToUser(USER_MSG_QUESTION_CUSTOM,
-                              tr("Select type..."),
-                              tr("Select type of edge list format"),
-                              tr("SocNetV can parse two kinds of edgelist formats: \n\n"
-                                 "A. Edge lists with edge weights, "
-                                 "where each line has exactly 3 columns: "
-                                 "source  target  weight, i.e.:\n"
-                                 "1 2 1 \n"
-                                 "2 3 1 \n"
-                                 "3 4 2 \n"
-                                 "4 5 1 \n\n"
-                                 "B. Simple edge lists without weights, where each line "
-                                 "has two or more columns in the form: source, target1, target2, ... , i.e.:\n"
-                                 "1 2 3 4 5 6\n"
-                                 "2 3 4 \n"
-                                 "3 5 8 7\n\n"
-                                 "Please select the appropriate type of edge list format of "
-                                 "the file you want to load:"),
-                              QMessageBox::NoButton, QMessageBox::NoButton,
-                              tr("Weighted"), tr("Simple non-weighted")
-
-                                  ))
-    {
-    case 1:
-        qCDebug(lcMainWindow) << "Weighted list selected! ";
-        slotNetworkFileChoose(QString(), FileType::EDGELIST_WEIGHTED, m_checkSelectFileType);
-        break;
-    case 2:
-        qCDebug(lcMainWindow) << "Simple list selected! ";
-        slotNetworkFileChoose(QString(), FileType::EDGELIST_SIMPLE, m_checkSelectFileType);
-        break;
-    }
+    openNetworkWithDialog(FileType::EDGELIST_WEIGHTED,
+                          QStringList{SocNetV::IO::importFilter(FileType::EDGELIST_WEIGHTED),
+                                      SocNetV::IO::importFilter(FileType::EDGELIST_SIMPLE)});
 }
 
 /**
- * @brief Imports a network from a two mode sociomatrix formatted file
+ * @brief Imports a network from a two mode sociomatrix formatted file.
+ *
+ * Asks for the file with the file dialog filtered to this format, then opens DialogOpenNetwork with the
+ * format preselected (see openNetworkWithDialog()).
  */
 void MainWindow::slotNetworkImportTwoModeSM()
 {
     qCDebug(lcMainWindow) << "Importing a two mode sociomatrix network file...";
-    bool m_checkSelectFileType = false;
-    slotNetworkFileChoose(QString(), FileType::TWOMODE, m_checkSelectFileType);
+    openNetworkWithDialog(FileType::TWOMODE);
 }
 
 /**

@@ -52,10 +52,15 @@ class DialogOpenNetwork : public QDialog
     Q_OBJECT
 public:
     /**
-     * @param filePath the network file; it must be readable (an unreadable file shows an empty preview)
-     * @param parent   the owner window
+     * @param filePath     the network file; it must be readable (an unreadable file shows an empty preview)
+     * @param parent       the owner window
+     * @param presetFormat a FileType the user already chose (an Import menu entry), or -1 to take the
+     *                     detected one. A preset wins over detection, except that the two edge list
+     *                     formats are one choice: a preset edge list takes the detected edge list
+     *                     format if there is one. The banner still says if the content looks like
+     *                     something else.
      */
-    explicit DialogOpenNetwork(const QString &filePath, QWidget *parent = nullptr);
+    explicit DialogOpenNetwork(const QString &filePath, QWidget *parent = nullptr, int presetFormat = -1);
 
     /// What the user chose. Valid after the dialog is accepted.
     SocNetV::IO::OpenChoices choices() const;

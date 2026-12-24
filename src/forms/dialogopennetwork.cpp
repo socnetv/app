@@ -103,7 +103,7 @@ QString humanSize(qint64 bytes)
 }
 } // namespace
 
-DialogOpenNetwork::DialogOpenNetwork(const QString &filePath, QWidget *parent)
+DialogOpenNetwork::DialogOpenNetwork(const QString &filePath, QWidget *parent, int presetFormat)
     : QDialog(parent), m_path(filePath)
 {
     setWindowTitle(tr("Open network"));
@@ -247,7 +247,10 @@ DialogOpenNetwork::DialogOpenNetwork(const QString &filePath, QWidget *parent)
 
     // ---- initial state, from detection ----
     m_updating = true;
+    const auto isEdgeList = [](int t) { return t == FileType::EDGELIST_SIMPLE || t == FileType::EDGELIST_WEIGHTED; };
     int format = m_detectedFormat;
+    if (presetFormat >= 0 && m_formatCombo->findData(presetFormat) >= 0)
+        format = (isEdgeList(presetFormat) && isEdgeList(m_detectedFormat)) ? m_detectedFormat : presetFormat;
     if (format < 0)
         format = unambiguousFormatForFileName(m_path);
     if (format < 0 || m_formatCombo->findData(format) < 0)

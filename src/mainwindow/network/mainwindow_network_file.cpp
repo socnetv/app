@@ -74,27 +74,45 @@ void MainWindow::slotNetworkNew()
 /**
  * @brief File > Open: asks for a network file, then for how to read it, then loads it.
  *
- * Shows the native file dialog (every importable format, or All), then DialogOpenNetwork, which detects
- * the format and encoding from the content and asks for the options of the format (delimiter, node
- * labels, two-mode import mode) on one page with a preview. Cancel in either dialog ends the request.
- * The choices go to loadNetworkFile().
- *
- * Replaces, for this menu entry, slotNetworkFileChoose(), the preview dialog and the message boxes
- * that followed it; the Import entries, recent files and the startup file still use those.
+ * Calls openNetworkWithDialog() with no preset format: the dialog takes the format from the content.
  */
 void MainWindow::slotNetworkOpen()
 {
+    openNetworkWithDialog();
+}
+
+/**
+ * @brief Asks for a network file, then for how to read it in DialogOpenNetwork, then loads it.
+ *
+ * The one entry behind File > Open and the Import submenu. Shows the native file dialog, then
+ * DialogOpenNetwork, which detects the format and encoding from the content and asks for the options of
+ * the format (delimiter, node labels, two-mode import mode) on one page with a preview. Cancel in either
+ * dialog ends the request. The choices go to loadNetworkFile().
+ *
+ * @param presetFormat a FileType chosen by the menu entry, or -1 (File > Open): the file dialog then lists
+ *                     the filter of that format first, and DialogOpenNetwork preselects it
+ * @param filters      file dialog filters to use instead of the default ones, for entries that cover
+ *                     several formats (the edge lists); each as "Name (*.ext)"
+ */
+void MainWindow::openNetworkWithDialog(int presetFormat, const QStringList &filters)
+{
+    QString filter;
+    if (!filters.isEmpty())
+        filter = filters.join(QStringLiteral(";;")) + ";;" + tr("All (*)");
+    else if (const SocNetV::IO::FormatInfo *info = SocNetV::IO::fileFormatInfo(presetFormat); info && info->viaFileDialog)
+        filter = SocNetV::IO::importFilter(presetFormat) + ";;" + tr("All (*)");
+    else
+        filter = SocNetV::IO::allImportFilters() + ";;" + tr("All (*)");
+
     statusMessage(tr("Choose a network file..."));
-    const QString path = QFileDialog::getOpenFileName(
-        this, tr("Open network"), getLastPath(),
-        SocNetV::IO::allImportFilters() + ";;" + tr("All (*)"));
+    const QString path = QFileDialog::getOpenFileName(this, tr("Open network"), getLastPath(), filter);
     if (path.isEmpty())
     {
         statusMessage(tr("Nothing to do..."));
         return;
     }
 
-    DialogOpenNetwork dialog(path, this);
+    DialogOpenNetwork dialog(path, this, presetFormat);
     if (dialog.exec() != QDialog::Accepted)
     {
         statusMessage(tr("Opening aborted."));
