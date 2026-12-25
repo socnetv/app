@@ -643,7 +643,6 @@ private:
     bool inverseWeights, askedAboutWeights;
 
     QString fileName, previous_fileName, fileNameNoPath, progressMsg;
-    QString initTextCodecName, userSelectedCodecName;
     QStringList m_interactiveScriptLines;
     int m_interactiveScriptIndex;
     bool m_interactiveScriptQuitting = false;

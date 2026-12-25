@@ -1002,7 +1002,7 @@ entries, `m_dialogPreviewFile`), `slotNetworkFileChoose()` with its extension ch
 slots, `slotNetworkFilePreview()`, `slotNetworkFileLoad()`, `askOpenChoices()`, the text codec list
 (`initNetworkAvailableTextCodecs()`, `codecs`), `m_encodingOverride` and the `QTextCodec` includes of the
 mainwindow. The `--encoding` constructor argument stays: `openNetworkFile()` reads it. The write-only members
-`initTextCodecName` and `userSelectedCodecName` are left for a later sweep. Earlier passages of this file that
+`initTextCodecName` and `userSelectedCodecName` were removed afterwards. Earlier passages of this file that
 name the removed functions describe the state at the time they were written.
 
 **W8.3, W8.4, W8.6 done (2026-12-24).**

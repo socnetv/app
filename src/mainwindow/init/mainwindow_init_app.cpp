@@ -539,8 +539,6 @@ void MainWindow::initApp()
     previous_fileName = fileName;
     fileName = "";
 
-    initTextCodecName = "UTF-8";
-
     networkSaveAct->setIcon(QIcon(":/images/file_download_48px.svg"));
     networkSaveAct->setEnabled(false);
 

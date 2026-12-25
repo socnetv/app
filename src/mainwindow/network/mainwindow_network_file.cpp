@@ -486,8 +486,6 @@ void MainWindow::loadNetworkFile(const QString &fileNameToLoad, const SocNetV::I
 
     initApp();
 
-    userSelectedCodecName = choices.codecName; // var for future use in a Settings dialog
-
     // Columnar formats read an empty delimiter as space or tab.
     QString delimiter = choices.delimiter;
     if (delimiter.isEmpty() &&
