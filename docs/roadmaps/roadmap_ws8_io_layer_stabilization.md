@@ -1031,7 +1031,7 @@ name the removed functions describe the state at the time they were written.
   attributes); edge labels were added after testing, see below. Menu entry *Network > Export to other... > GML...*, `slotNetworkExportGML()`. The three
   `io_roundtrip` baselines for type 6 now have `performed: true` (regenerated on purpose; the round trip is
   equivalent, with negative weights in one of them). Independent check: the 85 GML files read by a separate GML
-  reader (R, in the scratchpad, not in the repo) give the same weighted adjacency matrix as SocNetV's adjacency
+  reader (outside the repo) give the same weighted adjacency matrix as SocNetV's adjacency
   export of the same network, 85 of 85; negative controls (a changed weight, a flipped `directed`) fail.
 - *Two-mode.* Import-only on purpose, explained in the registry source, the manual's formats page and here: the
   import builds a bipartite network or a person or event projection, the projections cannot be turned back, and

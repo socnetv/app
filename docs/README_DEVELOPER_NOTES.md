@@ -84,6 +84,27 @@ util/
 
 ---
 
+# MainWindow Layout (WS7)
+
+`MainWindow` is one class (`src/mainwindow.h`), implemented across files so that no single file is
+huge. `src/mainwindow.cpp` holds only the constructor and destructor; everything else is under
+`src/mainwindow/<area>/`, one file per responsibility:
+
+```
+src/mainwindow/
+  init/        mainwindow_init_{actions,app,menu,panels,settings}.cpp   ← widgets, actions, menus, appSettings defaults
+  network/     file (open, save, load), import_export, gdelt, random, view, web
+  edit/        node, edge, relation, selection, filters, shared (Save Subgraph)
+  analyze/     centrality, clustering, cohesion, distance, matrices, prominence, similarity, shared
+  layout/ options/ help/ lifecycle/ (closeEvent, teardown) scripting/ (--interactive-script)
+  dispatch/    runGraphOperationAsync(), busy guard (see "Dispatching Long-Running Graph Operations")
+```
+
+Slots are named `slotXxx`; a slot that needs the user's choices reads them from the UI first, then
+calls one `activeGraph->...` method. Do not put computation in a slot.
+
+---
+
 # GraphVertex
 
 `GraphVertex` (`src/graphvertex.h`/`.cpp`) is a **plain QtCore value class, not a `QObject`**
@@ -308,24 +329,100 @@ mutation plane.
 (preferred) with `Parser::finished(QString)` as a fallback — `finished` is lifecycle completion
 only, `signalGraphLoaded` is the actual "mutations are done" signal.
 
-**Format parsers** live one-per-translation-unit under `src/parser/` (`parser.cpp` is just the
-constructor/destructor, sink wiring, and the `load()` dispatcher):
+**Format parsers** live one-per-translation-unit under `src/parser/` (`parser.cpp` is the
+constructor/destructor, sink wiring, and `load()`):
 
 ```
 src/parser/
-  parser_common.cpp     ← shared helpers (isComment, ...)
-  parser_edgelist.cpp
-  parser_adjacency.cpp
-  parser_dl.cpp          (UCINET)
+  parser_common.cpp          ← shared helpers (isComment, ...)
+  parser_edgelist.cpp        (weighted and simple edge lists)
+  parser_adjacency.cpp       (adjacency matrix, two-mode sociomatrix)
+  parser_dl.cpp              (UCINET)
   parser_pajek.cpp
   parser_graphml.cpp
   parser_gml.cpp
-  parser_dot.cpp         (GraphViz)
+  parser_dot.cpp             (GraphViz)
+  parser_gdelt_gkg.cpp       (GDELT GKG co-mention network)
+  parser_gdelt_events.cpp    (GDELT event actor network)
 ```
 
-Adding a new format: add its own `parser_<format>.cpp`, wire it into `Parser::load()`'s dispatcher,
-add a golden `io_roundtrip` baseline (`socnetv-cli --kernel io_roundtrip ... --dump-json`,
-committed under `src/tools/baselines/io_roundtrip/`, wired into `run_golden_compares.sh`).
+Every parser has the same signature, `bool Parser::parseAsX(const QByteArray &raw, const ParseConfig
+&cfg)`; options that only one format needs travel in `cfg` or, for the GDELT formats, in `Parser`
+members set by `setGdeltOptions()`/`setGdeltEventOptions()`. `Parser::load()` reads the file, looks the
+function up in `Parser::parserTable()` and calls it. A `FileType` with no entry is an error ("No parser
+for file format N"), never read as another format.
+
+## The format registry (WS8)
+
+`src/graph/io/format_registry.{h,cpp}` (QtCore only) is the one place that knows what each format is
+called and which files it claims: for every `FileType` it holds the id used on the command line
+(`graphml`, `pajek`, `adjacency`, `graphviz`, `ucinet`, `gml`, `edgelist_weighted`, `edgelist_simple`,
+`twomode`, `gdelt_gkg`, `gdelt_events`), the Import and Export file-dialog labels and extensions, the
+default extension, and the flags `canImport`, `canExport`, `singleRelationOnly`,
+`preservesCustomAttributes`. File dialogs, the recent-files and startup lookups, the Save/Export
+filters, the status-bar names and the `socnetv-cli -f` help all read it; do not add a per-format
+`switch` or extension list anywhere else.
+
+The registry must not depend on `Parser` or `Graph`, so the two dispatch tables live next to the code
+they call: `Parser::parserTable()` (`parser.cpp`) and `Graph::exporterTable()` (`graph_io.cpp`; every
+exporter is `bool saveToXFormat(const QString &fileName, const ExportOptions &)`).
+`socnetv-cli --check-formats` fails if a table and the registry disagree.
+
+Two formats are import-only on purpose: the GDELT ones (they are opened through their own dialog) and
+the two-mode sociomatrix (the import builds a bipartite network or a projection, and the graph has no
+bipartite model yet; see WS17).
+
+## Detecting a file's format (WS8)
+
+`src/graph/io/format_detect.{h,cpp}` (QtCore only) reads the start of a file and returns ranked format
+candidates, the text encoding, the delimiter and whether the first line holds node labels, without
+loading anything. It recognises the 11 formats by signature or by the shape of delimited text, plus
+formats SocNetV cannot read (GEXF, GDF, VNA, JSON, other XML) and binary files. The rules are in
+`roadmap_ws8_io_layer_stabilization.md`; the twelfth CLI kernel, `format_detect`, checks them against
+the manifest of the files in `src/data/` (`src/tools/baselines/format_detect/manifest.tsv`) and
+`scripts/format_detect_independent.py` is a second implementation that shares no code with it. Related
+helpers: `text_decode.*` (`decodeText()` is the only place that turns file bytes into text; an unknown
+encoding name falls back to UTF-8), `open_options.*` (the command-line vocabulary and `OpenChoices`) and
+`open_preview.*` (the table or text preview and its warnings).
+
+## Opening a file from the GUI
+
+Every way of opening a file (File > Open, the File > Import entries, recent files, the startup file)
+ends in `MainWindow::openNetworkFile()` (`src/mainwindow/network/mainwindow_network_file.cpp`), which
+shows `DialogOpenNetwork` (`src/forms/`) with the format and encoding preselected from detection and the
+options of the chosen format. The user's OK calls `slotNetworkClose()` (the save prompt: it comes after
+the user confirms, so cancelling an earlier dialog costs nothing) and then `loadNetworkFile()`, which calls
+`Graph::loadFile()`. A GDELT file hands over to `DialogGdeltImport`. Do not add a question box before or
+after the dialog; add the option to the dialog.
+
+`socnetv --format <name|auto|number> FILE` (see `main.cpp`) loads with no dialog through
+`MainWindow::openNetworkDirect()`; both paths share `loadNetworkFile()`, so GUI and CLI results agree
+(`scripts/run_gui_load_parity.sh` loads all manifest files both ways). With `--format`, the end of the
+load prints one `SOCNETV_LOAD ok=... format=... nodes=... ties=... file=...` line to the standard error.
+
+## Adding a new format
+
+1. Add a `FileType` value (`global.h`) and a `FormatInfo` entry in `format_registry.cpp`.
+2. Add `parser_<format>.cpp` with `parseAsX()`, declare it in `parser.h` and add it to
+   `Parser::parserTable()`. For an exporter, add `Graph::saveToXFormat()` and an entry in
+   `Graph::exporterTable()`, set `canExport` and the export extensions in the registry, and add the
+   Export menu action.
+3. Teach detection the format (`format_detect.cpp`), add the sample files to `src/data/` and the
+   manifest, and update `scripts/format_detect_independent.py`; regenerate the `format_detect` baseline
+   and review the diff.
+4. If the format has options, add them to `DialogOpenNetwork` and to the command-line vocabulary in
+   `open_options.*`.
+5. Add an `io_roundtrip` baseline under `src/tools/baselines/io_roundtrip/` (one `run_case_io` line in
+   `run_golden_compares.sh`; `run_golden_io_roundtrip.sh` picks up every JSON in that directory).
+6. Run `socnetv-cli --check-formats -i <any network> -f <its format> --detect-data-dir src/data`, then
+   the golden scripts and `run_gui_load_parity.sh`.
+
+## Writing a network from the command line
+
+`socnetv-cli -i FILE -f N --export-to OUT --export-format M` loads the file and writes it through
+`Graph::saveToFile()`, then stops. Use it to compare the exact bytes two builds write. Node positions
+are random for networks whose source has none, and `QHash` order differs between runs unless
+`QT_HASH_SEED=0` is set, so compare GraphML, Pajek and DOT output with the coordinates masked.
 
 ---
 
@@ -372,11 +469,16 @@ duration (confirmed: computing a weighted/inverted centrality index on a 7,343-n
 795-900% CPU with the window completely unresponsive to input or repaint for several minutes — #254).
 
 **Always dispatch long-running `Graph` operations via
-`MainWindow::runGraphOperationAsync(operation, waitMessage, doneMessage)`** (`mainwindow.cpp`),
-which posts `operation` onto `graphThread` via `QMetaObject::invokeMethod(activeGraph, ...,
-Qt::QueuedConnection)` and shows an indeterminate, `ApplicationModal` `QProgressDialog` for the
-duration — which also prevents the user from mutating `Graph` from the GUI thread mid-operation,
-since `Graph` has no internal synchronization against that. Not `QtConcurrent::run()`:
+`MainWindow::runGraphOperationAsync(operation, waitMessage, doneMessage)`**
+(`src/mainwindow/dispatch/mainwindow_dispatch.cpp`; a second overload takes an `onComplete`
+callback for work that must follow a successful run, such as opening a report), which posts `operation`
+onto `graphThread` via `QMetaObject::invokeMethod(activeGraph, ..., Qt::QueuedConnection)` and shows the
+app's one indeterminate, `ApplicationModal` `QProgressDialog` for the duration. While it runs,
+`setAppBusy()` disables the menus, toolbar, canvas, left panel and every reachable `QAction` (so
+keyboard shortcuts cannot start a second operation) and restores only what it disabled itself; the
+Cancel button sets the atomic `Graph::m_progressCanceled` through a direct connection, and the
+algorithms check it at fine-grained points (WS15). The modal dialog also prevents the user from mutating
+`Graph` from the GUI thread mid-operation, since `Graph` has no internal synchronization against that. Not `QtConcurrent::run()`:
 `DistanceEngine::compute()` already parallelizes internally via `blockingMap` over the *global*
 thread pool, so a second `QtConcurrent::run()` task would contend with those worker tasks for the
 same pool.
@@ -454,6 +556,10 @@ All rendering flags are user-configurable via **Settings > Canvas**:
 | Cache background | `canvasCacheBackground` | `false` |
 | Save painter state | `canvasPainterStateSave` | `false` |
 | Edge highlighting | `canvasEdgeHighlighting` | `true` |
+| Node highlighting | `canvasNodeHighlighting` | `true` |
+| Antialiasing auto-adjustment | `canvasAntialiasingAutoAdjustment` | `true` |
+| Smooth pixmap transform | `canvasSmoothPixmapTransform` | `true` |
+| OpenGL viewport | `opengl` | `true` |
 
 Do not hard-code scene rendering flags in `GraphicsWidget`'s constructor.
 Apply them via the corresponding `slotOptionsCanvas*` methods, which read
@@ -487,13 +593,25 @@ Documentation: [`docs/SOCNETV_CLI_REGRESSION_TOOL.md`](SOCNETV_CLI_REGRESSION_TO
 Scripts:
 
 ```
-scripts/run_golden_compares.sh
-scripts/run_benchmarks.sh
-scripts/run_golden_io_roundtrip.sh
+scripts/run_golden_compares.sh          ← all golden baselines, also --check-formats and format detection
+scripts/run_benchmarks.sh               ← timing against scripts/perf_baselines/<platform>/
+scripts/run_golden_io_roundtrip.sh      ← every io_roundtrip baseline
 scripts/run_io_roundtrip_shipped_datasets.sh
+scripts/run_gui_load_parity.sh          ← loads every manifest file with the GUI binary and with socnetv-cli
 ```
 
-These must pass after any structural change.
+The first three must pass after any structural change; the scripts use `$SOCNETV_CLI` when set and
+otherwise look for a build in a default place, so `export SOCNETV_CLI=/path/to/socnetv-cli` before running
+them to be sure they test the binary you just built. `run_gui_load_parity.sh` also needs `SOCNETV_GUI`
+(the SocNetV binary, run with `QT_QPA_PLATFORM=offscreen`) and is not part of the golden run.
+
+Expected-timing baselines in `scripts/perf_baselines/` are recorded only against a clean tagged release,
+never against an arbitrary `develop` commit: a baseline that predates a real speedup makes every later
+run report "faster than baseline" whatever it measures.
+
+None of these scripts exercises the canvas or the GUI. For anything that touches `GraphicsWidget`, signal
+dispatch or thread affinity, drive the real application with `--interactive-script` and confirm with
+timestamps, a profiler or a test run before claiming a result.
 
 ---
 
@@ -514,7 +632,14 @@ kernel_connectivity_v7        — weakly connected components count + per-node I
 kernel_matrix_v8              — matrix operations (inverse, spectral radius, ...)
 kernel_vertex_connectivity_v9 — vertex connectivity (kappa(G))
 kernel_signed_v10             — signed-graph Bellman-Ford potentials/negative cycles, structural balance, clusterizability
+kernel_gdelt_v11              — GDELT GKG co-mention and event actor networks
+kernel_format_detect_v12      — file format detection over a manifest of files and generated variants
 ```
+
+Besides the kernels, `socnetv-cli` has three modes that load nothing or stop early: `--check-formats`
+(self-check of the registry, the two dispatch tables, the file-dialog filters, the encoding list and the
+preview rules), `--detect-format -i FILE` (what detection finds) and `--export-to FILE [--export-format N]`
+(see "Writing a network from the command line"). `socnetv-cli -f` defaults to 1 (GraphML).
 
 Each kernel owns its execution logic, JSON schema, and comparison logic.
 
@@ -554,7 +679,9 @@ following the existing pattern — never plain `qDebug()`.
 
 Doxygen `@brief`/`@param`/algorithm-explanation comments live on the **`.cpp` definition**, not
 the `.h` declaration. Headers (`graph.h`, `matrix.h`, ...) stay bare signature lists — this is
-consistent across the whole `Graph`/`Matrix` API surface, not an accident of one file. Rationale:
+consistent across the whole `Graph`/`Matrix` API surface, not an accident of one file. Types are the
+exception: a typedef or small struct is documented where it is declared (`H_edges` in `graphvertex.h`,
+`ExportOptions` in `graph.h`), because there is no definition to attach the comment to. Rationale:
 keeps headers skimmable, and keeps the explanation physically next to the logic it describes, so a
 change to an algorithm and its doc comment land in the same diff instead of drifting apart across
 two files.
@@ -660,7 +787,7 @@ Golden outputs and performance must remain stable.
 
 ## Current focus
 
-See [`docs/ARCHITECTURAL_REFACTORING_ROADMAP.md`](../ARCHITECTURAL_REFACTORING_ROADMAP.md)
+See [`docs/ARCHITECTURAL_REFACTORING_ROADMAP.md`](ARCHITECTURAL_REFACTORING_ROADMAP.md)
 for active workstreams, priorities, and the long-term architecture direction.
 
 ## Continuous Integration (GitHub Actions)
