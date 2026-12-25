@@ -20,6 +20,31 @@
 
 #include "graph.h"
 
+/**
+ * @brief Creates the vertex with the given number, appearance and relation.
+ *
+ * The vertex starts enabled, with no edges, and with every measure it stores (centralities, prestige,
+ * clustering coefficient, signed degree, faction) at 0. `relation` becomes the vertex's current relation:
+ * every edge call below that does not name a relation works on it. `Graph` keeps all its vertices on the
+ * same relation (see setRelation()).
+ *
+ * @param parentGraph    Owning graph; used only to report edge-visibility changes.
+ * @param name           The vertex number (1-based, unique in the graph).
+ * @param relation       The current relation of the graph.
+ * @param size           Node size on the canvas.
+ * @param color          Node color (a color name or `#rrggbb`).
+ * @param numColor       Color of the number drawn next to the node.
+ * @param numSize        Font size of that number.
+ * @param label          Node label.
+ * @param labelColor     Label color.
+ * @param labelSize      Label font size.
+ * @param p              Initial position, in canvas pixels.
+ * @param shape          Node shape name (`circle`, `box`, ... or `custom`).
+ * @param iconPath       Image path when the shape is `custom`.
+ * @param edgesEstimate  Number of edges to reserve room for in the edge hashes, to avoid reallocations;
+ *                       0 or less reserves nothing. It is only a hint.
+ * @param customAttributes Key/value attributes of the node.
+ */
 GraphVertex::GraphVertex(Graph* parentGraph,
                          const int &name,
                          const int &relation,
@@ -391,10 +416,17 @@ QPointF& GraphVertex::disp() { return m_disp; }
 
 
 /**
-* @brief Changes the current relation of this vertex
-*
-* @param newRel
-*/
+ * @brief Switches this vertex to another relation and returns the visibility changes it caused.
+ *
+ * Disables every out-edge of the old relation, enables every out-edge of the new one and stores the new
+ * relation as the current one. Only `m_outEdges` flags change; in-edge entries are never toggled by a
+ * relation switch, because every in-edge lookup already filters on `relation == current relation`.
+ * The returned list has one entry per edge touched, so that the caller (Graph::relationSet()) can tell the
+ * canvas once, in a batch, which edges to show and hide.
+ *
+ * @param newRel Number of the relation to switch to (0-based).
+ * @return One EdgeVisibilityChange per out-edge of the old and of the new relation.
+ */
 QList<EdgeVisibilityChange> GraphVertex::setRelation(int newRel) {
     // first make false all edges of current relation
     QList<EdgeVisibilityChange> changes = setEnabledEdgesByRelation(m_curRelation, false);
@@ -407,10 +439,17 @@ QList<EdgeVisibilityChange> GraphVertex::setRelation(int newRel) {
 
 
 /**
- * @brief Adds an outbound edge to vertex v2 with weight w
+ * @brief Adds an enabled out-edge to vertex `v2` in the current relation.
  *
- * @param target
- * @param weight
+ * The entry goes into `m_outEdges`, a QMultiHash: adding a second edge to the same neighbor in the same
+ * relation does not replace the first, it adds a duplicate. Callers that may re-create an edge check
+ * hasEdgeTo() first, or call setOutEdgeWeight(). The color and label are stored per target vertex, not per
+ * relation, so an edge to the same vertex in another relation shares them (and overwrites them here).
+ *
+ * @param v2     Target vertex number.
+ * @param weight Edge weight (0 is allowed; such an edge is stored but not counted by outEdgesCount()).
+ * @param color  Edge color.
+ * @param label  Edge label.
  */
 void GraphVertex::addOutEdge (const int &v2, const qreal &weight, const QString &color, const QString &label) {
     // do not use [] operator - silently creates an item if key do not exist
@@ -422,13 +461,18 @@ void GraphVertex::addOutEdge (const int &v2, const qreal &weight, const QString 
 
 
 /**
- * @brief Checks if the vertex has an enabled outbound edge to the given vertex. Returns the edge weight or 0.
+ * @brief Returns the weight of the enabled out-edge to `v2`, or 0 if there is none.
  *
- * If allRelations is true, then all relations are checked
+ * By default only the current relation is looked at: a disabled edge, or an edge that exists only in
+ * another relation, gives 0. This is the canonical single-relation weight lookup. Note that 0 is also a
+ * valid weight, so the result cannot tell "no edge" from "edge of weight 0".
  *
- * @param v2
- * @param allRelations
- * @return qreal
+ * With `allRelations`, the first stored entry for `v2` is returned whatever its relation and whether it is
+ * enabled or not.
+ *
+ * @param v2           Target vertex number.
+ * @param allRelations Look at every relation, and at disabled edges, instead of the current relation.
+ * @return The edge weight, or 0.
  */
 qreal GraphVertex::hasEdgeTo(const int &v2, const bool &allRelations){
     qreal m_weight=0;
@@ -457,9 +501,13 @@ qreal GraphVertex::hasEdgeTo(const int &v2, const bool &allRelations){
 
 
 /**
- * @brief Removes the outbound edge to vertex v2
+ * @brief Removes the out-edge to `v2` in the current relation.
  *
- * @param v2
+ * Only the entry of the current relation is erased; entries to the same neighbor in other relations stay.
+ * Does nothing if there is no such edge. The color, label and custom attributes stored for `v2` are not
+ * cleared (they are per target vertex), so a later edge to `v2` finds them again.
+ *
+ * @param v2 Target vertex number.
  */
 void GraphVertex::removeOutEdge (const int v2) {
 
@@ -482,10 +530,14 @@ void GraphVertex::removeOutEdge (const int v2) {
 
 
 /**
- * @brief Sets the status of an outbound edge to the given target vertex
+ * @brief Shows or hides the out-edge to `target` in the current relation.
  *
- * @param target
- * @param status
+ * The edge keeps its weight; only its enabled flag changes, and Graph::notifyEdgeVisibilityChanged() tells
+ * the canvas. Edge filters use this to hide edges without deleting them. The lookup scans every out-edge
+ * of the vertex (linear in its out-degree over all relations). Does nothing if the edge does not exist.
+ *
+ * @param target Target vertex number.
+ * @param status true to enable the edge, false to disable it.
  */
 void GraphVertex::setOutEdgeEnabled (const int &target, bool status){
     int linkTarget=0;
@@ -508,10 +560,13 @@ void GraphVertex::setOutEdgeEnabled (const int &target, bool status){
 
 
 /**
- * @brief Sets the weight of the outbound edge to the given vertex
+ * @brief Sets the weight of the out-edge to `target` in the current relation.
  *
- * @param target
- * @param weight
+ * Implemented as erase and insert, so the edge is enabled afterwards even if it was disabled, and an edge
+ * is created if none existed. The color, label and custom attributes are untouched.
+ *
+ * @param target Target vertex number.
+ * @param weight New weight.
  */
 void GraphVertex::setOutEdgeWeight(const int &target, const qreal &weight){
     H_edges::const_iterator it1=m_outEdges.constFind(target);
@@ -530,9 +585,13 @@ void GraphVertex::setOutEdgeWeight(const int &target, const qreal &weight){
 
 
 /**
- * @brief Sets the color of the outbound edge to the given vertex
- * @param v2
- * @param color
+ * @brief Sets the color of the out-edge to `v2`.
+ *
+ * Stored per target vertex, not per relation: in a multirelational network the edges to `v2` of all
+ * relations share one color.
+ *
+ * @param v2    Target vertex number.
+ * @param color Edge color.
  */
 void GraphVertex::setOutLinkColor(const int &v2, const QString &color) {
     m_outLinkColors[v2]=color;
@@ -540,27 +599,33 @@ void GraphVertex::setOutLinkColor(const int &v2, const QString &color) {
 
 
 /**
- * @brief Returns the color of the outbound edge to the given vertex
- * @param v2
- * @return
+ * @brief Returns the color of the out-edge to `v2`, or "black" if none was set.
+ *
+ * Per target vertex, shared by all relations (see setOutLinkColor()).
+ *
+ * @param v2 Target vertex number.
+ * @return The color name or `#rrggbb` string.
  */
 QString GraphVertex::outLinkColor(const int &v2) {
     return ( m_outLinkColors.contains(v2) ) ? m_outLinkColors.value(v2) : "black";
 }
 
 /**
- * @brief Sets the label of the outbound edge to the given vertex
- * @param v2
- * @param label
+ * @brief Sets the label of the out-edge to `v2`.
+ *
+ * Stored per target vertex, shared by all relations, like the color.
+ *
+ * @param v2    Target vertex number.
+ * @param label Edge label.
  */
 void GraphVertex::setOutEdgeLabel(const int &v2, const QString &label) {
     m_outEdgeLabels[v2]=label;
 }
 
 /**
- * @brief Returns the label of the outbound edge to the given vertex
- * @param v2
- * @return
+ * @brief Returns the label of the out-edge to `v2`, or an empty string if none was set.
+ *
+ * @param v2 Target vertex number.
  */
 QString GraphVertex::outEdgeLabel(const int &v2) const {
     return ( m_outEdgeLabels.contains(v2) ) ? m_outEdgeLabels.value(v2) : QString();
@@ -589,10 +654,14 @@ QHash<QString,QString> GraphVertex::outEdgeCustomAttributes(const int &v2) const
 
 
 /**
- * @brief Adds an inbound edge from vertex v1
+ * @brief Records an enabled in-edge from vertex `v1` in the current relation.
  *
- * @param source
- * @param weight
+ * `m_inEdges` mirrors the out-edges of the other vertices, with the weight and the enabled flag only (no
+ * color, label or attributes). Graph::edgeCreate() calls this on the target together with addOutEdge() on
+ * the source; like there, a second call for the same neighbor and relation adds a duplicate entry.
+ *
+ * @param v1     Source vertex number.
+ * @param weight Edge weight.
  */
 void GraphVertex::addInEdge (const int &v1, const qreal &weight) {
     m_inEdges.insert(
@@ -601,12 +670,14 @@ void GraphVertex::addInEdge (const int &v1, const qreal &weight) {
 
 
 /**
- * @brief Checks if the vertex has an enabled inbound edge from v2 and returns the edge weight or 0.
+ * @brief Returns the weight of the enabled in-edge from `v2`, or 0 if there is none.
  *
- * If allRelations is true, then all relations are checked
+ * The mirror of hasEdgeTo(), on `m_inEdges`: current relation only by default, and with `allRelations`
+ * the first stored entry for `v2` whatever its relation or enabled flag. As there, 0 is also a valid weight.
  *
- * @param v2
- * @return
+ * @param v2           Source vertex number.
+ * @param allRelations Look at every relation instead of the current one.
+ * @return The edge weight, or 0.
  */
 qreal GraphVertex::hasEdgeFrom(const int &v2, const bool &allRelations){
     qreal m_weight=0;
@@ -636,9 +707,11 @@ qreal GraphVertex::hasEdgeFrom(const int &v2, const bool &allRelations){
 
 
 /**
- * @brief Removes the inbound edge from vertex v2
+ * @brief Removes the in-edge from `v2` in the current relation.
  *
- * @param v2
+ * Does nothing if there is no such edge; entries of other relations stay.
+ *
+ * @param v2 Source vertex number.
  */
 void GraphVertex::removeInEdge(const int v2){
 
@@ -660,10 +733,13 @@ void GraphVertex::removeInEdge(const int v2){
 
 
 /**
- * @brief Sets the status of an inbound edge from the given source vertex
+ * @brief Shows or hides the in-edge from `source` in the current relation.
  *
- * @param source
- * @param status
+ * Keeps the weight, changes the enabled flag, and notifies Graph::notifyEdgeVisibilityChanged() with the
+ * edge's source and this vertex as its target. Does nothing if the edge does not exist.
+ *
+ * @param source Source vertex number.
+ * @param status true to enable the edge, false to disable it.
  */
 void GraphVertex::setInEdgeEnabled (const int &source, bool status){
     int linkTarget=0;
@@ -686,10 +762,12 @@ void GraphVertex::setInEdgeEnabled (const int &source, bool status){
 
 
 /**
- * @brief Sets the weight of the inbound edge from the given vertex
+ * @brief Sets the weight of the in-edge from `source` in the current relation.
  *
- * @param source
- * @param weight
+ * Erase and insert, as setOutEdgeWeight(): the edge is enabled afterwards, and created if it did not exist.
+ *
+ * @param source Source vertex number.
+ * @param weight  New weight.
  */
 void GraphVertex::setInEdgeWeight(const int &source, const qreal &weight){
     H_edges::const_iterator it1=m_inEdges.constFind(source);
@@ -709,21 +787,18 @@ void GraphVertex::setInEdgeWeight(const int &source, const qreal &weight){
 
 
 /**
- * @brief Computes and returns the number of active outbound arcs (outEdges)
- *        for the current relation.
+ * @brief Counts the out-edges that are enabled, in the current relation, and not of weight 0.
  *
- * This counts enabled outbound adjacency entries in m_outEdges for m_curRelation.
- * Graph::edgesEnabled() sums this over all vertices and then:
- *  - divides by 2 if the graph is undirected (because undirected edges are stored
- *    internally as symmetric arcs),
- *  - leaves it as-is if the graph is directed.
+ * Graph::edgesEnabled() sums this over all vertices and halves the sum for an undirected graph, because an
+ * undirected edge is stored as two symmetric out-edges. Zero-weight edges are stored but do not count as
+ * structural edges, otherwise density, reachability and similar measures would be wrong (fix #30).
+ * A self-loop is stored once and counted once; whether the graph-level totals should treat loops
+ * differently is not decided.
  *
- * TODO / THINK: Self-loops (v->v)
- *  - If loops are stored and enabled, they will be counted here.
- *  - Decide if loops should be excluded from certain graph-level totals (e.g., density),
- *    or supported consistently with loop-aware formulas.
+ * Not thread-safe: the result is also stored in `m_outEdgesCounter`. Parallel code uses isOutLinked() or
+ * isIsolated() instead.
  *
- * @return int
+ * @return The number of counted out-edges.
  */
 // Not thread-safe: writes m_outEdgesCounter. Parallel code must use isOutLinked()/isIsolated().
 int GraphVertex::outEdgesCount()
@@ -753,11 +828,11 @@ int GraphVertex::outEdgesCount()
 
 
 /**
- * @brief Returns the number of active outbound arcs. Avoid using it alone.
+ * @brief Returns the count stored by the last outEdgesCount() call, without recounting.
  *
- * WARNING: You need to compute m_outEdgesCounter before calling this method
+ * Only meaningful after outEdgesCount() ran for the current relation; it is 0 before that.
  *
- * @return int
+ * @return The stored out-edge count.
  */
 int GraphVertex::outEdgesCountConst() const {
     return m_outEdgesCounter;
@@ -766,9 +841,14 @@ int GraphVertex::outEdgesCountConst() const {
 
 
 /**
- * @brief Returns the number of active inbound arcs to this vertex for the current relation
+ * @brief Counts the in-edges that are enabled, in the current relation.
  *
- * @return int
+ * Unlike outEdgesCount(), a zero-weight in-edge is counted: the #30 rule was applied to out-edges only.
+ *
+ * Not thread-safe: the result is also stored in `m_inEdgesCounter`. Parallel code uses isInLinked() or
+ * isIsolated() instead.
+ *
+ * @return The number of counted in-edges.
  */
 // Not thread-safe: writes m_inEdgesCounter. Parallel code must use isInLinked()/isIsolated().
 int GraphVertex::inEdgesCount() {
@@ -791,11 +871,11 @@ int GraphVertex::inEdgesCount() {
 
 
 /**
- * @brief Returns the number of active inbound arcs
+ * @brief Returns the count stored by the last inEdgesCount() call, without recounting.
  *
- * WARNING: Needs to have inEdges called before the call to this method
+ * Only meaningful after inEdgesCount() ran for the current relation; it is 0 before that.
  *
- * @return int
+ * @return The stored in-edge count.
  */
 int GraphVertex::inEdgesCountConst() const {
     return m_inEdgesCounter;
@@ -803,8 +883,11 @@ int GraphVertex::inEdgesCountConst() const {
 
 
 /**
- * @brief Returns true if the vertex has at least one outEdge
- * @return bool
+ * @brief Returns true if the vertex has an out-edge that is enabled, in the current relation, and not of weight 0.
+ *
+ * The same rule as outEdgesCount(), but it only reads, so parallel loops can call it on every vertex.
+ *
+ * @return true if there is such an out-edge.
  */
 bool GraphVertex::isOutLinked() const {
     // Same rule outEdgesCount() counts by (current relation, enabled, non-zero weight), but
@@ -822,8 +905,11 @@ bool GraphVertex::isOutLinked() const {
 
 
 /**
- * @brief Returns true if there is an outEdge from this vertex
- * @return
+ * @brief Returns true if the vertex has an enabled in-edge in the current relation.
+ *
+ * The same rule as inEdgesCount() (a zero-weight in-edge counts), but read-only and safe in parallel loops.
+ *
+ * @return true if there is such an in-edge.
  */
 bool GraphVertex::isInLinked() const {
     // Same rule inEdgesCount() counts by (current relation, enabled), but read-only. See isOutLinked().
@@ -839,8 +925,12 @@ bool GraphVertex::isInLinked() const {
 
 
 /**
- * @brief Toggles this vertex as isolated or not.
- * @param isolated
+ * @brief Stores the isolated flag `m_isolated`.
+ *
+ * Nothing in the program calls this or reads the flag (the constructor leaves it uninitialised):
+ * isIsolated() computes the answer from the edges.
+ *
+ * @param isolated The value to store.
  */
 void GraphVertex::setIsolated(bool isolated) {
     m_isolated = isolated;
@@ -848,8 +938,11 @@ void GraphVertex::setIsolated(bool isolated) {
 
 
 /**
- * @brief Returns true if the vertex is isolated (no inbound our outbound edges)
- * @return bool
+ * @brief Returns true if the vertex has no usable out-edge and no usable in-edge in the current relation.
+ *
+ * Computed from the edges (see isOutLinked() and isInLinked()), not from the flag set by setIsolated().
+ *
+ * @return true if the vertex is isolated in the current relation.
  */
 bool GraphVertex::isIsolated() const {
     return !(isOutLinked() || isInLinked()) ;
@@ -857,11 +950,14 @@ bool GraphVertex::isIsolated() const {
 
 
 /**
- * @brief Returns a qhash of all enabled outEdges, in the active relation or all relations if allRelations is true.
+ * @brief Returns the enabled out-edges as a hash from neighbor number to weight.
  *
- * @param allRelations
+ * With `allRelations` false (the default) only the current relation is read. With it true every relation
+ * is read and each neighbor appears once, with the weight of the first enabled entry found. Returned by
+ * value; it is a copy.
  *
- * @return QHash<int,qreal>*
+ * @param allRelations Read every relation, not only the current one.
+ * @return neighbor number -> weight.
  */
 QHash<int,qreal> GraphVertex::outEdgesEnabledHash(const bool &allRelations){
     QHash<int,qreal> enabledOutEdges;
@@ -896,9 +992,11 @@ QHash<int,qreal> GraphVertex::outEdgesEnabledHash(const bool &allRelations){
 
 
 /**
- * @brief Returns a qhash of all edges to neighbors in all relations
+ * @brief Returns every out-edge neighbor of any relation, once, with the weight of the first entry found.
  *
- * @return
+ * Enabled flags are ignored. The hash is allocated with `new`: the caller owns it and must delete it.
+ *
+ * @return A new hash, neighbor number -> weight.
  */
 QHash<int, qreal>* GraphVertex::outEdgesAllRelationsUniqueHash() {
     QHash<int,qreal> *outEdgesAll = new QHash<int,qreal>;
@@ -916,14 +1014,18 @@ QHash<int, qreal>* GraphVertex::outEdgesAllRelationsUniqueHash() {
 }
 
 /**
- * @brief Returns a qhash of all reciprocal edges to neighbors in the active relation
+ * @brief Returns the out-neighbors whose edge back to this vertex has the same weight, in the current relation.
  *
- * Thread-safety (WS15 P4): pure function - the result hash is a local, not member state
- * (m_reciprocalEdges used to be a GraphVertex-instance field used as scratch space, which
- * was never read externally; converted to a local), so this is safe to call concurrently
- * across worker threads, e.g. from QtConcurrent::blockingMap loops.
+ * A neighbor is included when the out-edge is enabled and `hasEdgeFrom(neighbor)` equals its weight, so an
+ * edge pair of different weights is not reciprocal here (reciprocalNeighborhoodList() only asks that the
+ * reverse weight is not 0).
  *
- * @return  QHash<int,qreal>*
+ * Thread-safety (WS15 P4): pure function - the result hash is a local, not member state (m_reciprocalEdges
+ * used to be a GraphVertex-instance field used as scratch space, which was never read externally;
+ * converted to a local), so this is safe to call concurrently across worker threads, e.g. from
+ * QtConcurrent::blockingMap loops.
+ *
+ * @return neighbor number -> weight, by value.
  */
 QHash<int, qreal> GraphVertex::reciprocalEdgesHash(){
     QHash<int, qreal> reciprocalEdges;
@@ -984,9 +1086,11 @@ QList<int> GraphVertex::reciprocalNeighborhoodList() {
 
 
 /**
- * @brief Returns a qhash of all enabled inEdges in the active relation
+ * @brief Returns the enabled in-edges of the current relation as a hash from neighbor number to weight.
  *
- * @return  QHash<int,qreal>*
+ * The hash is allocated with `new`: the caller owns it and must delete it.
+ *
+ * @return A new hash, neighbor number -> weight.
  */
 QHash<int,qreal>* GraphVertex::inEdgesEnabledHash() {
     QHash<int,qreal> *enabledInEdges = new QHash<int,qreal>;
@@ -1013,9 +1117,12 @@ QHash<int,qreal>* GraphVertex::inEdgesEnabledHash() {
 
 
 /**
- * @brief Returns the outDegree (the sum of all enabled outEdges weights) of this vertex
+ * @brief Returns the sum of the weights of the enabled out-edges in the current relation, and stores it.
  *
- * @return int
+ * The sum is kept in an int member, so fractional weights are truncated as they are added (0.5 + 0.5 gives
+ * 0, not 1). For integer weights it is exact. Also stored for outDegreeConst().
+ *
+ * @return The out-degree.
  */
 int GraphVertex::degreeOut() {
     m_outDegree=0;
@@ -1038,9 +1145,9 @@ int GraphVertex::degreeOut() {
 }
 
 /**
- * @brief Returns the outDegree. Avoid using it alone.
+ * @brief Returns the value stored by the last degreeOut() call, without recomputing.
  *
- * @return int
+ * @return The stored out-degree.
  */
 int GraphVertex::outDegreeConst() {
     return m_outDegree;
@@ -1048,9 +1155,12 @@ int GraphVertex::outDegreeConst() {
 
 
 /**
- * @brief Returns the indegree (the sum of all enabled inEdges weights) of this vertex
+ * @brief Returns the sum of the weights of the enabled in-edges in the current relation, and stores it.
  *
- * @return int
+ * Kept in an int member like degreeOut(), so fractional weights are truncated as they are added.
+ * Also stored for inDegreeConst().
+ *
+ * @return The in-degree.
  */
 int GraphVertex::degreeIn() {
     m_inDegree=0;
@@ -1075,9 +1185,9 @@ int GraphVertex::degreeIn() {
 
 
 /**
- * @brief Returns the indegree. Avoid using it alone.
+ * @brief Returns the value stored by the last degreeIn() call, without recomputing.
  *
- * @return int
+ * @return The stored in-degree.
  */
 int GraphVertex::inDegreeConst() {
     return m_inDegree;
@@ -1086,11 +1196,12 @@ int GraphVertex::inDegreeConst() {
 
 
 /**
- * @brief Returns the localDegree of the vertex.
+ * @brief Returns degreeOut() + degreeIn(), minus one for every enabled out-neighbor that also has an edge back.
  *
- * The localDegree is the degreeOut + degreeIn minus the edges counted twice.
+ * A mutual tie is thus counted once. It is the vertex's degree when its ties are read as undirected.
+ * The result is also stored in `m_localDegree`.
  *
- * @return
+ * @return The local degree.
  */
 int GraphVertex::localDegree(){  int v2=0;
     int relation = 0;
@@ -1116,9 +1227,12 @@ int GraphVertex::localDegree(){  int v2=0;
 
 
 /**
- * @brief Changes the status of all unilateral (non-reciprocal) outbound edges, in current relation
+ * @brief Sets the enabled flag of every out-edge that has no edge back, in the current relation.
  *
- * @param status
+ * An edge is unilateral if `hasEdgeFrom(target)` is 0. Reciprocated edges are left as they are.
+ *
+ * @param status true to enable the unilateral edges, false to disable them.
+ * @return One EdgeVisibilityChange per edge touched.
  */
 QList<EdgeVisibilityChange> GraphVertex::setEnabledUnilateralEdges(const bool &status){
     QList<EdgeVisibilityChange> changes;
@@ -1141,10 +1255,13 @@ QList<EdgeVisibilityChange> GraphVertex::setEnabledUnilateralEdges(const bool &s
 
 
 /**
- * @brief Changes the status of all edges in the given relation
+ * @brief Sets the enabled flag of every out-edge of the given relation, and reports each change.
  *
- * @param relation
- * @param status
+ * Works on `m_outEdges` only. setRelation() calls it twice, to hide the old relation and show the new one.
+ *
+ * @param relation The relation whose out-edges change.
+ * @param status   true to enable them, false to disable them.
+ * @return One EdgeVisibilityChange per edge touched, in storage order.
  */
 QList<EdgeVisibilityChange> GraphVertex::setEnabledEdgesByRelation(const int relation, const bool status ){
     QList<EdgeVisibilityChange> changes;
