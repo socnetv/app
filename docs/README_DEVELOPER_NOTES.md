@@ -115,7 +115,7 @@ signal. `Graph` holds every vertex in `VList m_graph` (`typedef QList<GraphVerte
 `graph.h`), plus a number→index lookup `vpos` (`QHash<int,int>`) rebuilt as vertices are
 added/removed.
 
-**Looking up a vertex**: prefer `Graph::vertexPtr(int number)` (`graph_vertices.cpp`) — returns
+**Looking up a vertex**: prefer `Graph::vertexPtr(int number)` (`src/graph/storage/graph_vertices.cpp`) — returns
 `nullptr` if the number doesn't exist, rather than an unchecked index into `m_graph`.
 `Graph::vertexIndexByNumber(int number)` returns the raw `vpos` index (`-1` if absent) for code
 that needs the index itself, not the pointer. Iterate the whole vertex set via
@@ -130,9 +130,38 @@ undirected edge is stored as two symmetric out-edge entries, one on each endpoin
 `Graph::edgeCreate()`'s `EdgeType::Undirected` branch) — so for a confirmed-undirected graph,
 iterating one vertex's own `outEdges()` already finds every neighbor; no need to also check
 `inEdges()`. `GraphVertex::hasEdgeTo(int neighborNumber)` is the canonical single-relation
-weight lookup (0 if no edge); `graph_distance_facade.cpp`'s BFS and
-`graph_structural_balance.cpp`'s `graphClusterizability()` (#304) are reference examples of the
+weight lookup (0 if no edge); `src/graph/distances/graph_distance_facade.cpp`'s BFS and
+`src/graph/clustering/graph_structural_balance.cpp`'s `graphClusterizability()` (#304) are reference examples of the
 single-pass iterator pattern for walking a vertex's own edges without redundant lookups.
+
+**Relations and the enabled flag.** Every vertex has a current relation (`m_curRelation`), and every
+edge call that does not name a relation works on it: `hasEdgeTo()`/`hasEdgeFrom()` return the weight
+of an enabled edge in the current relation (0 if none, which is also a valid weight), and the counts,
+degrees and hashes read only the current relation. The enabled flag hides an edge without deleting
+it (edge filters, `setOutEdgeEnabled()`); disabled edges are invisible to all of those. A relation
+switch (`GraphVertex::setRelation()`, called by `Graph::relationSet()`) toggles the enabled flag of
+the **out-edges** of the old and new relation and returns one `EdgeVisibilityChange` per edge, which
+the graph sends to the canvas in one batch; in-edges are not toggled, since every in-edge read
+filters on the relation anyway. Pass `allRelations = true` where offered (`hasEdgeTo`,
+`outEdgesEnabledHash`) to look past that filter.
+
+**Things that bite:**
+- `addOutEdge()`/`addInEdge()` insert into a multi-hash, so adding the same neighbor twice in one
+  relation gives a duplicate entry, not a replacement. Check `hasEdgeTo()` first, or use
+  `setOutEdgeWeight()` (erase + insert, so it also re-enables the edge).
+- Edge color, label and custom attributes are stored per target vertex, not per relation: edges to
+  the same neighbor in different relations share them. In-edges carry only weight and enabled flag.
+- `outEdgesCount()` skips zero-weight edges (fix #30); `inEdgesCount()` does not.
+- `degreeOut()`/`degreeIn()` accumulate into `int`, so fractional weights are truncated per addition.
+- `outEdgesCount()`, `inEdgesCount()`, `degreeOut()`, `degreeIn()` and `localDegree()` also write a
+  member (`m_outEdgesCounter` etc.), so they are **not safe in parallel loops**; use the read-only
+  `isOutLinked()`, `isInLinked()`, `isIsolated()`, `reciprocalEdgesHash()` and the hash getters there.
+  The `...Const()` getters return the value stored by the last call and are only valid after it.
+- `inEdgesEnabledHash()` and `outEdgesAllRelationsUniqueHash()` return a `new` hash the caller must
+  `delete`; `outEdgesEnabledHash()` and `reciprocalEdgesHash()` return by value.
+- `setIsolated()`/`m_isolated` are unused; `isIsolated()` computes from the edges.
+
+Doc comments for these functions are on the definitions in `graphvertex.cpp`.
 
 **Per-vertex algorithm results live as fields directly on `GraphVertex`**, each with its own
 `setX()`/`x()` pair (e.g. `setDC()`/`DC()`, `setSignedDegreePos()`/`signedDegreePos()`,
