@@ -734,10 +734,11 @@ bool Graph::saveToDotFormat(const QString &fileName, const ExportOptions &option
  * the tie weight is written as `value` (negative weights included). In an undirected network each
  * tie is written once, from the lower-numbered node.
  *
- * Not written: node positions, colours and shapes, edge labels and colours, custom attributes, and
- * the other relations of a multi-relation network; the caller warns the user about the last.
- * Labels are written as GML strings: `&` and `"` become `&amp;` and `&quot;`. The GML parser of
- * SocNetV reads only the last word of a label and does not decode those entities.
+ * An edge label is written as `label` unless it is the default "source->target". Not written: node
+ * positions, colours and shapes, edge colours, custom attributes, and the other relations of a
+ * multi-relation network; the caller warns the user about the last.
+ * Labels are written as GML strings: `&` and `"` become `&amp;` and `&quot;`, and a line break
+ * becomes a space. parseAsGML() decodes them, so a label comes back unchanged.
  *
  * Numbers are written in the C locale with up to 12 significant digits.
  *
@@ -769,6 +770,8 @@ bool Graph::saveToGMLFormat(const QString &fileName, const ExportOptions &option
         QString s = value;
         s.replace('&', QStringLiteral("&amp;"));
         s.replace('"', QStringLiteral("&quot;"));
+        s.replace(QLatin1Char('\n'), QLatin1Char(' '));
+        s.replace(QLatin1Char('\r'), QLatin1Char(' '));
         return QLatin1Char('"') + s + QLatin1Char('"');
     };
 
@@ -799,7 +802,15 @@ bool Graph::saveToGMLFormat(const QString &fileName, const ExportOptions &option
             if (!isDirected() && sv->number() > tgt)
                 continue;
 
-            t << "  edge [ source " << sv->number() << " target " << tgt << " value " << weight << " ]\n";
+            // The reader names a tie without a label "source->target"; that name is not written.
+            const QString edgeLabel = sv->outEdgeLabel(tgt);
+            const bool hasLabel = !edgeLabel.isEmpty() &&
+                                  edgeLabel != QStringLiteral("%1->%2").arg(sv->number()).arg(tgt);
+
+            t << "  edge [ source " << sv->number() << " target " << tgt << " value " << weight;
+            if (hasLabel)
+                t << " label " << gmlString(edgeLabel);
+            t << " ]\n";
         }
     }
 

@@ -48,6 +48,9 @@ SOCNETV_USE_NAMESPACE
  *
  * Also accepts both "weight" and "value" as edge weight keys.
  *
+ * Node and edge labels are GML strings: the whole text between the quotes is the label, spaces
+ * included, and the entities &quot; &amp; &lt; &gt; and &#N; are decoded.
+ *
  * @param rawData Raw file bytes.
  * @param cfg Parse configuration; not used by this format.
  * @return bool True on success, false on parse error.
@@ -286,6 +289,45 @@ bool Parser::parseAsGML(const QByteArray &rawData, const ParseConfig &cfg)
         return normalized;
     };
 
+    /**
+     * @brief The value of a "key value" line as a GML string.
+     *
+     * Everything after the key is the value, so a label with spaces stays whole. A pair of double
+     * quotes around it is removed, and the entities &quot; &amp; &lt; &gt; and &#N; (decimal) are
+     * decoded. An unquoted value is returned as it is.
+     */
+    auto gmlStringValue = [](const QString &line) -> QString
+    {
+        const int space = line.indexOf(' ');
+        QString v = (space < 0) ? QString() : line.mid(space + 1).trimmed();
+        if (v.size() >= 2 && v.startsWith('"') && v.endsWith('"'))
+            v = v.mid(1, v.size() - 2);
+
+        if (v.contains('&'))
+        {
+            // &amp; goes last, so that "&amp;quot;" decodes to the text "&quot;".
+            static const QRegularExpression numericEntity("&#(\\d+);");
+            QString decoded;
+            int pos = 0;
+            QRegularExpressionMatchIterator it = numericEntity.globalMatch(v);
+            while (it.hasNext())
+            {
+                const QRegularExpressionMatch m = it.next();
+                decoded += v.mid(pos, m.capturedStart() - pos);
+                const uint code = m.captured(1).toUInt();
+                decoded += (code > 0 && code <= 0x10FFFF) ? QString::fromUcs4(&code, 1) : m.captured(0);
+                pos = m.capturedEnd();
+            }
+            decoded += v.mid(pos);
+            decoded.replace(QStringLiteral("&quot;"), QStringLiteral("\""));
+            decoded.replace(QStringLiteral("&lt;"), QStringLiteral("<"));
+            decoded.replace(QStringLiteral("&gt;"), QStringLiteral(">"));
+            decoded.replace(QStringLiteral("&amp;"), QStringLiteral("&"));
+            v = decoded;
+        }
+        return v;
+    };
+
     decodedData = normalizeGmlForLineParser(decodedData);
     QTextStream ts(&decodedData);
 
@@ -409,7 +451,7 @@ bool Parser::parseAsGML(const QByteArray &rawData, const ParseConfig &cfg)
         {
             if (nodeKey)
             {
-                nodeLabel = str.split(" ", Qt::SkipEmptyParts).last().remove("\"");
+                nodeLabel = gmlStringValue(str);
                 qCDebug(lcParser) << "node label definition"
                          << "node" << totalNodes
                          << "id" << node_id
@@ -417,7 +459,7 @@ bool Parser::parseAsGML(const QByteArray &rawData, const ParseConfig &cfg)
             }
             else if (edgeKey)
             {
-                edgeLabel = str.split(" ", Qt::SkipEmptyParts).last();
+                edgeLabel = gmlStringValue(str);
                 qCDebug(lcParser) << "edge label definition"
                          << "edge" << totalLinks
                          << "label" << edgeLabel;

@@ -1,0 +1,179 @@
+{
+    "counts": {
+        "links_sna": 6,
+        "nodes": 6,
+        "ties_graph": 6
+    },
+    "dataset": {
+        "filetype": 6,
+        "name": "GML_Special_Labels.gml",
+        "path": "src/data/GML_Special_Labels.gml"
+    },
+    "graph": {
+        "directed": true,
+        "relations": 1,
+        "symmetric": false,
+        "weighted": true
+    },
+    "kernel": "io_roundtrip",
+    "load_report": {
+        "fileType_signal": 6,
+        "load_ms": 0,
+        "load_msg": "",
+        "net_name": "GML_Special_Labels.gml",
+        "ok": true
+    },
+    "metrics": {
+        "density": "0.20000000000000001"
+    },
+    "relations_bundle": [
+        {
+            "index": 0,
+            "name": "unnamed",
+            "signature": {
+                "edge_list": [
+                    {
+                        "label": "1->2",
+                        "u": 1,
+                        "v": 2,
+                        "w": "2"
+                    },
+                    {
+                        "label": "first tie",
+                        "u": 2,
+                        "v": 3,
+                        "w": "1.5"
+                    },
+                    {
+                        "label": "3->4",
+                        "u": 3,
+                        "v": 4,
+                        "w": "-1"
+                    },
+                    {
+                        "label": "4->5",
+                        "u": 4,
+                        "v": 5,
+                        "w": "1"
+                    },
+                    {
+                        "label": "5->6",
+                        "u": 5,
+                        "v": 6,
+                        "w": "1"
+                    },
+                    {
+                        "label": "6->1",
+                        "u": 6,
+                        "v": 1,
+                        "w": "3"
+                    }
+                ],
+                "hash_sha256": "6fd33e485915131621c01feb15950fcdf1da0dec47e93d4b7cd89fbda68be3f8",
+                "node_custom_attributes": [
+                    {
+                    },
+                    {
+                    },
+                    {
+                    },
+                    {
+                    },
+                    {
+                    },
+                    {
+                    }
+                ],
+                "node_labels": [
+                    "John Doe",
+                    "Smith & Sons",
+                    "The \"Big\" One",
+                    "a <b> c",
+                    "café",
+                    "plain"
+                ]
+            },
+            "ties_graph": 6
+        }
+    ],
+    "roundtrip_result": {
+        "equivalent": true,
+        "performed": true
+    },
+    "run": {
+        "considerWeights": false,
+        "dropIsolates": false,
+        "inverseWeights": true,
+        "operation": "io_roundtrip_same_format"
+    },
+    "schema_version": 5,
+    "signature": {
+        "edge_list": [
+            {
+                "label": "1->2",
+                "u": 1,
+                "v": 2,
+                "w": "2"
+            },
+            {
+                "label": "first tie",
+                "u": 2,
+                "v": 3,
+                "w": "1.5"
+            },
+            {
+                "label": "3->4",
+                "u": 3,
+                "v": 4,
+                "w": "-1"
+            },
+            {
+                "label": "4->5",
+                "u": 4,
+                "v": 5,
+                "w": "1"
+            },
+            {
+                "label": "5->6",
+                "u": 5,
+                "v": 6,
+                "w": "1"
+            },
+            {
+                "label": "6->1",
+                "u": 6,
+                "v": 1,
+                "w": "3"
+            }
+        ],
+        "hash_sha256": "6fd33e485915131621c01feb15950fcdf1da0dec47e93d4b7cd89fbda68be3f8",
+        "node_custom_attributes": [
+            {
+            },
+            {
+            },
+            {
+            },
+            {
+            },
+            {
+            },
+            {
+            }
+        ],
+        "node_labels": [
+            "John Doe",
+            "Smith & Sons",
+            "The \"Big\" One",
+            "a <b> c",
+            "café",
+            "plain"
+        ]
+    },
+    "timings": {
+        "load_ms": 0,
+        "reload_ms": 0,
+        "save_ms": 0,
+        "total_ms": 1
+    }
+}
