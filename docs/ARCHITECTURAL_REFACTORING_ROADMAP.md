@@ -46,6 +46,14 @@ The `Graph` object is a façade and state coordinator — not a monolith. Algori
 | WS16 | Report CSV Export                   | ✔ complete (v3.7, #113)       | [`roadmap_ws16_report_csv_export.md`](roadmaps/roadmap_ws16_report_csv_export.md) |
 | WS7  | MainWindow Decomposition (MW0)      | ✔ complete (v3.7, #257)       | [`roadmap_ws7_mainwindow_decomposition.md`](roadmaps/roadmap_ws7_mainwindow_decomposition.md) |
 | WS15 | App Responsiveness Contract         | ✔ complete (3.8-cycle)        | [`roadmap_ws15_cancellation_progress_unification.md`](roadmaps/roadmap_ws15_cancellation_progress_unification.md) |
+| WS8  | IO Layer Stabilization              | ✔ complete (3.9, #314, #316)  | [`roadmap_ws8_io_layer_stabilization.md`](roadmaps/roadmap_ws8_io_layer_stabilization.md) |
+
+WS8 in one paragraph: one format registry (`src/graph/io/format_registry.*`) that every lookup reads; one
+parser table and one exporter table checked against it by `socnetv-cli --check-formats`; format detection
+from file content (the twelfth kernel, `format_detect`); one Open network dialog for File > Open, the Import
+entries, recent files and the startup file, with the GDELT hand-off; loading from the command line without a
+dialog (`--format`, `--export-to`); GML export. Two-mode sociomatrices stay import-only until WS17 gives the
+graph a bipartite model.
 
 ---
 
@@ -59,22 +67,6 @@ active focus right now.
 Roadmap: [`docs/roadmaps/roadmap_ws6_testing_ci_regression.md`](roadmaps/roadmap_ws6_testing_ci_regression.md)
 
 Golden baselines, dataset coverage, and benchmarking, supporting every other workstream.
-
----
-
-## WS8 — IO Layer Stabilization
-
-Roadmap: [`docs/roadmaps/roadmap_ws8_io_layer_stabilization.md`](roadmaps/roadmap_ws8_io_layer_stabilization.md)
-
-Consolidate per-format IO dispatch behind a single `FormatHandler` registry, replacing
-hand-maintained per-format switch statements, and replace the chain of file-open prompts with one
-"Open network" dialog (#314).
-
-**Done except one GUI check:** the format registry (`src/graph/io/format_registry.*`) and the lookups that
-read it, format detection, the Open network dialog with its GDELT hand-off, the cleanup of the old prompts,
-the parser and exporter dispatch tables and GML export (W8.1–W8.10). Open: a manual check of the new
-*Export to other... > GML...* menu entry; then this workstream moves to the completed list. Two-mode export
-stays out on purpose (needs a bipartite model, #282).
 
 ---
 
@@ -188,9 +180,7 @@ WS18 (signed networks) — see its own entry above for current status, not dupli
 **3.9 packaging:** WS19 (#309) — transient, coordinated with downstream packagers before the
 renamed release is tagged.
 
-**In progress:** WS8 (IO layer stabilization) — the format registry, the lookups that read it and the
-format detection, the Open network dialog (with command-line loading), the GDELT hand-off from that dialog and
-the removal of the old preview dialog and prompts, the parser and exporter dispatch tables and GML export are in.
+**3.9 shipped work:** WS8 (IO layer stabilization) is complete — see the completed table above.
 
 **Ongoing, demand-driven (no fixed end state):** WS10 (canvas rendering — Phase 1/#250/#260
 shipped, rest of the checklist open-ended), WS11 (algorithm additions — #7/#272 shipped, backlog

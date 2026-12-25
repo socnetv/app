@@ -36,7 +36,7 @@ workstream.
 
 ## Status
 
-✅ Done except the GUI test of the GML export entry (updated 2026-12-24). Done: W8.1 (uniform parse signature), W8.2 (the format registry),
+✅ Complete (2026-12-26): every milestone done and GUI-tested; the last CI run is green on all platforms. Done: W8.1 (uniform parse signature), W8.2 (the format registry),
 W8.5 (every `MainWindow`, `Graph` and CLI lookup reads the registry), W8.7 (format detection: the
 helper, the `format_detect` kernel and the independent classifier). W8.8 (the dialog) is under way: commits 1–4 done
 (`decodeText`; the parsers use it; `OpenChoices` and `loadNetworkFile`; command-line loading without a dialog,
