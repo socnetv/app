@@ -299,8 +299,8 @@ a milestone carries `[ci]`. Every new source file goes into both `CMakeLists.txt
   The dialog offers "space or tab" as one delimiter, plus custom single characters, until #315 is fixed.
 - **Some files cannot be told apart by content**: a 3x3 adjacency matrix and a 3-line weighted edge
   list are identical. Detection returns ranked candidates and uses the extension as the tie-break.
-- `src/data/` holds 79 network files and 6 GDELT files (85), not the "55" quoted in the developer
-  guidance file; corrected in W8.10.
+- `src/data/` holds 79 network files and 6 GDELT files (85) in the manifest, not the "55" quoted in the developer
+  guidance file; corrected in W8.10. `GML_Special_Labels.gml` is a later test input outside the manifest.
 
 ### W8.1 inventory (2026-12-22)
 
@@ -1027,8 +1027,8 @@ name the removed functions describe the state at the time they were written.
   coordinates masked. Zero differences after W8.4a, W8.4b and after the GML commit. Negative control: forcing
   `saveEdgeWeights` off changed 42 files.
 - *GML export.* `Graph::saveToGMLFormat()`: `directed`, `node [ id label ]`, `edge [ source target value ]`,
-  active relation only, no positions, colors, edge labels or custom attributes (registry: single-relation, no
-  attributes). Menu entry *Network > Export to other... > GML...*, `slotNetworkExportGML()`. The three
+  active relation only, no positions, colors or custom attributes (registry: single-relation, no
+  attributes); edge labels were added after testing, see below. Menu entry *Network > Export to other... > GML...*, `slotNetworkExportGML()`. The three
   `io_roundtrip` baselines for type 6 now have `performed: true` (regenerated on purpose; the round trip is
   equivalent, with negative weights in one of them). Independent check: the 85 GML files read by a separate GML
   reader (R, in the scratchpad, not in the repo) give the same weighted adjacency matrix as SocNetV's adjacency
@@ -1036,5 +1036,11 @@ name the removed functions describe the state at the time they were written.
 - *Two-mode.* Import-only on purpose, explained in the registry source, the manual's formats page and here: the
   import builds a bipartite network or a person or event projection, the projections cannot be turned back, and
   the graph has no bipartite model (#282).
-- *Found, not fixed.* `parseAsGML()` reads a label as the last word of its line and does not decode `&amp;` and
-  `&quot;`, so labels with spaces, `&` or `"` do not survive a round trip through SocNetV's own reader (#8 area).
+- *Found while testing, fixed the same day.* `parseAsGML()` read a node label as the last word of its line,
+  kept the quotes of edge labels and decoded no entities, so labels with spaces, `&` or `"` did not survive a
+  round trip through SocNetV's own reader (#8 area). It now reads the whole string and decodes `&quot;`, `&amp;`,
+  `&lt;`, `&gt;` and `&#N;`. The exporter also writes edge labels (not the default "source->target") and turns
+  line breaks into spaces. New data file `src/data/GML_Special_Labels.gml` (spaces, entities, a non-ASCII
+  letter, an edge label) and its `io_roundtrip` baseline, in both golden scripts; with the old reader the
+  round trip fails on `node_labels[4]`. A separate GML reader gives the same labels for the exported file, and
+  the 85-file weighted adjacency comparison still passes.

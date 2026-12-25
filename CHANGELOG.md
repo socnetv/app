@@ -42,10 +42,10 @@ All notable changes to this project are documented in this file.
 
   - **Export to GML** (#316): *Network > Export to other... > GML...* writes the active relation as a GML
     file: the directed flag, the nodes with their ids and labels, and the ties with their weights
-    (negative weights included). Positions, colors, custom attributes and the other relations are not
-    written. A GML file written by SocNetV loads back to the same network, and other GML readers get the
-    same ties and weights; a label with spaces, `&` or `"` is cut to its last word by SocNetV's own GML
-    reader. Two-mode sociomatrix files stay import-only: there is no bipartite model yet to write them from.
+    (negative weights included) and edge labels. Positions, colors, custom attributes and the other
+    relations are not written. A GML file written by SocNetV loads back to the same network, and other
+    GML readers get the same ties, weights and labels. Two-mode sociomatrix files stay import-only: there
+    is no bipartite model yet to write them from.
 
   - **Write a network from the command line**: `socnetv-cli --export-to FILE [--export-format N]` loads
     `-i` and writes it in any exportable format, for scripts and for comparing the output of two builds.
@@ -128,6 +128,11 @@ All notable changes to this project are documented in this file.
     `socnetv-cli` without `-f` still reads GraphML.
 
 ### Fixes
+
+  - Fixed the GML reader cutting node labels to their last word (`"John Doe"` loaded as `Doe`) and
+    keeping the quotes of edge labels. The whole label is read now, and the entities `&quot;`, `&amp;`,
+    `&lt;`, `&gt;` and `&#N;` are decoded, so labels from other tools and from SocNetV's own GML export
+    load unchanged.
 
   - Fixed *File > Open*, the *File > Import* entries and recent files discarding an unsaved network
     without asking. They now ask whether to save it, after you have chosen the file and clicked
