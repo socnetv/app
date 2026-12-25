@@ -89,6 +89,31 @@ Faction-based node coloring on the canvas is explicitly **out** of #304's scope 
 which maps a continuous score to a red/blue hue gradient (`graph_layouts_basic.cpp`), not a clean
 fit for a binary 0/1 faction value — needs its own small, dedicated coloring path.
 
+**#304 performance check** (2026-12-26, Apple M5, arm64). Fixture: 2000 nodes, 14000 edges, connected,
+signed, fixed seed; the `balanced` variant has two factions (clusterizable, so the whole graph is
+walked), the `unbalanced` variant has one edge's sign flipped (not clusterizable, so the walk stops
+at the first contradiction). Times are `graphClusterizability()` alone, graph already loaded,
+median of 50 runs, in ms:
+
+| | balanced | unbalanced |
+|---|---|---|
+| SocNetV, optimized (`-O2`) | 1.45 | 0.32 |
+| SocNetV, unoptimized (default CMake build) | 10.2 | 1.7 |
+| Plain scripting-language BFS 2-coloring, adjacency prebuilt | 0.93 | 0.39 |
+| Same BFS in a second scripting language | 1.95 | 0.80 |
+| General graph library, connected components of the signed double cover | 1.41 | 1.50 |
+| Compiled graph library, same double-cover method | 0.17 | 0.06 |
+
+Every outside implementation was checked against the same fixture first and gave the same
+yes/no answer (balanced: clusterizable; unbalanced: not) as SocNetV. The two methods differ: BFS
+2-coloring as above, and the double cover (each vertex doubled; a positive tie joins like copies, a
+negative tie joins unlike copies; balanced exactly when no vertex shares a component with its own
+copy). The figure the code comment used to quote (22 ms) was an unoptimized-build number; the
+optimized figure is about 1.5 ms. SocNetV's walk is in the same range as an interpreted BFS and
+roughly 8x the compiled library, the gap being per-vertex hash lookups (`QHash` faction map,
+`vertexPtr()`); at this size that is not worth optimizing. The harness is a throwaway program
+outside the repo that links the CLI's objects.
+
 **Scoped, not started**, each needing its own scoping pass before implementation:
 
 - **Directed-graph balance semantics** (#303) — the triad census already handles directed MAN
