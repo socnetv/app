@@ -301,6 +301,10 @@ a milestone carries `[ci]`. Every new source file goes into both `CMakeLists.txt
   empty fields, any other delimiter simplifies first as before. The dialog and `--delimiter` have a
   Tab entry; an empty matrix cell or edge-list field is refused with its position; a wrong field
   count on a row that starts or ends with the delimiter says so (#302).
+  The Open dialog disables Open when the preview shows a certain refusal (`OpenPreview::certainFailure`: a
+  reserved word, an empty field, rows of another length in a matrix or weighted list, a matrix that is not
+  square on a whole-file sample) and says so; the failed-load box reads a copy of the parser's message
+  (`slotNetworkFileLoaded` copies its string arguments before `initApp()` frees them).
 - **Some files cannot be told apart by content**: a 3x3 adjacency matrix and a 3-line weighted edge
   list are identical. Detection returns ranked candidates and uses the extension as the tie-break.
 - `src/data/` holds 79 network files and 6 GDELT files (85) in the manifest, not the "55" quoted in the developer
@@ -945,6 +949,11 @@ only `id` and `label`.
   `GML_Graphics_Attributes.gml` and `GML_Newman_Style.gml` have `io_roundtrip` baselines and are in the
   format_detect manifest. All earlier GML goldens pass unchanged. A 4.3 MB file (20000 nodes, 59964 ties) loads
   in 1.3 s in an unoptimized build.
+- **Checked on published data.** 16 network data sets in GML, from 34 to 40,421 nodes and up to 175,692 ties (one
+  of them directed with repeated pairs, one with self-loops), all load; node and tie counts equal the counts of
+  the distinct `source`/`target` pairs in each file, counted outside SocNetV. Repeated directed pairs of one
+  file (14 of 2,359 entries) become one tie. Labels with spaces and apostrophes and the `value` keys survive an
+  export. The largest (13 MB) loads in 2.9 s in an unoptimized build.
 - **Not supported.** More than one `graph` list, nested graphs and groups, edge bends and line styles,
   non-numeric node ids.
 
