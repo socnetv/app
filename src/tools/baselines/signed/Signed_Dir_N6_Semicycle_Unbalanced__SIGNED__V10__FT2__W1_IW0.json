@@ -1,0 +1,144 @@
+{
+    "clusterizability": {
+        "clusterizable": false,
+        "conflicted_pairs": 1,
+        "factions": [
+        ],
+        "negative_loops": 0,
+        "refused_reason": null
+    },
+    "counts": {
+        "links_sna": 11,
+        "nodes": 6,
+        "ties_graph": 11
+    },
+    "dataset": {
+        "filetype": 2,
+        "name": "Signed_Dir_N6_Semicycle_Unbalanced.paj",
+        "path": "src/data/Signed_Dir_N6_Semicycle_Unbalanced.paj"
+    },
+    "distances": {
+        "negative_cycle_detected": false,
+        "per_node": [
+            {
+                "BC": "3",
+                "CC": "0",
+                "distance_sum": "0",
+                "eccentricity": "2",
+                "id": 1,
+                "label": "A"
+            },
+            {
+                "BC": "2",
+                "CC": "-0.5",
+                "distance_sum": "-2",
+                "eccentricity": "1",
+                "id": 2,
+                "label": "B"
+            },
+            {
+                "BC": "0",
+                "CC": "-0.5",
+                "distance_sum": "-2",
+                "eccentricity": "1",
+                "id": 3,
+                "label": "C"
+            },
+            {
+                "BC": "16",
+                "CC": "0.16666666666666666",
+                "distance_sum": "6",
+                "eccentricity": "3",
+                "id": 4,
+                "label": "D"
+            },
+            {
+                "BC": "0",
+                "CC": "0",
+                "distance_sum": "1",
+                "eccentricity": "2147483647",
+                "id": 5,
+                "label": "E"
+            },
+            {
+                "BC": "0",
+                "CC": "0",
+                "distance_sum": "0",
+                "eccentricity": "2147483647",
+                "id": 6,
+                "label": "F"
+            }
+        ]
+    },
+    "graph": {
+        "directed": true,
+        "symmetric": false,
+        "weighted": true
+    },
+    "kernel": "signed",
+    "load_report": {
+        "fileType_signal": 2,
+        "load_ms": 0,
+        "load_msg": "",
+        "net_name": "Signed_Dir_N6_Semicycle_Unbalanced.paj",
+        "ok": true
+    },
+    "potentials": {
+        "negative_cycle_detected": false,
+        "per_node": [
+            {
+                "id": 1,
+                "label": "A",
+                "potential": 0
+            },
+            {
+                "id": 2,
+                "label": "B",
+                "potential": 0
+            },
+            {
+                "id": 3,
+                "label": "C",
+                "potential": 0
+            },
+            {
+                "id": 4,
+                "label": "D",
+                "potential": -1
+            },
+            {
+                "id": 5,
+                "label": "E",
+                "potential": 0
+            },
+            {
+                "id": 6,
+                "label": "F",
+                "potential": -2
+            }
+        ]
+    },
+    "schema_version": 10,
+    "structural_balance": {
+        "balance_computed": true,
+        "balance_ratio": "0.66666666666666663",
+        "balance_semantics": "semicycle",
+        "balanced_triads": 2,
+        "classes": {
+            "+++": 1,
+            "++-": 1,
+            "+--": 1,
+            "---": 0
+        },
+        "closed_triads": 3,
+        "conflicted_pairs": [
+            [
+                1,
+                4
+            ]
+        ],
+        "open_triads": 15,
+        "unbalanced_triads": 1,
+        "undefined_triads": 2
+    }
+}

@@ -45,10 +45,16 @@ static QJsonArray buildDistancesPerNodeArray(Graph &g, bool negativeCycleDetecte
     return arr;
 }
 
-// WS18 P4: structural balance is undirected-only (Graph::graphStructuralBalance() refuses
-// cleanly and returns false on a directed graph - see its own doc comment). When refused,
-// emits a uniform-shaped block with balance_computed=false and all counts 0, rather than
-// omitting the "structural_balance" key, so callers don't need a separate existence check.
+// WS18 P4: structural balance of a signed graph. Graph::graphStructuralBalance() refuses cleanly
+// (returns false) when there is no negative tie - see its own doc comment. When refused, emits a
+// uniform-shaped block with balance_computed=false and all counts 0, rather than omitting the
+// "structural_balance" key, so callers don't need a separate existence check.
+//
+// #303: on a directed graph the balance is read on the semicycles, and the block gains three
+// fields: balance_semantics ("semicycle"), undefined_triads (closed triads containing a pair with
+// ties of opposite sign in the two directions) and conflicted_pairs (those pairs, as vertex ids).
+// They are left out on an undirected graph, and when the run is refused, so those golden outputs
+// are unchanged.
 static QJsonObject buildStructuralBalanceObj(Graph &g)
 {
     QJsonObject obj;
@@ -78,11 +84,26 @@ static QJsonObject buildStructuralBalanceObj(Graph &g)
     obj["closed_triads"] = closed;
     obj["balance_ratio"] = d2s((closed > 0) ? (qreal(balanced) / qreal(closed)) : 0.0);
 
+    if (ok && g.isDirected())
+    {
+        obj["balance_semantics"] = "semicycle";
+        obj["undefined_triads"] = c.size() > 5 ? c[5] : 0;
+        QJsonArray pairs;
+        for (const QPair<int, int> &p : g.graphSignedConflictedPairs())
+        {
+            QJsonArray pair;
+            pair.append(p.first);
+            pair.append(p.second);
+            pairs.append(pair);
+        }
+        obj["conflicted_pairs"] = pairs;
+    }
+
     return obj;
 }
 
 // #304: clusterizability is a separate, whole-graph yes/no question from the per-triad balance
-// ratio above - same undirected/signed guards (Graph::graphClusterizability() refuses cleanly
+// ratio above - same signed guard (Graph::graphClusterizability() refuses cleanly
 // the same way graphStructuralBalance() does), so this reuses the same "uniform shape, check
 // the flag first" convention: refused_reason distinguishes "not applicable" from "computed and
 // found not clusterizable" from "computed and clusterizable", factions is only populated in the
@@ -92,9 +113,7 @@ static QJsonObject buildClusterizabilityObj(Graph &g)
     QJsonObject obj;
 
     QString refusedReason;
-    if (g.isDirected())
-        refusedReason = "directed";
-    else if (!g.hasNegativeWeight())
+    if (!g.hasNegativeWeight())
         refusedReason = "unsigned";
 
     if (!refusedReason.isEmpty())
@@ -124,6 +143,13 @@ static QJsonObject buildClusterizabilityObj(Graph &g)
         }
     }
     obj["factions"] = factions;
+
+    // #303: what stands in the way on a directed graph; left out when undirected (see above).
+    if (g.isDirected())
+    {
+        obj["conflicted_pairs"] = g.graphSignedConflictedPairs().size();
+        obj["negative_loops"] = g.graphSignedNegativeLoops();
+    }
 
     return obj;
 }
@@ -307,8 +333,28 @@ static int compareGoldenV10(const QJsonObject &expected, const QJsonObject &actu
     for (const QString &k : {"+++", "++-", "+--", "---"})
         ok &= cmpInt(eClasses, aClasses, k, err);
 
+    // #303 fields, present on directed graphs only: both sides must agree on that, and on values.
+    if (eBal.contains("undefined_triads") != aBal.contains("undefined_triads")) {
+        err << "MISMATCH structural_balance: directed-graph fields present in only one side\n";
+        ok = false;
+    } else if (eBal.contains("undefined_triads")) {
+        ok &= cmpStr(eBal, aBal, "balance_semantics", err);
+        ok &= cmpInt(eBal, aBal, "undefined_triads", err);
+        if (eBal.value("conflicted_pairs") != aBal.value("conflicted_pairs")) {
+            err << "MISMATCH structural_balance.conflicted_pairs\n";
+            ok = false;
+        }
+    }
+
     const QJsonObject eClu = expected.value("clusterizability").toObject();
     const QJsonObject aClu = actual.value("clusterizability").toObject();
+    if (eClu.contains("conflicted_pairs") != aClu.contains("conflicted_pairs")) {
+        err << "MISMATCH clusterizability: directed-graph fields present in only one side\n";
+        ok = false;
+    } else if (eClu.contains("conflicted_pairs")) {
+        ok &= cmpInt(eClu, aClu, "conflicted_pairs", err);
+        ok &= cmpInt(eClu, aClu, "negative_loops", err);
+    }
     ok &= cmpStr(eClu, aClu, "refused_reason", err);
     ok &= cmpBool(eClu, aClu, "clusterizable", err);
     const QJsonArray eFac = eClu.value("factions").toArray();

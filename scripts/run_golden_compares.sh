@@ -684,6 +684,11 @@ run_case_io "${DATA}/Benchmark_BA_Directed_N500_m3.paj" 2 "${BASE_IO}/Benchmark_
 run_case_io "${DATA}/TinyGraphviz_Dir_N3.dot" 4 "${BASE_IO}/TinyGraphviz_Dir_N3__FT4.json"
 run_case_io "${DATA}/TinyGML_Weighted_Dir_N3.gml" 6 "${BASE_IO}/TinyGML_Weighted_Dir_N3__FT6_weighted.json"
 run_case_io "${DATA}/GML_Special_Labels.gml" 6 "${BASE_IO}/GML_Special_Labels__FT6.json"
+
+# Directed signed networks (WS18, #303): negative ties and ties in both directions must survive a write and a read
+run_case_io "${DATA}/Signed_Dir_N6_Semicycle_Unbalanced.paj" 2 "${BASE_IO}/Signed_Dir_N6_Semicycle_Unbalanced__FT2.json"
+run_case_io "${DATA}/Signed_Dir_N6_Semicycle_Unbalanced.graphml" 1 "${BASE_IO}/Signed_Dir_N6_Semicycle_Unbalanced__FT1.json"
+run_case_io "${DATA}/Signed_Dir_N6_Semicycle_Unbalanced.gml" 6 "${BASE_IO}/Signed_Dir_N6_Semicycle_Unbalanced__FT6.json"
 run_case_io "${DATA}/TinyEdgeList_Weighted_Dir_N3.wlst" 7 "${BASE_IO}/TinyEdgeList_Weighted_Dir_N3__FT7.json"
 run_case_io "${DATA}/TinyGraphviz_Undir_N3.dot" 4 "${BASE_IO}/TinyGraphviz_Undir_N3__FT4.json"
 
@@ -1102,6 +1107,38 @@ run_case_signed \
   2 \
   -w 1 -x 0 \
   "${BASE_SIGNED}/Signed_Undir_N6_TwoFactions__SIGNED__V10__FT2__W1_IW0.json"
+
+# Directed signed networks (WS18, #303): balance is read on the semicycles - direction ignored, one
+# sign per pair; a pair with a positive tie one way and a negative tie the other has no sign
+# ("conflicted"), and the triads containing it are "undefined".
+# Signed_Dir_N6_Semicycle_Balanced: two factions {A,B,C}/{D,E,F} with one-way and mutual ties; 6
+# closed triads (2 +++, 4 +--), all balanced, clusterizable. Signed_Dir_N6_Semicycle_Unbalanced: one
+# conflicted pair (A<->D), 3 classified triads (+++, +--, ++-), 2 undefined, not clusterizable;
+# also stored as GraphML and GML. Expected values from a from-scratch Python enumeration of the
+# semigraph's triads and 2-colouring, not from SocNetV.
+run_case_signed \
+  "${DATA}/Signed_Dir_N6_Semicycle_Balanced.paj" \
+  2 \
+  -w 1 -x 0 \
+  "${BASE_SIGNED}/Signed_Dir_N6_Semicycle_Balanced__SIGNED__V10__FT2__W1_IW0.json"
+
+run_case_signed \
+  "${DATA}/Signed_Dir_N6_Semicycle_Unbalanced.paj" \
+  2 \
+  -w 1 -x 0 \
+  "${BASE_SIGNED}/Signed_Dir_N6_Semicycle_Unbalanced__SIGNED__V10__FT2__W1_IW0.json"
+
+run_case_signed \
+  "${DATA}/Signed_Dir_N6_Semicycle_Unbalanced.graphml" \
+  1 \
+  -w 1 -x 0 \
+  "${BASE_SIGNED}/Signed_Dir_N6_Semicycle_Unbalanced__SIGNED__V10__FT1__W1_IW0.json"
+
+run_case_signed \
+  "${DATA}/Signed_Dir_N6_Semicycle_Unbalanced.gml" \
+  6 \
+  -w 1 -x 0 \
+  "${BASE_SIGNED}/Signed_Dir_N6_Semicycle_Unbalanced__SIGNED__V10__FT6__W1_IW0.json"
 
 # GDELT (schema v11) - GKG co-mention networks (WS20). The synthetic fixture covers a duplicate
 # URL, a single-entity article, a repeated name, a name containing a comma, an oversized article,

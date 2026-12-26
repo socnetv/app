@@ -1,0 +1,217 @@
+{
+    "counts": {
+        "links_sna": 11,
+        "nodes": 6,
+        "ties_graph": 11
+    },
+    "dataset": {
+        "filetype": 2,
+        "name": "Signed_Dir_N6_Semicycle_Unbalanced.paj",
+        "path": "src/data/Signed_Dir_N6_Semicycle_Unbalanced.paj"
+    },
+    "graph": {
+        "directed": true,
+        "relations": 1,
+        "symmetric": false,
+        "weighted": true
+    },
+    "kernel": "io_roundtrip",
+    "load_report": {
+        "fileType_signal": 2,
+        "load_ms": 0,
+        "load_msg": "",
+        "net_name": "Signed_Dir_N6_Semicycle_Unbalanced.paj",
+        "ok": true
+    },
+    "metrics": {
+        "density": "0.36666666666666664"
+    },
+    "relations_bundle": [
+        {
+            "index": 0,
+            "name": "Signed_Dir_N6_Semicycle_Unbalanced.paj",
+            "signature": {
+                "edge_list": [
+                    {
+                        "u": 1,
+                        "v": 2,
+                        "w": "1"
+                    },
+                    {
+                        "u": 1,
+                        "v": 4,
+                        "w": "-1"
+                    },
+                    {
+                        "u": 2,
+                        "v": 1,
+                        "w": "1"
+                    },
+                    {
+                        "u": 2,
+                        "v": 3,
+                        "w": "1"
+                    },
+                    {
+                        "u": 2,
+                        "v": 4,
+                        "w": "-1"
+                    },
+                    {
+                        "u": 3,
+                        "v": 1,
+                        "w": "1"
+                    },
+                    {
+                        "u": 3,
+                        "v": 4,
+                        "w": "-1"
+                    },
+                    {
+                        "u": 4,
+                        "v": 1,
+                        "w": "1"
+                    },
+                    {
+                        "u": 4,
+                        "v": 5,
+                        "w": "1"
+                    },
+                    {
+                        "u": 4,
+                        "v": 6,
+                        "w": "-1"
+                    },
+                    {
+                        "u": 5,
+                        "v": 6,
+                        "w": "1"
+                    }
+                ],
+                "hash_sha256": "6577a131a3c0264bd4af3fa7c2cc47f8b962abb75ba031c6b2df828a49542ccd",
+                "node_custom_attributes": [
+                    {
+                    },
+                    {
+                    },
+                    {
+                    },
+                    {
+                    },
+                    {
+                    },
+                    {
+                    }
+                ],
+                "node_labels": [
+                    "A",
+                    "B",
+                    "C",
+                    "D",
+                    "E",
+                    "F"
+                ]
+            },
+            "ties_graph": 11
+        }
+    ],
+    "roundtrip_result": {
+        "equivalent": true,
+        "performed": true
+    },
+    "run": {
+        "considerWeights": false,
+        "dropIsolates": false,
+        "inverseWeights": true,
+        "operation": "io_roundtrip_same_format"
+    },
+    "schema_version": 5,
+    "signature": {
+        "edge_list": [
+            {
+                "u": 1,
+                "v": 2,
+                "w": "1"
+            },
+            {
+                "u": 1,
+                "v": 4,
+                "w": "-1"
+            },
+            {
+                "u": 2,
+                "v": 1,
+                "w": "1"
+            },
+            {
+                "u": 2,
+                "v": 3,
+                "w": "1"
+            },
+            {
+                "u": 2,
+                "v": 4,
+                "w": "-1"
+            },
+            {
+                "u": 3,
+                "v": 1,
+                "w": "1"
+            },
+            {
+                "u": 3,
+                "v": 4,
+                "w": "-1"
+            },
+            {
+                "u": 4,
+                "v": 1,
+                "w": "1"
+            },
+            {
+                "u": 4,
+                "v": 5,
+                "w": "1"
+            },
+            {
+                "u": 4,
+                "v": 6,
+                "w": "-1"
+            },
+            {
+                "u": 5,
+                "v": 6,
+                "w": "1"
+            }
+        ],
+        "hash_sha256": "6577a131a3c0264bd4af3fa7c2cc47f8b962abb75ba031c6b2df828a49542ccd",
+        "node_custom_attributes": [
+            {
+            },
+            {
+            },
+            {
+            },
+            {
+            },
+            {
+            },
+            {
+            }
+        ],
+        "node_labels": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F"
+        ]
+    },
+    "timings": {
+        "load_ms": 0,
+        "reload_ms": 0,
+        "save_ms": 0,
+        "total_ms": 2
+    }
+}

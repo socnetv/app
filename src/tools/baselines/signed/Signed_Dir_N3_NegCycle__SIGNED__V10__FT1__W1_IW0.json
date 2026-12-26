@@ -1,9 +1,11 @@
 {
     "clusterizability": {
         "clusterizable": false,
+        "conflicted_pairs": 0,
         "factions": [
         ],
-        "refused_reason": "directed"
+        "negative_loops": 0,
+        "refused_reason": null
     },
     "counts": {
         "links_sna": 3,
@@ -79,17 +81,21 @@
     },
     "schema_version": 10,
     "structural_balance": {
-        "balance_computed": false,
+        "balance_computed": true,
         "balance_ratio": "0",
+        "balance_semantics": "semicycle",
         "balanced_triads": 0,
         "classes": {
             "+++": 0,
-            "++-": 0,
+            "++-": 1,
             "+--": 0,
             "---": 0
         },
-        "closed_triads": 0,
+        "closed_triads": 1,
+        "conflicted_pairs": [
+        ],
         "open_triads": 0,
-        "unbalanced_triads": 0
+        "unbalanced_triads": 1,
+        "undefined_triads": 0
     }
 }
