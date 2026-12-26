@@ -6,6 +6,14 @@ All notable changes to this project are documented in this file.
 
 ### New Features
 
+  - **Text notes on the canvas** (#22): `Edit > Add Text Note...`, or right-click an empty spot and
+    choose `Add Text Note Here...`, puts a piece of text of one or more lines on the canvas, e.g. a
+    title or a remark about part of the network. Drag it to move it, double-click it to edit it in
+    place (Escape drops the change, Ctrl+Return keeps it), or right-click it to edit in a dialog,
+    change its size or color, or delete it. A note is not a node: it is kept in the network apart
+    from the nodes and ties, and no count, measure, layout or report sees it. Notes are saved in
+    GraphML files and read back; the other formats cannot hold them, and saving to one says so.
+    Interactive-script commands `add-note`, `edit-note` and `delete-note`.
   - **Structural balance analysis** (WS18 P4, #305): classify triads in undirected signed
     networks as balanced/unbalanced (Heider/Cartwright-Harary), plus a network-level balance
     ratio. Available via `socnetv-cli --kernel signed` and a new report writer.

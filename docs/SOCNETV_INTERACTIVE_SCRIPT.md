@@ -55,6 +55,9 @@ the next command starts.
 | `add-edge source target [weight]` | Add a directed edge (default weight 1). |
 | `erdos N p directed\|undirected` | Generate an Erdős–Rényi `G(n,p)` network. |
 | `move <node> <x> <y>` | Set an absolute canvas position. |
+| `add-note <x> <y> <text>` | Add a text note at a canvas position (Edit → Add Text Note, without its dialog). In `<text>`, `\n` is a line break. A note is not a node: `N` and `E` do not change; the log line reports `notes=`. |
+| `edit-note <id> <text>` | Replace the text of a note. The first note added has id 1. |
+| `delete-note <id>` | Delete a note. |
 | `save path` | Save the current network as GraphML. |
 
 ## Filters

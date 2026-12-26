@@ -141,11 +141,24 @@ rather than guessing.
 New `GraphicsWidget` capabilities, not performance-motivated. Not yet scoped to implementation-ready
 depth.
 
-- **#22 — Add text anywhere on the canvas.** A free-floating text annotation feature, independent
-  of node/edge labels — e.g. for titling a network view or annotating a region. Needs a new
-  `QGraphicsItem` type (or reuse of `GraphicsNodeLabel`'s text-rendering machinery without the
-  node attachment), placement/editing UX, and a decision on whether it's persisted in saved network
-  files (and if so, in which formats) or session-only, like guides.
+- **#22 — Add text anywhere on the canvas.** ✅ Done (3.9). A free-floating text note, independent
+  of node/edge labels.
+  - *Model:* `GraphNote` (`src/graph/core/graph_note.h`) in `Graph::m_notes`, apart from the vertices
+    (`src/graph/core/graph_notes.cpp`: `noteAdd/SetText/SetPos/SetStyle/Remove`, `notesClear`). No
+    count, measure, layout or report reads `m_notes`; a `check_formats` test asserts that adding notes
+    leaves the node count, tie count and density unchanged. Editing a note sets `ModStatus::Notes`
+    (the network is unsaved, no computed result is invalidated).
+  - *Canvas:* `GraphicsNote` (`QGraphicsTextItem`, `TypeNote`, z 20) with in-place editing (double-click;
+    Escape cancels, Ctrl+Return or focus-out commits), drag, and a context menu (edit in a dialog,
+    larger/smaller, color, delete). `GraphicsWidget::drawNote/updateNote/removeNote` mirror the Graph
+    and the item reports user changes through `userNote*` signals to `MainWindow`
+    (`mainwindow_edit_note.cpp`), which hand them to the Graph. The note is not a node, so
+    `mouseDoubleClickEvent` ignores it for node creation.
+  - *Persistence:* GraphML only. Each note is one `<data key="d60">` (graph-level key `note`) in the
+    first `<graph>` holding a JSON object: text, x and y relative to the canvas, font size, color. Other
+    formats cannot hold notes; `Graph::saveToFile` emits `signalNotesNotSaved` and the main window says so.
+    The parse sink has a default no-op `createNote`, so other readers ignore notes.
+  - *Scripting:* `add-note`, `edit-note`, `delete-note`.
 
 ## Work Rules
 
