@@ -282,3 +282,62 @@ void MainWindow::slotAnalyzeCommunitiesClusterizability()
             statusMessage(tr("Clusterizability saved as: ") + QDir::toNativeSeparators(fn));
         });
 }
+
+/**
+ *	Calls Graph to compute and write the frustration index of a signed network into a file, then
+ *  displays it.
+ *
+ *  Report format (HTML or CSV) follows the Settings > Reports > Output format preference.
+ *
+ *  Pre-checks hasNegativeWeight() itself, like slotAnalyzeCommunitiesStructuralBalance(), so the
+ *  user gets a precise message instead of a silent no-op. Directed networks are accepted: the
+ *  direction of ties is ignored (#303) and the report says so. On a big network the search can
+ *  take a while; the progress dialog offers Cancel, which stops it.
+ */
+void MainWindow::slotAnalyzeCommunitiesFrustration()
+{
+
+    if (!activeNodes())
+    {
+        slotHelpMessageToUser(USER_MSG_CRITICAL_NO_NETWORK);
+        return;
+    }
+
+    if (!activeGraph->hasNegativeWeight())
+    {
+        slotHelpMessageToUserError(
+            tr("The frustration index requires a signed network (at least one negative-weight edge). "
+               "This network has no negative ties."));
+        return;
+    }
+
+    const int reportFormat = appSettings["initReportsOutputFormat"].toInt();
+    const QString ext = (reportFormat == ReportFormat::Csv) ? ".csv" : ".html";
+    QString dateTime = QDateTime::currentDateTime().toString(QString("yy-MM-dd-hhmmss"));
+    QString fn = appSettings["dataDir"] + "socnetv-report-frustration-" + dateTime + ext;
+
+    auto success = std::make_shared<bool>(false);
+
+    runGraphOperationAsync(
+        [this, fn, reportFormat, success]() {
+            *success = activeGraph->writeFrustration(fn, reportFormat);
+        },
+        tr("Computing the frustration index. Please wait..."),
+        [this, fn, reportFormat, success]() {
+            if (!*success)
+            {
+                return;
+            }
+            if (reportFormat == ReportFormat::Csv || appSettings["viewReportsInSystemBrowser"] == "true")
+            {
+                QDesktopServices::openUrl(QUrl::fromLocalFile(fn));
+            }
+            else
+            {
+                TextEditor *ed = new TextEditor(fn, this, true);
+                ed->show();
+                m_textEditors << ed;
+            }
+            statusMessage(tr("Frustration index saved as: ") + QDir::toNativeSeparators(fn));
+        });
+}

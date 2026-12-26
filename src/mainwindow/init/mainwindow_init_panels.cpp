@@ -500,6 +500,13 @@ void MainWindow::initPanels()
                      "strong theorem). Distinct from Structural Balance's per-triad ratio - a "
                      "network can have no closed triads at all and still fail this test. "
                      "In a directed network the direction of ties is ignored. "
+                     "Requires at least one negative-weight edge.</p>"
+                     "<p><em>Frustration Index:</em><p>"
+                     "<p>How far a signed network is from structural balance: the fewest ties "
+                     "that disagree with some split of the actors into two factions "
+                     "(positive ties across the split, negative ties inside a side), with the "
+                     "degree of balance and a best split. 0 means balanced. Exact up to 28 "
+                     "actors on cycles per part of the network, an upper bound beyond that. "
                      "Requires at least one negative-weight edge.</p>");
     toolBoxAnalysisCommunitiesSelect->setToolTip(helpMessage);
     toolBoxAnalysisCommunitiesSelect->setWhatsThis(helpMessage);
@@ -508,7 +515,8 @@ void MainWindow::initPanels()
                         << "Cliques"
                         << "Triad Census"
                         << "Structural Balance"
-                        << "Clusterizability";
+                        << "Clusterizability"
+                        << "Frustration Index";
     toolBoxAnalysisCommunitiesSelect->addItems(communitiesCommands);
     toolBoxAnalysisCommunitiesSelect->setMinimumWidth(120);
 

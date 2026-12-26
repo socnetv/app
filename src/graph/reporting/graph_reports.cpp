@@ -4563,6 +4563,204 @@ bool Graph::writeClusterizability(const QString fileName, const int &format)
 }
 
 /**
+ * @brief Writes the frustration index of a signed network (WS18) to a file.
+ *
+ * Runs graphFrustration() (always: nothing invalidates an earlier result when a tie changes). The
+ * HTML report explains what the index is, then gives a summary (the index, the degree of balance,
+ * the weighted counterparts, whether they are exact or upper bounds), one row per connected
+ * component, the pairs and loops no split can satisfy (directed networks, see SignedSemigraph), and
+ * a table with the side (0 or 1) of every actor in a best split. The CSV report is the summary only.
+ * Signed networks only: this function's bool return doesn't distinguish a refusal from a write
+ * failure, callers that need a precise message pre-check hasNegativeWeight() themselves (see
+ * MainWindow::slotAnalyzeCommunitiesFrustration()).
+ *
+ * @param fileName
+ * @param format
+ */
+bool Graph::writeFrustration(const QString fileName, const int &format)
+{
+    qCDebug(lcReporting) << "Graph::writeFrustration()";
+
+    QElapsedTimer computationTimer;
+    computationTimer.start();
+
+    QFile file(fileName);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text))
+    {
+        qCDebug(lcReporting) << "Could not open file for writing. Abort.";
+        progressStatus(tr("Error. Could not write to ") + fileName);
+        return false;
+    }
+
+    QTextStream outText(&file);
+
+    progressStatus(tr("Computing the frustration index. Please wait...."));
+
+    if (!graphFrustration())
+    {
+        file.close();
+        if (progressCanceled())
+            progressStatus(tr("Computation canceled."));
+        return false;
+    }
+
+    const FrustrationResult &r = m_frustration;
+    const int N = vertices();
+    const QString quality = r.exact ? tr("exact") : tr("upper bound (heuristic)");
+
+    if (format == ReportFormat::Csv)
+    {
+        // Small fixed-shape table, like writeStructuralBalance(): not per-node.
+        outText << tr("Measure") << "," << tr("Value") << "\n";
+        outText << "frustration_index," << r.frustratedTies << "\n";
+        outText << "signed_ties," << r.signedPairs << "\n";
+        outText << "degree_of_balance," << r.degreeOfBalance() << "\n";
+        outText << "frustration_weighted," << r.frustratedWeight << "\n";
+        outText << "total_weight," << r.totalWeight << "\n";
+        outText << "degree_of_balance_weighted," << r.degreeOfBalanceWeighted() << "\n";
+        outText << "exact," << (r.exact ? 1 : 0) << "\n";
+        outText << "conflicted_pairs," << r.conflictedPairs << "\n";
+        outText << "negative_loops," << r.negativeLoops << "\n";
+        file.close();
+        return true;
+    }
+
+    outText << htmlHead;
+    outText.setRealNumberPrecision(m_reportsRealPrecision);
+
+    outText << "<h1>" << tr("FRUSTRATION INDEX REPORT") << "</h1>";
+
+    outText << "<p>"
+            << "<span class=\"info\">" << tr("Network name: ") << "</span>" << getName()
+            << "<br />"
+            << "<span class=\"info\">" << tr("Actors: ") << "</span>" << N
+            << "</p>";
+
+    outText << "<p class=\"description\">"
+            << tr("A signed network is <b>balanced</b> when its actors can be split into two sides, "
+                  "friendly inside each side and hostile between them. Most real networks are not. "
+                  "The <b>frustration index</b> says how far a network is from balance: it is the "
+                  "smallest number of ties that disagree with some split, that is, positive ties "
+                  "across the split or negative ties inside a side. Equivalently, it is the fewest "
+                  "ties you would have to remove, or whose sign you would have to change, to make "
+                  "the network balanced. It is 0 exactly when the network is balanced. The "
+                  "<b>degree of balance</b> is 1 minus the index divided by the number of ties, "
+                  "so 1 means balanced. The <b>weighted</b> index adds up the strength |w| of the "
+                  "disagreeing ties instead of counting them.")
+            << "</p>";
+
+    if (isDirected())
+    {
+        outText << "<p class=\"description\">"
+                << tr("<b>Directed network.</b> The direction of a tie is ignored, and each pair of "
+                      "actors counts once, with the sign of its tie or of its two ties if they "
+                      "agree (see the Structural Balance report). A pair with a positive tie one "
+                      "way and a negative tie the other has no sign: it is left out of the index "
+                      "and listed below.")
+                << "</p>";
+    }
+
+    outText << "<table class=\"stripes\">"
+            << "<thead><tr><th>" << tr("Measure") << "</th><th>" << tr("Value") << "</th></tr></thead>"
+            << "<tbody>";
+    const QList<QPair<QString, QString>> rows = {
+        {tr("Frustration index"), QString::number(r.frustratedTies)},
+        {tr("Ties with a sign"), QString::number(r.signedPairs)},
+        {tr("Degree of balance"), QString::number(r.degreeOfBalance(), 'g', m_reportsRealPrecision)},
+        {tr("Weighted frustration index"), QString::number(r.frustratedWeight, 'g', m_reportsRealPrecision)},
+        {tr("Total tie strength"), QString::number(r.totalWeight, 'g', m_reportsRealPrecision)},
+        {tr("Weighted degree of balance"), QString::number(r.degreeOfBalanceWeighted(), 'g', m_reportsRealPrecision)},
+        {tr("Result"), quality}};
+    int rowCount = 0;
+    for (const auto &row : rows)
+    {
+        ++rowCount;
+        outText << "<tr class=" << ((rowCount % 2 == 0) ? "even" : "odd") << ">"
+                << "<td>" << row.first << "</td><td>" << row.second << "</td></tr>";
+    }
+    outText << "</tbody></table>";
+
+    if (!r.exact)
+    {
+        outText << "<p class=\"description\">"
+                << tr("At least one part of this network has more than %1 actors that lie on "
+                      "cycles, too many to try every split. The values above are upper bounds found "
+                      "by a repeatable search (simulated annealing): the true index is not larger, "
+                      "and is very often equal.")
+                       .arg(kFrustrationExactLimit)
+                << "</p>";
+    }
+
+    if (r.frustratedTies == 0 && r.conflictedPairs == 0 && r.negativeLoops == 0)
+    {
+        outText << "<p><span class=\"info\">" << tr("Result: ") << "</span>"
+                << tr("The network is balanced: it splits into two factions with no disagreeing tie.")
+                << "</p>";
+    }
+
+    if (!m_signedConflictedPairs.isEmpty())
+    {
+        QStringList pairsText;
+        for (const QPair<int, int> &cp : m_signedConflictedPairs)
+            pairsText << QString("%1 &#8644; %2").arg(cp.first).arg(cp.second);
+        outText << "<p><span class=\"info\">"
+                << tr("Pairs with ties of opposite sign in the two directions (%1, not in the index): ")
+                       .arg(m_signedConflictedPairs.size())
+                << "</span>" << pairsText.join(", ") << "</p>";
+    }
+    if (m_signedNegativeLoops > 0)
+    {
+        outText << "<p><span class=\"info\">"
+                << tr("Actors with a negative tie to themselves (not in the index): ")
+                << "</span>" << m_signedNegativeLoops << "</p>";
+    }
+
+    if (r.components.size() > 1)
+    {
+        outText << "<h2>" << tr("Parts of the network") << "</h2>"
+                << "<table class=\"stripes\"><thead><tr><th>" << tr("Part") << "</th><th>" << tr("Actors")
+                << "</th><th>" << tr("Ties") << "</th><th>" << tr("Frustration index") << "</th><th>"
+                << tr("Weighted") << "</th><th>" << tr("Result") << "</th></tr></thead><tbody>";
+        int part = 0;
+        for (const FrustrationResult::Component &c : r.components)
+        {
+            ++part;
+            outText << "<tr class=" << ((part % 2 == 0) ? "even" : "odd") << ">"
+                    << "<td>" << part << "</td><td>" << c.size << "</td><td>" << c.ties << "</td><td>"
+                    << c.frustrated << "</td><td>" << QString::number(c.frustratedWeight, 'g', m_reportsRealPrecision)
+                    << "</td><td>" << (c.exact ? tr("exact") : tr("upper bound")) << "</td></tr>";
+        }
+        outText << "</tbody></table>";
+    }
+
+    outText << "<h2>" << tr("A best split") << "</h2>"
+            << "<p class=\"description\">"
+            << tr("The side (0 or 1) of each actor in a split that disagrees with the fewest ties. "
+                  "Where several splits do equally well, one of them is shown.")
+            << "</p>";
+    auto rowValues = [](GraphVertex *v) -> QVector<qreal> {
+        return {qreal(v->bestSplit())};
+    };
+    writeScoreTableHTML(outText, {"side"}, rowValues);
+
+    outText << "<p>&nbsp;</p>";
+    outText << "<p class=\"small\">";
+    outText << tr("Frustration index report, <br />");
+    outText << tr("Created by <a href=\"https://socnetv.org\" target=\"_blank\">Social Network Visualizer</a> v%1: %2")
+                   .arg(VERSION)
+                   .arg(actualDateTime.currentDateTime().toString(QString("ddd, dd.MMM.yyyy hh:mm:ss")));
+    outText << "<br />";
+    outText << tr("Computation time: %1 msecs").arg(computationTimer.elapsed());
+    outText << "</p>";
+
+    outText << htmlEnd;
+
+    file.close();
+
+    return true;
+}
+
+/**
  * @brief Calls graphCliques() to compute all cliques (maximal connected subgraphs) of the network.
  * Then writes the results into a file, along with the Actor by clique analysis,
  * the Co-membership matrix and the Hierarchical clustering of overlap matrix

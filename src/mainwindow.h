@@ -504,6 +504,7 @@ public slots:
     void slotAnalyzeCommunitiesTriadCensus();
     void slotAnalyzeCommunitiesStructuralBalance();
     void slotAnalyzeCommunitiesClusterizability();
+    void slotAnalyzeCommunitiesFrustration();
 
     void slotAnalyzeStrEquivalenceClusteringHierarchicalDialog();
     void slotAnalyzeStrEquivalenceClusteringHierarchical(const QString &matrix,
@@ -816,6 +817,7 @@ private:
     QAction *analyzeCommunitiesCliquesAct, *clusteringCoefAct, *analyzeCommunitiesTriadCensusAct;
     QAction *analyzeCommunitiesStructuralBalanceAct;
     QAction *analyzeCommunitiesClusterizabilityAct;
+    QAction *analyzeCommunitiesFrustrationAct;
     QAction *analyzeMatrixAdjTransposeAct, *analyzeMatrixAdjInvertAct;
     QAction *analyzeMatrixAdjCocitationAct;
     QAction *analyzeMatrixDegreeAct, *analyzeMatrixLaplacianAct;

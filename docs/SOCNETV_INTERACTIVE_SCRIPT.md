@@ -115,6 +115,7 @@ report-clustering-coefficient [csv]
 report-triad-census [csv]
 report-structural-balance [csv]
 report-clusterizability [csv]
+report-frustration [csv]
 ```
 
 `report-clustering-coefficient` and `report-triad-census` have no `weights` token (both fix

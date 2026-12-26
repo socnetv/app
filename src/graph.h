@@ -1182,6 +1182,7 @@ public:
     bool writeStructuralBalance(const QString, const int &format = ReportFormat::Html);
 
     bool writeClusterizability(const QString, const int &format = ReportFormat::Html);
+    bool writeFrustration(const QString, const int &format = ReportFormat::Html);
 
     /* DISTANCES, CENTRALITIES & PROMINENCE MEASURES */
 

@@ -1201,6 +1201,34 @@ void MainWindow::processNextInteractiveCommand()
                 QTimer::singleShot(0, this, &MainWindow::processNextInteractiveCommand);
             });
     }
+    else if (line == "report-frustration" || line.startsWith("report-frustration "))
+    {
+        // report-frustration [csv] - mirrors the slot's report call; the slot's own hasNegativeWeight()
+        // message box is skipped, the report states "not applicable" itself.
+        const QStringList tokens = line.mid(18).trimmed().split(' ', Qt::SkipEmptyParts);
+        const int reportFormat = tokens.contains("csv") ? ReportFormat::Csv : ReportFormat::Html;
+
+        const QString dateTime = QDateTime::currentDateTime().toString(QString("yy-MM-dd-hhmmss"));
+        const QString ext = (reportFormat == ReportFormat::Csv) ? ".csv" : ".html";
+        const QString fn = appSettings["dataDir"] + "socnetv-report-frustration-" + dateTime + ext;
+        auto success = std::make_shared<bool>(false);
+        auto timer = std::make_shared<QElapsedTimer>();
+        timer->start();
+
+        runGraphOperationAsync(
+            [this, fn, reportFormat, success]() {
+                *success = activeGraph->writeFrustration(fn, reportFormat);
+            },
+            tr("Computing the frustration index (script). Please wait..."),
+            [this, fn, success, timer]() {
+                qInfo() << "BENCH report-frustration"
+                        << "success=" << *success
+                        << "file=" << fn
+                        << "N=" << activeNodes() << "E=" << activeEdges()
+                        << "elapsed_ms=" << timer->elapsed();
+                QTimer::singleShot(0, this, &MainWindow::processNextInteractiveCommand);
+            });
+    }
     else if (line == "diameter" || line.startsWith("diameter "))
     {
         // diameter [weights] [inverse] - #277/WS18 P1 verification aid: exercises

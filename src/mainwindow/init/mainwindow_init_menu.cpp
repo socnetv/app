@@ -316,6 +316,7 @@ void MainWindow::initMenuBar()
     communitiesMenu->addAction(analyzeCommunitiesTriadCensusAct);
     communitiesMenu->addAction(analyzeCommunitiesStructuralBalanceAct);
     communitiesMenu->addAction(analyzeCommunitiesClusterizabilityAct);
+    communitiesMenu->addAction(analyzeCommunitiesFrustrationAct);
 
     analysisMenu->addSeparator();
     // STRUCTURAL EQUIVALENCE

@@ -2217,6 +2217,33 @@ void MainWindow::initActions()
                                                            "Requires a network with at least one negative-weight edge.\n"));
     connect(analyzeCommunitiesClusterizabilityAct, SIGNAL(triggered()), this, SLOT(slotAnalyzeCommunitiesClusterizability()));
 
+    analyzeCommunitiesFrustrationAct = new QAction(QIcon(":/images/triad.png"), tr("Frustration Index (distance from balance)"), this);
+    analyzeCommunitiesFrustrationAct->setShortcut(
+        QKeySequence(Qt::CTRL | Qt::Key_U, Qt::CTRL | Qt::Key_I));
+    analyzeCommunitiesFrustrationAct->setStatusTip(tr("How far a signed network is from structural balance: the fewest ties that disagree with a split into two factions."));
+    analyzeCommunitiesFrustrationAct->setWhatsThis(tr("Frustration Index\n\n"
+                                                      "A signed network is balanced when its actors can be split into two sides, "
+                                                      "friendly inside each side and hostile between them. Most real networks are "
+                                                      "not balanced. The frustration index tells how far a network is from "
+                                                      "balance: it is the smallest number of ties that disagree with some split, "
+                                                      "that is, positive ties across the split or negative ties inside a side. "
+                                                      "Equivalently, it is the fewest ties you would have to remove, or whose sign "
+                                                      "you would have to change, to make the network balanced. It is 0 exactly when "
+                                                      "the network is balanced (Clusterizability says yes).\n\n"
+                                                      "The degree of balance is 1 minus the index divided by the number of ties, "
+                                                      "so 1 means balanced. The weighted index adds up the strength of the "
+                                                      "disagreeing ties instead of counting them. The report also shows a best "
+                                                      "split: the side (0 or 1) of every actor.\n\n"
+                                                      "Directed networks: as in Structural Balance, the direction of a tie is "
+                                                      "ignored and each pair of actors counts once. A pair with a positive tie "
+                                                      "one way and a negative tie the other has no sign, is not counted, and is "
+                                                      "listed in the report.\n\n"
+                                                      "The index is hard to compute in general. Parts of the network with up to "
+                                                      "28 actors on cycles are solved exactly; larger parts get an upper bound "
+                                                      "from a repeatable heuristic search, and the report says so.\n\n"
+                                                      "Requires a network with at least one negative-weight edge.\n"));
+    connect(analyzeCommunitiesFrustrationAct, SIGNAL(triggered()), this, SLOT(slotAnalyzeCommunitiesFrustration()));
+
     analyzeStrEquivalencePearsonAct = new QAction(QIcon(":/images/similarity.png"),
                                                   tr("Pearson correlation coefficients"), this);
     analyzeStrEquivalencePearsonAct->setShortcut(

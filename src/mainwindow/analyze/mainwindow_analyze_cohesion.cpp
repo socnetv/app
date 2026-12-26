@@ -118,6 +118,9 @@ void MainWindow::toolBoxAnalysisCommunitiesSelectChanged(const int &selectedInde
     case 4:
         slotAnalyzeCommunitiesClusterizability();
         break;
+    case 5:
+        slotAnalyzeCommunitiesFrustration();
+        break;
     };
     qCDebug(lcMainWindow) << "Calling initComboBoxes() ";
     initComboBoxes();
