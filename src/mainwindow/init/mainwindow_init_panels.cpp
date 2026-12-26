@@ -488,16 +488,19 @@ void MainWindow::initPanels()
                      "counts all different classes of triads coded according to their"
                      "number of Mutual, Asymmetric and Non-existest dyads (M-A-N scheme)</p>"
                      "<p><em>Structural Balance:</em><p>"
-                     "<p>Classifies every closed triad in an undirected signed network as "
+                     "<p>Classifies every closed triad in a signed network as "
                      "balanced or unbalanced (Heider/Cartwright-Harary), plus a network-level "
-                     "balance ratio. Requires an undirected network with at least one "
-                     "negative-weight edge.</p>"
+                     "balance ratio. In a directed network the direction of ties is ignored "
+                     "(semicycle balance); a pair with a positive tie one way and a negative "
+                     "tie the other has no sign, and its triads are reported as undefined. "
+                     "Requires at least one negative-weight edge.</p>"
                      "<p><em>Clusterizability:</em><p>"
-                     "<p>Tests whether an undirected signed network can be split into exactly "
+                     "<p>Tests whether a signed network can be split into exactly "
                      "two mutually-hostile, internally-friendly factions (structural balance's "
                      "strong theorem). Distinct from Structural Balance's per-triad ratio - a "
                      "network can have no closed triads at all and still fail this test. "
-                     "Requires an undirected network with at least one negative-weight edge.</p>");
+                     "In a directed network the direction of ties is ignored. "
+                     "Requires at least one negative-weight edge.</p>");
     toolBoxAnalysisCommunitiesSelect->setToolTip(helpMessage);
     toolBoxAnalysisCommunitiesSelect->setWhatsThis(helpMessage);
     QStringList communitiesCommands;

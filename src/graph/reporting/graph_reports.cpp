@@ -4173,11 +4173,17 @@ bool Graph::writeTriadCensus(const QString fileName,
  *
  * Small fixed-shape table, same shape as writeTriadCensus(): 4 sign sub-types of closed triads
  * (+++/++-/+--/---), plus the open-triad count, plus the collapsed balanced/unbalanced totals
- * and balance ratio. Undirected, signed graphs only - see graphStructuralBalance()'s own doc
- * comment for both refusal conditions. This function's bool return doesn't distinguish which
- * one fired; callers that need to show the user a precise reason should pre-check
- * isDirected()/hasNegativeWeight() themselves before calling this (see
- * MainWindow::slotAnalyzeCommunitiesStructuralBalance()).
+ * and balance ratio. Signed graphs only - see graphStructuralBalance()'s own doc comment for the
+ * refusal condition. Directed networks (#303) are read on their semicycles; the report then
+ * explains that, adds the "undefined" row (triads with a pair whose two ties have opposite
+ * signs) and lists those pairs. The undirected report is unchanged.
+ *
+ * Always recomputes: the result of an earlier run is stale as soon as a tie changes, and nothing
+ * invalidates it.
+ *
+ * This function's bool return doesn't distinguish a write failure from a refusal; callers that
+ * need to show the user a precise reason should pre-check hasNegativeWeight() themselves before
+ * calling this (see MainWindow::slotAnalyzeCommunitiesStructuralBalance()).
  *
  * @param fileName
  * @param format
@@ -4201,22 +4207,18 @@ bool Graph::writeStructuralBalance(const QString fileName, const int &format)
 
     progressStatus(tr("Computing structural balance. Please wait...."));
 
-    if (!calculatedStructuralBalance)
+    if (!graphStructuralBalance())
     {
-        if (!graphStructuralBalance())
-        {
-            qCDebug(lcReporting) << "Error in graphStructuralBalance() - graph may be directed "
-                                     "or unsigned. Structural balance requires an undirected, "
-                                     "signed graph. Exiting...";
-            file.close();
-            return false;
-        }
-        if (progressCanceled())
-        {
-            file.close();
-            progressStatus(tr("Computation canceled."));
-            return false;
-        }
+        qCDebug(lcReporting) << "Error in graphStructuralBalance() - the graph may be unsigned "
+                                 "or the run canceled. Exiting...";
+        file.close();
+        return false;
+    }
+    if (progressCanceled())
+    {
+        file.close();
+        progressStatus(tr("Computation canceled."));
+        return false;
     }
 
     int N = vertices();
@@ -4227,10 +4229,12 @@ bool Graph::writeStructuralBalance(const QString fileName, const int &format)
     const int cPMM = c.size() > 2 ? c[2] : 0;
     const int cMMM = c.size() > 3 ? c[3] : 0;
     const int cOpen = c.size() > 4 ? c[4] : 0;
+    const int cUndefined = c.size() > 5 ? c[5] : 0;
     const int balanced = cPPP + cPMM;
     const int unbalanced = cPPM + cMMM;
     const int closed = balanced + unbalanced;
     const qreal balanceRatio = (closed > 0) ? (qreal(balanced) / qreal(closed)) : 0.0;
+    const bool directed = isDirected();
 
     if (format == ReportFormat::Csv)
     {
@@ -4243,6 +4247,8 @@ bool Graph::writeStructuralBalance(const QString fileName, const int &format)
         outText << "+--" << "," << cPMM << "\n";
         outText << "---" << "," << cMMM << "\n";
         outText << tr("open") << "," << cOpen << "\n";
+        if (directed)
+            outText << tr("undefined") << "," << cUndefined << "\n";
         outText << tr("balanced") << "," << balanced << "\n";
         outText << tr("unbalanced") << "," << unbalanced << "\n";
         outText << tr("balance_ratio") << "," << balanceRatio << "\n";
@@ -4274,13 +4280,26 @@ bool Graph::writeStructuralBalance(const QString fileName, const int &format)
             << "</p>";
 
     outText << "<p class=\"description\">"
-            << tr("Classifies every closed triad (all 3 ties present) of an undirected signed "
+            << tr("Classifies every closed triad (all 3 pairs of actors tied) of a signed "
                   "network as balanced or unbalanced, following Heider/Cartwright-Harary "
                   "structural balance theory: a triad is balanced if the product of its 3 tie "
                   "signs is positive (0 or 2 negative ties), unbalanced if negative (1 or 3 "
-                  "negative ties). Triads with fewer than 3 ties present (\"open\") are not "
+                  "negative ties). Triads with fewer than 3 pairs tied (\"open\") are not "
                   "classifiable and excluded from the balance ratio below.<br />")
             << "</p>";
+
+    if (directed)
+    {
+        outText << "<p class=\"description\">"
+                << tr("<b>Directed network.</b> Balance is read on the semicycles, as Cartwright "
+                      "and Harary defined it for signed digraphs: the direction of a tie is "
+                      "ignored, and each pair of actors has one sign. A tie in one direction, or "
+                      "ties in both directions with the same sign, give the pair that sign. If "
+                      "one actor likes the other and is disliked back (a positive tie one way, a "
+                      "negative tie the other), the pair has no sign: triads containing it are "
+                      "counted as \"undefined\" and left out of the balance ratio.")
+                << "</p>";
+    }
 
     outText << "<table class=\"stripes\">";
 
@@ -4299,8 +4318,11 @@ bool Graph::writeStructuralBalance(const QString fileName, const int &format)
         {"+++", cPPP}, {"++-", cPPM}, {"+--", cPMM}, {"---", cMMM},
         {tr("open"), cOpen}, {tr("balanced"), balanced}, {tr("unbalanced"), unbalanced}
     };
+    QList<QPair<QString, int>> allRows = rows;
+    if (directed)
+        allRows.insert(5, {tr("undefined"), cUndefined});
     int rowCount = 0;
-    for (const auto &row : rows)
+    for (const auto &row : allRows)
     {
         ++rowCount;
         outText << "<tr class=" << ((rowCount % 2 == 0) ? "even" : "odd") << ">"
@@ -4317,6 +4339,20 @@ bool Graph::writeStructuralBalance(const QString fileName, const int &format)
             << balanceRatio
             << tr(" (fraction of closed triads that are balanced)")
             << "</p>";
+
+    if (directed && !m_signedConflictedPairs.isEmpty())
+    {
+        QStringList pairsText;
+        for (const QPair<int, int> &cp : m_signedConflictedPairs)
+            pairsText << QString("%1 &#8644; %2").arg(cp.first).arg(cp.second);
+        outText << "<p>"
+                << "<span class=\"info\">"
+                << tr("Pairs with ties of opposite sign in the two directions (%1): ")
+                       .arg(m_signedConflictedPairs.size())
+                << "</span>"
+                << pairsText.join(", ")
+                << "</p>";
+    }
 
     outText << "<p>&nbsp;</p>";
     outText << "<p class=\"small\">";
@@ -4344,11 +4380,13 @@ bool Graph::writeStructuralBalance(const QString fileName, const int &format)
  * inside a faction and every negative tie crosses between them? If yes, shows the per-vertex
  * faction assignment as a score table (GraphVertex::faction(), 0 or 1 - see
  * Graph::graphClusterizability()'s own doc comment for the algorithm). If no, or if the graph is
- * directed/unsigned (same guards as writeStructuralBalance()), states that plainly instead of a
+ * unsigned (same guard as writeStructuralBalance()), states that plainly instead of a
  * table - this function's bool return doesn't distinguish "refused" from "not clusterizable"
  * from "write failed", callers needing to show the user a precise reason should pre-check
- * isDirected()/hasNegativeWeight() themselves first (see
- * MainWindow::slotAnalyzeCommunitiesClusterizability()).
+ * hasNegativeWeight() themselves first (see
+ * MainWindow::slotAnalyzeCommunitiesClusterizability()). On a directed network (#303) the
+ * direction of the ties is ignored, and the report says why a network with a pair of opposite
+ * signs, or a negative tie of an actor to itself, cannot be split.
  *
  * @param fileName
  * @param format
@@ -4377,7 +4415,7 @@ bool Graph::writeClusterizability(const QString fileName, const int &format)
 
     // No "already computed, skip" guard: graphClusterizability() is O(V+E), cheap enough to
     // just call every time - see its own doc comment for why a skip-guard here was a real bug.
-    if (isDirected() || !hasNegativeWeight())
+    if (!hasNegativeWeight())
     {
         refused = true;
     }
@@ -4398,7 +4436,7 @@ bool Graph::writeClusterizability(const QString fileName, const int &format)
     {
         if (refused)
         {
-            outText << tr("Clusterizability requires an undirected, signed network.") << "\n";
+            outText << tr("Clusterizability requires a signed network.") << "\n";
             file.close();
             return true;
         }
@@ -4435,8 +4473,8 @@ bool Graph::writeClusterizability(const QString fileName, const int &format)
             << "</p>";
 
     outText << "<p class=\"description\">"
-            << tr("Tests structural balance's strong theorem (Cartwright-Harary): an undirected "
-                  "signed network is fully balanced if and only if its actors can be split into "
+            << tr("Tests structural balance's strong theorem (Cartwright-Harary): a signed "
+                  "network is fully balanced if and only if its actors can be split into "
                   "exactly two mutually-hostile, internally-friendly factions - every positive "
                   "tie stays inside a faction, every negative tie crosses between them. "
                   "Distinct from the Structural Balance report's per-triad ratio: a network can "
@@ -4444,12 +4482,23 @@ bool Graph::writeClusterizability(const QString fileName, const int &format)
                   "a property of every cycle in the network, not just 3-actor ones.")
             << "</p>";
 
+    if (isDirected())
+    {
+        outText << "<p class=\"description\">"
+                << tr("<b>Directed network.</b> The direction of a tie is ignored: each pair of "
+                      "actors has one sign, the sign of its tie, or of its two ties if they agree. "
+                      "If a pair has a positive tie one way and a negative tie the other, it has "
+                      "no sign, no split into factions can satisfy it, and the network is not "
+                      "clusterizable. The same holds for an actor with a negative tie to itself.")
+                << "</p>";
+    }
+
     if (refused)
     {
         outText << "<p><span class=\"info\">"
                 << tr("Result: ")
                 << "</span>"
-                << tr("Not applicable - requires an undirected, signed network.")
+                << tr("Not applicable - requires a signed network (at least one negative tie).")
                 << "</p>";
     }
     else if (!clusterizable)
@@ -4459,6 +4508,28 @@ bool Graph::writeClusterizability(const QString fileName, const int &format)
                 << "</span>"
                 << tr("Not clusterizable into two factions.")
                 << "</p>";
+        if (!m_signedConflictedPairs.isEmpty())
+        {
+            QStringList pairsText;
+            for (const QPair<int, int> &cp : m_signedConflictedPairs)
+                pairsText << QString("%1 &#8644; %2").arg(cp.first).arg(cp.second);
+            outText << "<p>"
+                    << "<span class=\"info\">"
+                    << tr("Pairs with ties of opposite sign in the two directions (%1): ")
+                           .arg(m_signedConflictedPairs.size())
+                    << "</span>"
+                    << pairsText.join(", ")
+                    << "</p>";
+        }
+        if (m_signedNegativeLoops > 0)
+        {
+            outText << "<p>"
+                    << "<span class=\"info\">"
+                    << tr("Actors with a negative tie to themselves: ")
+                    << "</span>"
+                    << m_signedNegativeLoops
+                    << "</p>";
+        }
     }
     else
     {

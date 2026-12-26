@@ -1145,6 +1145,62 @@ void MainWindow::processNextInteractiveCommand()
                 QTimer::singleShot(0, this, &MainWindow::processNextInteractiveCommand);
             });
     }
+    else if (line == "report-structural-balance" || line.startsWith("report-structural-balance "))
+    {
+        // report-structural-balance [csv] - mirrors the slot's report call; the slot's own hasNegativeWeight()
+        // message box is skipped, the report states "not applicable" itself.
+        const QStringList tokens = line.mid(25).trimmed().split(' ', Qt::SkipEmptyParts);
+        const int reportFormat = tokens.contains("csv") ? ReportFormat::Csv : ReportFormat::Html;
+
+        const QString dateTime = QDateTime::currentDateTime().toString(QString("yy-MM-dd-hhmmss"));
+        const QString ext = (reportFormat == ReportFormat::Csv) ? ".csv" : ".html";
+        const QString fn = appSettings["dataDir"] + "socnetv-report-structural-balance-" + dateTime + ext;
+        auto success = std::make_shared<bool>(false);
+        auto timer = std::make_shared<QElapsedTimer>();
+        timer->start();
+
+        runGraphOperationAsync(
+            [this, fn, reportFormat, success]() {
+                *success = activeGraph->writeStructuralBalance(fn, reportFormat);
+            },
+            tr("Computing Structural Balance (script). Please wait..."),
+            [this, fn, success, timer]() {
+                qInfo() << "BENCH report-structural-balance"
+                        << "success=" << *success
+                        << "file=" << fn
+                        << "N=" << activeNodes() << "E=" << activeEdges()
+                        << "elapsed_ms=" << timer->elapsed();
+                QTimer::singleShot(0, this, &MainWindow::processNextInteractiveCommand);
+            });
+    }
+    else if (line == "report-clusterizability" || line.startsWith("report-clusterizability "))
+    {
+        // report-clusterizability [csv] - mirrors the slot's report call; the slot's own hasNegativeWeight()
+        // message box is skipped, the report states "not applicable" itself.
+        const QStringList tokens = line.mid(23).trimmed().split(' ', Qt::SkipEmptyParts);
+        const int reportFormat = tokens.contains("csv") ? ReportFormat::Csv : ReportFormat::Html;
+
+        const QString dateTime = QDateTime::currentDateTime().toString(QString("yy-MM-dd-hhmmss"));
+        const QString ext = (reportFormat == ReportFormat::Csv) ? ".csv" : ".html";
+        const QString fn = appSettings["dataDir"] + "socnetv-report-clusterizability-" + dateTime + ext;
+        auto success = std::make_shared<bool>(false);
+        auto timer = std::make_shared<QElapsedTimer>();
+        timer->start();
+
+        runGraphOperationAsync(
+            [this, fn, reportFormat, success]() {
+                *success = activeGraph->writeClusterizability(fn, reportFormat);
+            },
+            tr("Testing Clusterizability (script). Please wait..."),
+            [this, fn, success, timer]() {
+                qInfo() << "BENCH report-clusterizability"
+                        << "success=" << *success
+                        << "file=" << fn
+                        << "N=" << activeNodes() << "E=" << activeEdges()
+                        << "elapsed_ms=" << timer->elapsed();
+                QTimer::singleShot(0, this, &MainWindow::processNextInteractiveCommand);
+            });
+    }
     else if (line == "diameter" || line.startsWith("diameter "))
     {
         // diameter [weights] [inverse] - #277/WS18 P1 verification aid: exercises

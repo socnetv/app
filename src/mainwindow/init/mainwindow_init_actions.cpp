@@ -2183,24 +2183,38 @@ void MainWindow::initActions()
     analyzeCommunitiesStructuralBalanceAct = new QAction(QIcon(":/images/triad.png"), tr("Structural Balance (Heider/Cartwright-Harary)"), this);
     analyzeCommunitiesStructuralBalanceAct->setShortcut(
         QKeySequence(Qt::CTRL | Qt::Key_U, Qt::CTRL | Qt::Key_B));
-    analyzeCommunitiesStructuralBalanceAct->setStatusTip(tr("Classify triads as balanced/unbalanced (undirected, signed networks only)."));
+    analyzeCommunitiesStructuralBalanceAct->setStatusTip(tr("Classify triads as balanced/unbalanced (signed networks, directed or not)."));
     analyzeCommunitiesStructuralBalanceAct->setWhatsThis(tr("Structural Balance\n\n"
-                                                            "Classifies every closed triad in an undirected signed network as "
-                                                            "balanced or unbalanced, following Heider/Cartwright-Harary structural "
-                                                            "balance theory, plus a network-level balance ratio. "
-                                                            "Requires an undirected network with at least one negative-weight edge.\n"));
+                                                            "Classifies every closed triad (all three pairs of actors tied) in a "
+                                                            "signed network as balanced or unbalanced, following "
+                                                            "Heider/Cartwright-Harary structural balance theory, plus a network-level "
+                                                            "balance ratio. A triad is balanced when the product of its three tie "
+                                                            "signs is positive: three friends, or two friends who share an enemy. "
+                                                            "It is unbalanced when the product is negative: two people who share "
+                                                            "a friend but are enemies of each other, or three enemies.\n\n"
+                                                            "Directed networks: balance is read on the semicycles (Cartwright and "
+                                                            "Harary): the direction of a tie is ignored and each pair of actors has "
+                                                            "one sign, the sign of its tie, or of its two ties if they agree. If a "
+                                                            "pair has a positive tie one way and a negative tie the other, it has no "
+                                                            "sign; triads containing it are reported as undefined and left out of the "
+                                                            "ratio.\n\n"
+                                                            "Requires a network with at least one negative-weight edge.\n"));
     connect(analyzeCommunitiesStructuralBalanceAct, SIGNAL(triggered()), this, SLOT(slotAnalyzeCommunitiesStructuralBalance()));
 
     analyzeCommunitiesClusterizabilityAct = new QAction(QIcon(":/images/triad.png"), tr("Clusterizability (two-faction test)"), this);
     analyzeCommunitiesClusterizabilityAct->setShortcut(
         QKeySequence(Qt::CTRL | Qt::Key_U, Qt::CTRL | Qt::Key_F));
-    analyzeCommunitiesClusterizabilityAct->setStatusTip(tr("Test whether the network splits into two mutually-hostile factions (undirected, signed networks only)."));
+    analyzeCommunitiesClusterizabilityAct->setStatusTip(tr("Test whether the network splits into two mutually-hostile factions (signed networks, directed or not)."));
     analyzeCommunitiesClusterizabilityAct->setWhatsThis(tr("Clusterizability (Two-Faction Test)\n\n"
-                                                           "Tests structural balance's strong theorem: whether an undirected signed "
+                                                           "Tests structural balance's strong theorem: whether a signed "
                                                            "network can be split into exactly two mutually-hostile, internally-friendly "
                                                            "factions. Distinct from Structural Balance's per-triad ratio - a network can "
-                                                           "have no closed triads at all and still fail this test. "
-                                                           "Requires an undirected network with at least one negative-weight edge.\n"));
+                                                           "have no closed triads at all and still fail this test.\n\n"
+                                                           "Directed networks: the direction of a tie is ignored. A pair with a "
+                                                           "positive tie one way and a negative tie the other has no sign and "
+                                                           "cannot be satisfied by any split, so the network is reported as not "
+                                                           "clusterizable.\n\n"
+                                                           "Requires a network with at least one negative-weight edge.\n"));
     connect(analyzeCommunitiesClusterizabilityAct, SIGNAL(triggered()), this, SLOT(slotAnalyzeCommunitiesClusterizability()));
 
     analyzeStrEquivalencePearsonAct = new QAction(QIcon(":/images/similarity.png"),

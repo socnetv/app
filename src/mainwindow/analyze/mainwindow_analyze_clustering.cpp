@@ -170,10 +170,11 @@ void MainWindow::slotAnalyzeCommunitiesTriadCensus()
  *
  *  Report format (HTML or CSV) follows the Settings > Reports > Output format preference.
  *
- *  Pre-checks isDirected()/hasNegativeWeight() itself (rather than relying on
- *  writeStructuralBalance()'s plain bool return, which doesn't distinguish the two refusal
- *  reasons - see its own doc comment) so the user gets a precise, actionable message instead of
- *  a silent no-op.
+ *  Pre-checks hasNegativeWeight() itself (rather than relying on
+ *  writeStructuralBalance()'s plain bool return, which doesn't distinguish a refusal from a write
+ *  failure - see its own doc comment) so the user gets a precise, actionable message instead of
+ *  a silent no-op. Directed networks are accepted: balance is read on the semicycles (#303), and
+ *  the report says so.
  */
 void MainWindow::slotAnalyzeCommunitiesStructuralBalance()
 {
@@ -181,14 +182,6 @@ void MainWindow::slotAnalyzeCommunitiesStructuralBalance()
     if (!activeNodes())
     {
         slotHelpMessageToUser(USER_MSG_CRITICAL_NO_NETWORK);
-        return;
-    }
-
-    if (activeGraph->isDirected())
-    {
-        slotHelpMessageToUserError(
-            tr("Structural balance requires an undirected network. "
-               "This network is directed - directed-graph balance semantics are not yet supported."));
         return;
     }
 
@@ -237,8 +230,8 @@ void MainWindow::slotAnalyzeCommunitiesStructuralBalance()
  *
  *  Report format (HTML or CSV) follows the Settings > Reports > Output format preference.
  *
- *  Same pre-check shape as slotAnalyzeCommunitiesStructuralBalance() - isDirected()/
- *  hasNegativeWeight() checked here rather than relying on writeClusterizability()'s plain bool
+ *  Same pre-check shape as slotAnalyzeCommunitiesStructuralBalance() - hasNegativeWeight()
+ *  checked here rather than relying on writeClusterizability()'s plain bool
  *  return, which doesn't distinguish refused/not-clusterizable/clusterizable (see its own doc
  *  comment).
  */
@@ -248,14 +241,6 @@ void MainWindow::slotAnalyzeCommunitiesClusterizability()
     if (!activeNodes())
     {
         slotHelpMessageToUser(USER_MSG_CRITICAL_NO_NETWORK);
-        return;
-    }
-
-    if (activeGraph->isDirected())
-    {
-        slotHelpMessageToUserError(
-            tr("Clusterizability requires an undirected network. "
-               "This network is directed - directed-graph balance semantics are not yet supported."));
         return;
     }
 
