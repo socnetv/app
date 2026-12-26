@@ -665,6 +665,17 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat, const QStrin
             const OpenPreview trailing = buildOpenPreview(QStringLiteral("0,1,0\n1,0,1,\n0,1,0\n"), FileType::ADJACENCY, QStringLiteral(","), false, false);
             check(!trailing.warnings.isEmpty() && trailing.warnings.first().contains(QLatin1String("adds an empty field")),
                   QStringLiteral("preview: a trailing delimiter is named: %1").arg(trailing.warnings.join(QStringLiteral(" | "))));
+            // The Open dialog disables Open when the parser is sure to refuse the content.
+            check(tabs.certainFailure && trailing.certainFailure, QStringLiteral("preview: an empty cell and ragged rows are certain failures"));
+            check(buildOpenPreview(QStringLiteral("0 1\n1 0\n0 1 0\n"), FileType::ADJACENCY, QString(), false, false).certainFailure &&
+                      buildOpenPreview(QStringLiteral("0 1 0\n1 0 1\n"), FileType::ADJACENCY, QString(), false, false).certainFailure &&
+                      !buildOpenPreview(QStringLiteral("0 1 0\n1 0 1\n"), FileType::ADJACENCY, QString(), false, true).certainFailure &&
+                      buildOpenPreview(QStringLiteral("a b\nc d e\n"), FileType::EDGELIST_WEIGHTED, QString(), false, false).certainFailure &&
+                      buildOpenPreview(QStringLiteral("graph a\nb c\n"), FileType::EDGELIST_SIMPLE, QString(), false, false).certainFailure,
+                  QStringLiteral("preview: rows of another length, a matrix that is not square, a reserved word"));
+            check(!buildOpenPreview(QStringLiteral("0 1 0\n1 0 1\n0 1 0\n"), FileType::ADJACENCY, QString(), false, false).certainFailure &&
+                      !buildOpenPreview(QStringLiteral("1 2\n2 3\n"), FileType::EDGELIST_SIMPLE, QString(), false, false).certainFailure,
+                  QStringLiteral("preview: a valid matrix and list are not certain failures"));
         }
 
         // GML: the tree reader, and what the parser keeps of graphics, nested lists and other attributes (#8).
@@ -1048,6 +1059,7 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat, const QStrin
                 const QString decoded = decodeText(sample, isKnownTextEncoding(d.encoding) ? d.encoding : QStringLiteral("UTF-8"));
                 const QString delim = (d.delimiterCertain && !d.delimiter.isNull() && (!d.delimiter.isSpace() || d.delimiter == QLatin1Char('\t'))) ? QString(d.delimiter) : QString();
                 const OpenPreview preview = buildOpenPreview(decoded, type, delim, type == FileType::ADJACENCY && d.firstLineIsLabels, bytes.size() > sample.size());
+                check(!preview.certainFailure, QStringLiteral("preview of %1 (%2): a file that loads is not a certain failure").arg(parts.at(0), parts.at(1)));
                 check(preview.warnings.isEmpty() && preview.dataRows > 0,
                       QStringLiteral("preview of %1 (%2): %3 data rows, warnings: %4").arg(parts.at(0), parts.at(1)).arg(preview.dataRows).arg(preview.warnings.join(QStringLiteral(" | "))));
                 ++files;

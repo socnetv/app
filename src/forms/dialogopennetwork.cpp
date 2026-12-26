@@ -515,15 +515,19 @@ void DialogOpenNetwork::refresh()
         lines << QStringLiteral("(!) ") + w.toHtmlEscaped();
     for (const QString &b : banners(type))
         lines << QStringLiteral("(i) ") + b;
+    if (m_preview.certainFailure)
+        lines << QStringLiteral("(i) ") + tr("The parser will refuse this content as the chosen format, so Open is disabled. "
+                                              "Fix the file, or choose the format or the delimiter that fits it.");
     m_warningLabel->setText(lines.join(QStringLiteral("<br>")));
     m_warningLabel->setVisible(!lines.isEmpty());
     m_gdeltButton->setVisible(gdeltFileType() >= 0);
 
     // A binary or empty file cannot load whatever the format, and neither can a file whose content
-    // detection is sure of (no candidate) when another format is chosen. A recognised but unsupported
+    // detection is sure of (no candidate) when another format is chosen, and a file whose rows the chosen
+    // format's parser is sure to refuse (an empty cell, rows of another length, a matrix that is not square). A recognised but unsupported
     // one (GEXF, ...) stays openable, since the user may know better.
     m_openButton->setEnabled(m_detected.kind != DetectionResult::NotText && m_detected.kind != DetectionResult::Empty &&
-                             !formatMismatch(type));
+                             !formatMismatch(type) && !m_preview.certainFailure);
 
     // Preview: the table for tabular formats, the text otherwise.
     m_tableRadio->setEnabled(m_preview.tabular);

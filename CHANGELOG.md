@@ -112,6 +112,8 @@ All notable changes to this project are documented in this file.
     end adds an empty field and that every row needs one, or none. Format detection reads a square
     table with an empty cell, or with a delimiter at the end of some rows, as an Adjacency matrix
     (it used to offer an edge list or nothing), so the preview and the error name the cause.
+    The Open dialog disables Open when the chosen format's reader is sure to refuse the content (an
+    empty cell, rows of another length, a matrix that is not square, a reserved word) and says so.
 
   - **File format detection** (WS8): a new helper recognises the 11 formats from a file's content,
     plus the formats SocNetV cannot read (GEXF, GDF, VNA, JSON, other XML) and binary files, by
@@ -190,6 +192,7 @@ All notable changes to this project are documented in this file.
 
 ### Fixes
 
+  - Fixed the "Error loading network file" box showing garbled text instead of the parser's message.
   - Fixed the GML reader cutting node labels to their last word (`"John Doe"` loaded as `Doe`) and
     keeping the quotes of edge labels. The whole label is read now, and the entities `&quot;`, `&amp;`,
     `&lt;`, `&gt;` and `&#N;` are decoded, so labels from other tools and from SocNetV's own GML export

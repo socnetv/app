@@ -208,6 +208,11 @@ OpenPreview buildOpenPreview(const QString &decoded, int fileType, const QString
         return p;
     }
 
+    // What the parsers refuse (adjacency, weighted and simple lists): a reserved word, rows of another length
+    // (matrix, weighted list), an empty field. A square matrix is checked below.
+    if (reservedLine || (raggedRows && (adjacency || weighted)) || (emptyFieldRows && (adjacency || weighted || simple)))
+        p.certainFailure = true;
+
     if (reservedLine)
         p.warnings << QStringLiteral("Line %1 holds a word reserved by another format (graph, list, vertices, network, DL, xml): "
                                      "the parser will refuse the file.")
@@ -237,7 +242,10 @@ OpenPreview buildOpenPreview(const QString &decoded, int fileType, const QString
     if (adjacency)
     {
         if (!raggedRows && !sampleCut && firstColumns != dataRow)
+        {
+            p.certainFailure = true;
             p.warnings << QStringLiteral("%1 rows but %2 columns: not a square matrix.").arg(dataRow).arg(firstColumns);
+        }
         if (hasLabels && !labelsLineSeen)
             p.warnings << QStringLiteral("Labels were requested, but the first line is not a # comment holding them.");
         else if (hasLabels && p.labels.size() != firstColumns)

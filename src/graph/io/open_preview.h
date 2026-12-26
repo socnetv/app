@@ -42,6 +42,7 @@ struct OpenPreview
     bool columnsCut = false;         ///< a row has more columns than are in `rows`
     bool sampleCut = false;          ///< the file is longer than the sample: counts may grow
     QStringList warnings;            ///< one line each, for the warning area
+    bool certainFailure = false;     ///< a warning is not a guess: the parser refuses this content as the chosen format
     QString text;                    ///< the sample as text: at most PreviewMaxTextLines lines, each cut, ending in "..." if more
 };
 
@@ -58,6 +59,10 @@ struct OpenPreview
  * columns, rows of a simple list with fewer than 2, empty fields, and lines that hold a word reserved by
  * another format. Checks that need the whole file are skipped while `sampleCut` is true. A valid file
  * gives no warning.
+ *
+ * `certainFailure` is set for the warnings that the parser enforces as refusals: a reserved word, rows of
+ * another length in a matrix or a weighted list, an empty field in a matrix or an edge list, and a matrix
+ * that is not square (when the whole file is in the sample). The Open dialog disables Open on it.
  *
  * Rows are split with splitRow(), as the parsers do, so a tab delimiter shows empty cells as columns.
  * A column-count warning on a row that starts or ends with the delimiter adds a hint that the delimiter

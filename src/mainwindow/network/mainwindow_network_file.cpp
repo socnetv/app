@@ -535,6 +535,8 @@ void MainWindow::loadNetworkFile(const QString &fileNameToLoad, const SocNetV::I
  * and the "N of M files" note kept by MainWindow::gdeltImportStart() are consumed here, on
  * success and failure alike.
  *
+ * The string arguments arrive by reference to values that initApp() destroys, so the function copies them first.
+ *
  * A load started from the command line (openNetworkDirect()) also ends with directLoadFinished() on every
  * path, which prints the `SOCNETV_LOAD` line and starts the waiting script.
  *
@@ -548,14 +550,19 @@ void MainWindow::loadNetworkFile(const QString &fileNameToLoad, const SocNetV::I
  * @param message     Error text from the parser; used only when the load failed.
  */
 void MainWindow::slotNetworkFileLoaded(const int &type,
-                                       const QString &fName,
-                                       const QString &netName,
+                                       const QString &fNameIn,
+                                       const QString &netNameIn,
                                        const int &totalNodes,
                                        const int &totalEdges,
                                        const qreal &density,
                                        const qint64 &elapsedTime,
-                                       const QString &message)
+                                       const QString &messageIn)
 {
+    // The signal passes strings by reference, to values that initApp() below clears or destroys.
+    // Keep copies, so that nothing is read from them afterwards.
+    const QString fName = fNameIn;
+    const QString netName = netNameIn;
+    const QString message = messageIn;
 
     // Restore the cursor override
     QApplication::restoreOverrideCursor();
