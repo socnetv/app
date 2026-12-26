@@ -1,0 +1,217 @@
+{
+    "clusterizability": {
+        "clusterizable": false,
+        "factions": [
+        ],
+        "refused_reason": null
+    },
+    "counts": {
+        "links_sna": 36,
+        "nodes": 8,
+        "ties_graph": 18
+    },
+    "dataset": {
+        "filetype": 2,
+        "name": "Signed_Undir_N8_Frustration.paj",
+        "path": "src/data/Signed_Undir_N8_Frustration.paj"
+    },
+    "distances": {
+        "negative_cycle_detected": true,
+        "per_node": [
+            {
+                "BC": "0",
+                "CC": "0",
+                "distance_sum": "0",
+                "eccentricity": "0",
+                "id": 1,
+                "label": "A"
+            },
+            {
+                "BC": "0",
+                "CC": "0",
+                "distance_sum": "0",
+                "eccentricity": "0",
+                "id": 2,
+                "label": "B"
+            },
+            {
+                "BC": "0",
+                "CC": "0",
+                "distance_sum": "0",
+                "eccentricity": "0",
+                "id": 3,
+                "label": "C"
+            },
+            {
+                "BC": "0",
+                "CC": "0",
+                "distance_sum": "0",
+                "eccentricity": "0",
+                "id": 4,
+                "label": "D"
+            },
+            {
+                "BC": "0",
+                "CC": "0",
+                "distance_sum": "0",
+                "eccentricity": "0",
+                "id": 5,
+                "label": "E"
+            },
+            {
+                "BC": "0",
+                "CC": "0",
+                "distance_sum": "0",
+                "eccentricity": "0",
+                "id": 6,
+                "label": "F"
+            },
+            {
+                "BC": "0",
+                "CC": "0",
+                "distance_sum": "0",
+                "eccentricity": "0",
+                "id": 7,
+                "label": "G"
+            },
+            {
+                "BC": "0",
+                "CC": "0",
+                "distance_sum": "0",
+                "eccentricity": "0",
+                "id": 8,
+                "label": "H"
+            }
+        ]
+    },
+    "frustration": {
+        "components": [
+            {
+                "core_size": 8,
+                "exact": true,
+                "frustrated": 3,
+                "frustrated_weight": "3",
+                "size": 8,
+                "ties": 18
+            }
+        ],
+        "computed": true,
+        "conflicted_pairs": 0,
+        "degree_of_balance": "0.83333333333333337",
+        "degree_of_balance_weighted": "0.90909090909090906",
+        "exact": true,
+        "frustration_index": 3,
+        "frustration_weighted": "3",
+        "negative_loops": 0,
+        "refused_reason": null,
+        "signed_ties": 18,
+        "split": [
+            {
+                "id": 1,
+                "side": 0
+            },
+            {
+                "id": 2,
+                "side": 0
+            },
+            {
+                "id": 3,
+                "side": 0
+            },
+            {
+                "id": 4,
+                "side": 0
+            },
+            {
+                "id": 5,
+                "side": 1
+            },
+            {
+                "id": 6,
+                "side": 1
+            },
+            {
+                "id": 7,
+                "side": 1
+            },
+            {
+                "id": 8,
+                "side": 1
+            }
+        ],
+        "total_weight": "33"
+    },
+    "graph": {
+        "directed": false,
+        "symmetric": true,
+        "weighted": true
+    },
+    "kernel": "signed",
+    "load_report": {
+        "fileType_signal": 2,
+        "load_ms": 0,
+        "load_msg": "",
+        "net_name": "Signed_Undir_N8_Frustration.paj",
+        "ok": true
+    },
+    "potentials": {
+        "negative_cycle_detected": true,
+        "per_node": [
+            {
+                "id": 1,
+                "label": "A",
+                "potential": 0
+            },
+            {
+                "id": 2,
+                "label": "B",
+                "potential": 0
+            },
+            {
+                "id": 3,
+                "label": "C",
+                "potential": 0
+            },
+            {
+                "id": 4,
+                "label": "D",
+                "potential": 0
+            },
+            {
+                "id": 5,
+                "label": "E",
+                "potential": 0
+            },
+            {
+                "id": 6,
+                "label": "F",
+                "potential": 0
+            },
+            {
+                "id": 7,
+                "label": "G",
+                "potential": 0
+            },
+            {
+                "id": 8,
+                "label": "H",
+                "potential": 0
+            }
+        ]
+    },
+    "schema_version": 10,
+    "structural_balance": {
+        "balance_computed": true,
+        "balance_ratio": "0.5",
+        "balanced_triads": 6,
+        "classes": {
+            "+++": 4,
+            "++-": 4,
+            "+--": 2,
+            "---": 2
+        },
+        "closed_triads": 12,
+        "open_triads": 44,
+        "unbalanced_triads": 6
+    }
+}

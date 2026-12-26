@@ -68,6 +68,55 @@
             }
         ]
     },
+    "frustration": {
+        "components": [
+            {
+                "core_size": 6,
+                "exact": true,
+                "frustrated": 3,
+                "frustrated_weight": "3",
+                "size": 6,
+                "ties": 13
+            }
+        ],
+        "computed": true,
+        "conflicted_pairs": 0,
+        "degree_of_balance": "0.76923076923076916",
+        "degree_of_balance_weighted": "0.76923076923076916",
+        "exact": true,
+        "frustration_index": 3,
+        "frustration_weighted": "3",
+        "negative_loops": 0,
+        "refused_reason": null,
+        "signed_ties": 13,
+        "split": [
+            {
+                "id": 1,
+                "side": 0
+            },
+            {
+                "id": 2,
+                "side": 1
+            },
+            {
+                "id": 3,
+                "side": 1
+            },
+            {
+                "id": 4,
+                "side": 0
+            },
+            {
+                "id": 5,
+                "side": 1
+            },
+            {
+                "id": 6,
+                "side": 0
+            }
+        ],
+        "total_weight": "13"
+    },
     "graph": {
         "directed": false,
         "symmetric": true,

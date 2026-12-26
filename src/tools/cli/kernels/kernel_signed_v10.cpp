@@ -154,6 +154,56 @@ static QJsonObject buildClusterizabilityObj(Graph &g)
     return obj;
 }
 
+// WS18: frustration index - how far a signed network is from balance. Same uniform-shape
+// convention as above: computed=false and refused_reason="unsigned" when Graph::graphFrustration()
+// refuses, so callers check one flag. `exact` is false when a component was too big for the exact
+// search and the numbers are upper bounds. `split` is the best two-faction split, 0 or 1 per actor.
+static QJsonObject buildFrustrationObj(Graph &g)
+{
+    QJsonObject obj;
+    const bool ok = g.graphFrustration();
+    obj["computed"] = ok;
+    obj["refused_reason"] = ok ? QJsonValue() : QJsonValue("unsigned");
+    const FrustrationResult &r = g.graphFrustrationResult();
+    obj["exact"] = r.exact;
+    obj["frustration_index"] = r.frustratedTies;
+    obj["signed_ties"] = r.signedPairs;
+    obj["degree_of_balance"] = d2s(r.degreeOfBalance());
+    obj["frustration_weighted"] = d2s(r.frustratedWeight);
+    obj["total_weight"] = d2s(r.totalWeight);
+    obj["degree_of_balance_weighted"] = d2s(r.degreeOfBalanceWeighted());
+    obj["conflicted_pairs"] = r.conflictedPairs;
+    obj["negative_loops"] = r.negativeLoops;
+
+    QJsonArray comps;
+    for (const FrustrationResult::Component &c : r.components) {
+        QJsonObject o;
+        o["size"] = c.size;
+        o["ties"] = c.ties;
+        o["frustrated"] = c.frustrated;
+        o["frustrated_weight"] = d2s(c.frustratedWeight);
+        o["exact"] = c.exact;
+        o["core_size"] = c.coreSize;
+        comps.append(o);
+    }
+    obj["components"] = comps;
+
+    QJsonArray split;
+    if (ok) {
+        const QList<int> verts = g.verticesList();
+        for (int v : verts) {
+            GraphVertex *gv = g.vertexPtr(v);
+            if (!gv) continue;
+            QJsonObject o;
+            o["id"] = v;
+            o["side"] = gv->bestSplit();
+            split.append(o);
+        }
+    }
+    obj["split"] = split;
+    return obj;
+}
+
 static QJsonObject buildGoldenJsonV10(
     const QString     &inputPath,
     int                fileFormat,
@@ -220,6 +270,7 @@ static QJsonObject buildGoldenJsonV10(
 
     root["structural_balance"] = buildStructuralBalanceObj(g);
     root["clusterizability"] = buildClusterizabilityObj(g);
+    root["frustration"] = buildFrustrationObj(g);
 
     QJsonObject loadReport;
     loadReport["ok"]               = load.ok;
@@ -376,6 +427,51 @@ static int compareGoldenV10(const QJsonObject &expected, const QJsonObject &actu
                 continue;
             }
             ok &= cmpInt(e, a, "faction", err);
+        }
+    }
+
+    const QJsonObject eFr = expected.value("frustration").toObject();
+    const QJsonObject aFr = actual.value("frustration").toObject();
+    ok &= cmpBool(eFr, aFr, "computed", err);
+    ok &= cmpStr(eFr, aFr, "refused_reason", err);
+    ok &= cmpBool(eFr, aFr, "exact", err);
+    for (const QString &k : {"frustration_index", "signed_ties", "conflicted_pairs", "negative_loops"})
+        ok &= cmpInt(eFr, aFr, k, err);
+    for (const QString &k : {"degree_of_balance", "frustration_weighted", "total_weight",
+                             "degree_of_balance_weighted"})
+        ok &= cmpNumStrTol(eFr, aFr, k, err, kGoldenRelTol);
+    const QJsonArray eFrC = eFr.value("components").toArray();
+    const QJsonArray aFrC = aFr.value("components").toArray();
+    if (eFrC.size() != aFrC.size()) {
+        err << "MISMATCH frustration.components.size expected=" << eFrC.size()
+            << " got=" << aFrC.size() << "\n";
+        ok = false;
+    } else {
+        for (int i = 0; i < eFrC.size(); ++i) {
+            const QJsonObject e = eFrC.at(i).toObject();
+            const QJsonObject a = aFrC.at(i).toObject();
+            for (const QString &k : {"size", "ties", "frustrated", "core_size"})
+                ok &= cmpInt(e, a, k, err);
+            ok &= cmpBool(e, a, "exact", err);
+            ok &= cmpNumStrTol(e, a, "frustrated_weight", err, kGoldenRelTol);
+        }
+    }
+    // The split is compared only when it was found exactly: a heuristic split may differ by
+    // platform, and even then only the index above is a promise.
+    if (eFr.value("exact").toBool(true)) {
+        const QJsonArray eSp = eFr.value("split").toArray();
+        const QJsonArray aSp = aFr.value("split").toArray();
+        if (eSp.size() != aSp.size()) {
+            err << "MISMATCH frustration.split.size expected=" << eSp.size()
+                << " got=" << aSp.size() << "\n";
+            ok = false;
+        } else {
+            for (int i = 0; i < eSp.size(); ++i) {
+                const QJsonObject e = eSp.at(i).toObject();
+                const QJsonObject a = aSp.at(i).toObject();
+                ok &= cmpInt(e, a, "id", err);
+                ok &= cmpInt(e, a, "side", err);
+            }
         }
     }
 

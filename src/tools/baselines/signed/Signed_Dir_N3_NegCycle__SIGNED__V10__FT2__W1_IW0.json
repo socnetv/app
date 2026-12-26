@@ -46,6 +46,43 @@
             }
         ]
     },
+    "frustration": {
+        "components": [
+            {
+                "core_size": 3,
+                "exact": true,
+                "frustrated": 1,
+                "frustrated_weight": "1",
+                "size": 3,
+                "ties": 3
+            }
+        ],
+        "computed": true,
+        "conflicted_pairs": 0,
+        "degree_of_balance": "0.66666666666666674",
+        "degree_of_balance_weighted": "0.85714285714285721",
+        "exact": true,
+        "frustration_index": 1,
+        "frustration_weighted": "1",
+        "negative_loops": 0,
+        "refused_reason": null,
+        "signed_ties": 3,
+        "split": [
+            {
+                "id": 1,
+                "side": 0
+            },
+            {
+                "id": 2,
+                "side": 0
+            },
+            {
+                "id": 3,
+                "side": 0
+            }
+        ],
+        "total_weight": "7"
+    },
     "graph": {
         "directed": true,
         "symmetric": false,

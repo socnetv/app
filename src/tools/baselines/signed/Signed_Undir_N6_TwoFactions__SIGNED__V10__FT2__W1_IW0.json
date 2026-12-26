@@ -92,6 +92,55 @@
             }
         ]
     },
+    "frustration": {
+        "components": [
+            {
+                "core_size": 0,
+                "exact": true,
+                "frustrated": 0,
+                "frustrated_weight": "0",
+                "size": 6,
+                "ties": 9
+            }
+        ],
+        "computed": true,
+        "conflicted_pairs": 0,
+        "degree_of_balance": "1",
+        "degree_of_balance_weighted": "1",
+        "exact": true,
+        "frustration_index": 0,
+        "frustration_weighted": "0",
+        "negative_loops": 0,
+        "refused_reason": null,
+        "signed_ties": 9,
+        "split": [
+            {
+                "id": 1,
+                "side": 0
+            },
+            {
+                "id": 2,
+                "side": 0
+            },
+            {
+                "id": 3,
+                "side": 0
+            },
+            {
+                "id": 4,
+                "side": 1
+            },
+            {
+                "id": 5,
+                "side": 1
+            },
+            {
+                "id": 6,
+                "side": 1
+            }
+        ],
+        "total_weight": "9"
+    },
     "graph": {
         "directed": false,
         "symmetric": true,

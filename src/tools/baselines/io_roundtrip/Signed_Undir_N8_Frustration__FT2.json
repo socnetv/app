@@ -1,0 +1,299 @@
+{
+    "counts": {
+        "links_sna": 36,
+        "nodes": 8,
+        "ties_graph": 18
+    },
+    "dataset": {
+        "filetype": 2,
+        "name": "Signed_Undir_N8_Frustration.paj",
+        "path": "src/data/Signed_Undir_N8_Frustration.paj"
+    },
+    "graph": {
+        "directed": false,
+        "relations": 1,
+        "symmetric": true,
+        "weighted": true
+    },
+    "kernel": "io_roundtrip",
+    "load_report": {
+        "fileType_signal": 2,
+        "load_ms": 0,
+        "load_msg": "",
+        "net_name": "Signed_Undir_N8_Frustration.paj",
+        "ok": true
+    },
+    "metrics": {
+        "density": "0.6428571428571429"
+    },
+    "relations_bundle": [
+        {
+            "index": 0,
+            "name": "Signed_Undir_N8_Frustration.paj",
+            "signature": {
+                "edge_list": [
+                    {
+                        "u": 1,
+                        "v": 2,
+                        "w": "-1"
+                    },
+                    {
+                        "u": 1,
+                        "v": 3,
+                        "w": "2"
+                    },
+                    {
+                        "u": 1,
+                        "v": 4,
+                        "w": "2"
+                    },
+                    {
+                        "u": 1,
+                        "v": 5,
+                        "w": "1"
+                    },
+                    {
+                        "u": 1,
+                        "v": 6,
+                        "w": "-2"
+                    },
+                    {
+                        "u": 2,
+                        "v": 3,
+                        "w": "2"
+                    },
+                    {
+                        "u": 2,
+                        "v": 4,
+                        "w": "2"
+                    },
+                    {
+                        "u": 2,
+                        "v": 5,
+                        "w": "-2"
+                    },
+                    {
+                        "u": 2,
+                        "v": 6,
+                        "w": "-2"
+                    },
+                    {
+                        "u": 3,
+                        "v": 4,
+                        "w": "2"
+                    },
+                    {
+                        "u": 3,
+                        "v": 7,
+                        "w": "-2"
+                    },
+                    {
+                        "u": 4,
+                        "v": 8,
+                        "w": "-2"
+                    },
+                    {
+                        "u": 5,
+                        "v": 6,
+                        "w": "-1"
+                    },
+                    {
+                        "u": 5,
+                        "v": 7,
+                        "w": "2"
+                    },
+                    {
+                        "u": 5,
+                        "v": 8,
+                        "w": "2"
+                    },
+                    {
+                        "u": 6,
+                        "v": 7,
+                        "w": "2"
+                    },
+                    {
+                        "u": 6,
+                        "v": 8,
+                        "w": "2"
+                    },
+                    {
+                        "u": 7,
+                        "v": 8,
+                        "w": "2"
+                    }
+                ],
+                "hash_sha256": "9f533fe90e18632f33c0a2996fc6556809b5b57c6d37d13ef2c1f7264ffe863b",
+                "node_custom_attributes": [
+                    {
+                    },
+                    {
+                    },
+                    {
+                    },
+                    {
+                    },
+                    {
+                    },
+                    {
+                    },
+                    {
+                    },
+                    {
+                    }
+                ],
+                "node_labels": [
+                    "A",
+                    "B",
+                    "C",
+                    "D",
+                    "E",
+                    "F",
+                    "G",
+                    "H"
+                ]
+            },
+            "ties_graph": 18
+        }
+    ],
+    "roundtrip_result": {
+        "equivalent": true,
+        "performed": true
+    },
+    "run": {
+        "considerWeights": false,
+        "dropIsolates": false,
+        "inverseWeights": true,
+        "operation": "io_roundtrip_same_format"
+    },
+    "schema_version": 5,
+    "signature": {
+        "edge_list": [
+            {
+                "u": 1,
+                "v": 2,
+                "w": "-1"
+            },
+            {
+                "u": 1,
+                "v": 3,
+                "w": "2"
+            },
+            {
+                "u": 1,
+                "v": 4,
+                "w": "2"
+            },
+            {
+                "u": 1,
+                "v": 5,
+                "w": "1"
+            },
+            {
+                "u": 1,
+                "v": 6,
+                "w": "-2"
+            },
+            {
+                "u": 2,
+                "v": 3,
+                "w": "2"
+            },
+            {
+                "u": 2,
+                "v": 4,
+                "w": "2"
+            },
+            {
+                "u": 2,
+                "v": 5,
+                "w": "-2"
+            },
+            {
+                "u": 2,
+                "v": 6,
+                "w": "-2"
+            },
+            {
+                "u": 3,
+                "v": 4,
+                "w": "2"
+            },
+            {
+                "u": 3,
+                "v": 7,
+                "w": "-2"
+            },
+            {
+                "u": 4,
+                "v": 8,
+                "w": "-2"
+            },
+            {
+                "u": 5,
+                "v": 6,
+                "w": "-1"
+            },
+            {
+                "u": 5,
+                "v": 7,
+                "w": "2"
+            },
+            {
+                "u": 5,
+                "v": 8,
+                "w": "2"
+            },
+            {
+                "u": 6,
+                "v": 7,
+                "w": "2"
+            },
+            {
+                "u": 6,
+                "v": 8,
+                "w": "2"
+            },
+            {
+                "u": 7,
+                "v": 8,
+                "w": "2"
+            }
+        ],
+        "hash_sha256": "9f533fe90e18632f33c0a2996fc6556809b5b57c6d37d13ef2c1f7264ffe863b",
+        "node_custom_attributes": [
+            {
+            },
+            {
+            },
+            {
+            },
+            {
+            },
+            {
+            },
+            {
+            },
+            {
+            },
+            {
+            }
+        ],
+        "node_labels": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G",
+            "H"
+        ]
+    },
+    "timings": {
+        "load_ms": 0,
+        "reload_ms": 0,
+        "save_ms": 0,
+        "total_ms": 1
+    }
+}

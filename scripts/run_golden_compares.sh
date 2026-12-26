@@ -689,6 +689,7 @@ run_case_io "${DATA}/GML_Special_Labels.gml" 6 "${BASE_IO}/GML_Special_Labels__F
 run_case_io "${DATA}/Signed_Dir_N6_Semicycle_Unbalanced.paj" 2 "${BASE_IO}/Signed_Dir_N6_Semicycle_Unbalanced__FT2.json"
 run_case_io "${DATA}/Signed_Dir_N6_Semicycle_Unbalanced.graphml" 1 "${BASE_IO}/Signed_Dir_N6_Semicycle_Unbalanced__FT1.json"
 run_case_io "${DATA}/Signed_Dir_N6_Semicycle_Unbalanced.gml" 6 "${BASE_IO}/Signed_Dir_N6_Semicycle_Unbalanced__FT6.json"
+run_case_io "${DATA}/Signed_Undir_N8_Frustration.paj" 2 "${BASE_IO}/Signed_Undir_N8_Frustration__FT2.json"
 run_case_io "${DATA}/TinyEdgeList_Weighted_Dir_N3.wlst" 7 "${BASE_IO}/TinyEdgeList_Weighted_Dir_N3__FT7.json"
 run_case_io "${DATA}/TinyGraphviz_Undir_N3.dot" 4 "${BASE_IO}/TinyGraphviz_Undir_N3__FT4.json"
 
@@ -1116,6 +1117,17 @@ run_case_signed \
 # conflicted pair (A<->D), 3 classified triads (+++, +--, ++-), 2 undefined, not clusterizable;
 # also stored as GraphML and GML. Expected values from a from-scratch Python enumeration of the
 # semigraph's triads and 2-colouring, not from SocNetV.
+# Frustration index (WS18): Signed_Undir_N8_Frustration is two 4-actor friend groups joined by
+# negative ties, with 3 ties of the wrong sign (two inside a group, one across): 18 ties, frustration
+# index 3, weighted index 3 of total weight 33. Expected values from a brute-force search over all
+# 2^7 splits in Python (and, for the whole 'signed' family, 300 random networks - directed, weighted,
+# with conflicted pairs - matched against it), not from SocNetV.
+run_case_signed \
+  "${DATA}/Signed_Undir_N8_Frustration.paj" \
+  2 \
+  -w 1 -x 0 \
+  "${BASE_SIGNED}/Signed_Undir_N8_Frustration__SIGNED__V10__FT2__W1_IW0.json"
+
 run_case_signed \
   "${DATA}/Signed_Dir_N6_Semicycle_Balanced.paj" \
   2 \

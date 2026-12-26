@@ -70,6 +70,55 @@
             }
         ]
     },
+    "frustration": {
+        "components": [
+            {
+                "core_size": 6,
+                "exact": true,
+                "frustrated": 1,
+                "frustrated_weight": "1",
+                "size": 6,
+                "ties": 8
+            }
+        ],
+        "computed": true,
+        "conflicted_pairs": 1,
+        "degree_of_balance": "0.875",
+        "degree_of_balance_weighted": "0.875",
+        "exact": true,
+        "frustration_index": 1,
+        "frustration_weighted": "1",
+        "negative_loops": 0,
+        "refused_reason": null,
+        "signed_ties": 8,
+        "split": [
+            {
+                "id": 1,
+                "side": 0
+            },
+            {
+                "id": 2,
+                "side": 0
+            },
+            {
+                "id": 3,
+                "side": 0
+            },
+            {
+                "id": 4,
+                "side": 1
+            },
+            {
+                "id": 5,
+                "side": 0
+            },
+            {
+                "id": 6,
+                "side": 0
+            }
+        ],
+        "total_weight": "8"
+    },
     "graph": {
         "directed": true,
         "symmetric": false,
