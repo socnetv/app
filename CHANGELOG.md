@@ -90,7 +90,9 @@ All notable changes to this project are documented in this file.
     An empty matrix cell or an empty edge-list field is refused with its position ("Element (2, 2)
     is empty"). When a row has the wrong number of fields and the row starts or ends with the
     delimiter, the error, the preview and the delimiter list's tooltip say that a delimiter at either
-    end adds an empty field and that every row needs one, or none.
+    end adds an empty field and that every row needs one, or none. Format detection reads a square
+    table with an empty cell, or with a delimiter at the end of some rows, as an Adjacency matrix
+    (it used to offer an edge list or nothing), so the preview and the error name the cause.
 
   - **File format detection** (WS8): a new helper recognises the 11 formats from a file's content,
     plus the formats SocNetV cannot read (GEXF, GDF, VNA, JSON, other XML) and binary files, by

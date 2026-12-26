@@ -613,11 +613,19 @@ bool startsWithReservedWord(const QString &line)
     return false;
 }
 
-QStringList splitFields(const SampleLine &line, QChar delimiter)
+/// The fields of a line. A delimiter at the end of the line (one that is not a space) does not add a
+/// field here: the user's table has the columns before it, and the parsers' refusal is the open
+/// dialog's to explain (#302). `trailing`, if given, tells whether one was dropped.
+QStringList splitFields(const SampleLine &line, QChar delimiter, bool *trailing = nullptr)
 {
     QStringList fields = delimiter == QLatin1Char(' ') ? line.simple.split(QLatin1Char(' ')) : line.raw.split(delimiter);
     for (QString &f : fields)
         f = f.trimmed();
+    const bool dropLast = delimiter != QLatin1Char(' ') && fields.size() > 2 && fields.last().isEmpty();
+    if (dropLast)
+        fields.removeLast();
+    if (trailing)
+        *trailing = dropLast;
     return fields;
 }
 
@@ -676,10 +684,12 @@ void detectDelimited(DetectionResult &r, const QString &text, const QString &fil
 
     QList<QStringList> rows;
     bool allNumeric = true, binary = true, emptyField = false;
-    int shortRows = 0, maxColumns = 0, proseFields = 0, totalFields = 0, longField = 0;
+    int shortRows = 0, maxColumns = 0, proseFields = 0, totalFields = 0, longField = 0, trailingRows = 0;
     for (const SampleLine &l : lines)
     {
-        const QStringList f = splitFields(l, delimiter);
+        bool trailing = false;
+        const QStringList f = splitFields(l, delimiter, &trailing);
+        trailingRows += trailing;
         rows << f;
         maxColumns = qMax(maxColumns, int(f.size()));
         shortRows += f.size() < 2;
@@ -687,6 +697,8 @@ void detectDelimited(DetectionResult &r, const QString &text, const QString &fil
         {
             ++totalFields;
             emptyField |= x.isEmpty();
+            if (x.isEmpty())
+                continue; // an empty cell leaves the table numeric; the parsers refuse it, and the preview says where
             if (!isNumber(x))
                 allNumeric = false;
             else if (x != QLatin1String("0") && x != QLatin1String("1"))
@@ -697,7 +709,9 @@ void detectDelimited(DetectionResult &r, const QString &text, const QString &fil
         }
     }
     if (emptyField)
-        r.notes << QStringLiteral("empty fields: the parsers collapse them");
+        r.notes << QStringLiteral("empty fields: the parsers refuse them");
+    if (trailingRows)
+        r.notes << QStringLiteral("%1 of %2 rows end with the delimiter, which adds an empty column").arg(trailingRows).arg(lines.size());
 
     const int R = rows.size();
     const int C = shape.modal;

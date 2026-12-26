@@ -324,7 +324,10 @@ bool Parser::createEdgesForRow(const QStringList &currentRow, int rowIndex)
                 errorMessage = tr("Error reading Adjacency-formatted file. "
                                   "Element (%1, %2) is empty: a matrix cell needs a value, 0 for no tie. Parsing aborted.")
                                    .arg(rowIndex)
-                                   .arg(colIndex);
+                                   .arg(colIndex) +
+                               (colIndex == currentRow.size()
+                                    ? tr(" A row that ends with the delimiter has an empty last column: remove the delimiter at the end of the rows.")
+                                    : QString());
             else
                 errorMessage = tr("Error reading Adjacency-formatted file. "
                                   "Element (%1, %2) contains invalid data ('%3'). Parsing aborted.")

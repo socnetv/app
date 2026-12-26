@@ -2964,7 +2964,7 @@
         "unstable": 0
     },
     "text": {
-        "cases": 83,
+        "cases": 85,
         "failures": 0,
         "results": [
             {
@@ -4651,8 +4651,9 @@
             {
                 "bom": false,
                 "candidates": [
-                    "edgelist_weighted:88",
-                    "edgelist_simple:38"
+                    "adjacency:85",
+                    "edgelist_weighted:68",
+                    "edgelist_simple:33"
                 ],
                 "case": "empty_field",
                 "columns": 3,
@@ -4664,7 +4665,53 @@
                 "labels": false,
                 "line_ending": "LF",
                 "name": "",
-                "notes": "empty fields: the parsers collapse them",
+                "notes": "empty fields: the parsers refuse them",
+                "ok": true,
+                "rows": 3,
+                "sample_cut": false,
+                "weak": false
+            },
+            {
+                "bom": false,
+                "candidates": [
+                    "adjacency:85",
+                    "edgelist_weighted:68",
+                    "edgelist_simple:33"
+                ],
+                "case": "tab_matrix_empty_cell",
+                "columns": 3,
+                "container": "",
+                "delimiter": "tab",
+                "delimiter_certain": true,
+                "encoding": "UTF-8",
+                "kind": "network",
+                "labels": false,
+                "line_ending": "LF",
+                "name": "",
+                "notes": "empty fields: the parsers refuse them",
+                "ok": true,
+                "rows": 3,
+                "sample_cut": false,
+                "weak": false
+            },
+            {
+                "bom": false,
+                "candidates": [
+                    "adjacency:85",
+                    "edgelist_weighted:68",
+                    "edgelist_simple:33"
+                ],
+                "case": "matrix_trailing_comma_some_rows",
+                "columns": 3,
+                "container": "",
+                "delimiter": ",",
+                "delimiter_certain": true,
+                "encoding": "UTF-8",
+                "kind": "network",
+                "labels": false,
+                "line_ending": "LF",
+                "name": "",
+                "notes": "2 of 3 rows end with the delimiter, which adds an empty column",
                 "ok": true,
                 "rows": 3,
                 "sample_cut": false,

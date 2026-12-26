@@ -522,9 +522,23 @@ QList<TextCase> textCases()
         add(t);
     }
     {
-        TextCase t{"empty_field", QByteArrayLiteral("1,,3\n4,5,6\n7,8,9\n"), "x.txt", "edgelist_weighted"};
+        // A square table with an empty cell: a matrix the Adjacency parser will refuse at that cell.
+        TextCase t{"empty_field", QByteArrayLiteral("1,,3\n4,5,6\n7,8,9\n"), "x.txt", "adjacency"};
         t.weak = 0;
         t.note = "empty fields";
+        add(t);
+    }
+    {
+        TextCase t{"tab_matrix_empty_cell", QByteArrayLiteral("0\t1\t0\n1\t\t1\n0\t1\t0\n"), "x.txt", "adjacency"};
+        t.weak = 0;
+        t.note = "empty fields";
+        add(t);
+    }
+    {
+        // A comma at the end of some rows only (#302): still the 3 x 3 matrix, and the note says why it fails to load.
+        TextCase t{"matrix_trailing_comma_some_rows", QByteArrayLiteral("0,1,0,\n1,0,1\n0,1,0,\n"), "x.txt", "adjacency"};
+        t.weak = 0;
+        t.note = "end with the delimiter";
         add(t);
     }
     {
