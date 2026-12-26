@@ -922,15 +922,31 @@ very long line (a GDELT GKG record is over 100 KB) must not hang the preview: th
 the options, which could discard what the user typed; the custom delimiter is kept when the new format
 also uses one.
 
-### Related, but distinct — #8 Enhance GML format support
+### #8 Enhance GML format support — done
 
-Not a dispatch-consolidation item like W8.1–W8.6 above — this is parsing-*depth* work on the GML
-format specifically. The current GML parser supports a minimal command set (`graph`, `comment`,
-`directed`, `node`/`id`/`label`, `edge`/`source`/`target`/`label`); the
-[GML technical report](http://www.fim.uni-passau.de/fileadmin/files/lehrstuhl/brandenburg/projekte/gml/gml-technical-report.pdf)
-defines a substantially larger command set. Grouped here because it's the same file-format-support
-territory as WS8, not because it's part of the registry-consolidation work — worth picking up
-alongside or after the `FormatHandler` migration, not blocked on it.
+Parsing-*depth* work on GML, apart from the dispatch consolidation of W8.1–W8.6. A probe with GML in the
+layouts of graph editors and network data sets found: `graphics` was never recognised (the `graph` prefix test
+came first), so positions, shapes and colors were dropped; a nested list closed its node or edge early, so keys
+after it were lost (a `weight` came out as 1); other node and edge keys were dropped; and the exporter wrote
+only `id` and `label`.
+
+- **Reader.** `SocNetV::IO::readGmlTree()` (`src/graph/io/gml_tree.{h,cpp}`, QtCore only) parses GML into a tree
+  of key/value pairs; `Parser::parseAsGML()` maps the first `graph` list. Node: `id`, `label`, `graphics`
+  (`x`/`y` or `center [ x y ]`, `type`, `fill`), other plain keys as custom attributes. Edge: `source`, `target`,
+  `weight`/`value`, `label`, `graphics [ fill ]`, other plain keys as custom attributes. Unknown lists are
+  skipped. Positions are scaled to 90% of the canvas, one scale for both axes. The width and height are not read
+  (the units of a file say nothing about the size of a node on this canvas).
+- **Writer.** `graphics [ x y type fill ]` per node (the fill only if it is not the default), `graphics [ fill ]`
+  per edge, custom attributes as `name "value"`; names the reader takes for structure get an underscore.
+  `FormatInfo::preservesCustomAttributes` is now true for GML.
+- **First-line check.** The reserved words of other formats are looked for outside quoted text, so
+  `Creator "... network ..."` does not refuse the file.
+- **Checks.** `--check-formats` loads yEd-style, Newman-style and refused texts and a round trip; fixtures
+  `GML_Graphics_Attributes.gml` and `GML_Newman_Style.gml` have `io_roundtrip` baselines and are in the
+  format_detect manifest. All earlier GML goldens pass unchanged. A 4.3 MB file (20000 nodes, 59964 ties) loads
+  in 1.3 s in an unoptimized build.
+- **Not supported.** More than one `graph` list, nested graphs and groups, edge bends and line styles,
+  non-numeric node ids.
 
 ## Work Rules
 

@@ -82,6 +82,17 @@ All notable changes to this project are documented in this file.
 
 ### Improvements
 
+  - **GML reader and writer rewritten** (#8): the reader now parses GML as nested `key value` lists
+    instead of line by line. It reads node positions, shapes and colors (`graphics [ x y type fill ]`
+    or `center [ x y ]`, scaled to the canvas), edge colors, and every other plain node or edge key
+    (`value`, `gender`, `group`, ...) as a custom attribute, and it skips lists it does not know
+    (`LabelGraphics`, an `info [ ... ]` block in an edge) without losing the keys around them. Before,
+    `graphics` was never recognised, so positions, shapes and colors from graph editors were dropped,
+    and a nested list closed its node or edge early (the `weight` after it was lost). The writer now
+    saves positions, shapes, colors and custom attributes, so a GML round trip keeps them. The
+    reserved-word check of the first line ignores quoted text, so a creator or title that contains
+    "network" no longer refuses the file. The manual lists the supported GML elements.
+
   - **Tab-delimited adjacency matrices and edge lists** (#315, #302): the column delimiter list of
     the Open network dialog has a *Tab* entry, and `--delimiter tab` (and `-d tab` of `socnetv-cli`)
     selects it. A tab splits a row as it is, so empty cells are kept and labels may hold spaces;
