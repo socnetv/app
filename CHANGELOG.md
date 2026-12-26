@@ -82,6 +82,16 @@ All notable changes to this project are documented in this file.
 
 ### Improvements
 
+  - **Tab-delimited adjacency matrices and edge lists** (#315, #302): the column delimiter list of
+    the Open network dialog has a *Tab* entry, and `--delimiter tab` (and `-d tab` of `socnetv-cli`)
+    selects it. A tab splits a row as it is, so empty cells are kept and labels may hold spaces;
+    "Space or tab" still treats any run of spaces and tabs as one separator. A file whose tab
+    delimiter is certain (a GDELT-style export opened as Adjacency, for instance) is read with Tab.
+    An empty matrix cell or an empty edge-list field is refused with its position ("Element (2, 2)
+    is empty"). When a row has the wrong number of fields and the row starts or ends with the
+    delimiter, the error, the preview and the delimiter list's tooltip say that a delimiter at either
+    end adds an empty field and that every row needs one, or none.
+
   - **File format detection** (WS8): a new helper recognises the 11 formats from a file's content,
     plus the formats SocNetV cannot read (GEXF, GDF, VNA, JSON, other XML) and binary files, by
     signature and by the shape of delimited text, and reports the encoding, delimiter and whether

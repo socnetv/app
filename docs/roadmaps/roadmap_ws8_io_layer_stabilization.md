@@ -294,9 +294,13 @@ a milestone carries `[ci]`. Every new source file goes into both `CMakeLists.txt
   `kernel_io_roundtrip_v5.cpp`; and the numeric `-f` values in the CLI and its docs. One site per commit.
 - **GDELT options are not in `ParseConfig`.** They reach the parser through `setGdeltOptions()` and
   `setGdeltEventOptions()`. W8.1 decides whether the uniform signature moves them into the config.
-- **Tab and empty fields cannot be parsed.** The adjacency and edge-list parsers call `simplified()` on
-  every line before `split(delimiter)`, which turns tabs into spaces and collapses empty fields (#315).
-  The dialog offers "space or tab" as one delimiter, plus custom single characters, until #315 is fixed.
+- **Tab and empty fields could not be parsed (fixed, #315, #302).** The adjacency and edge-list parsers
+  called `simplified()` on every line before `split(delimiter)`, which turned tabs into spaces and
+  collapsed empty fields. `SocNetV::IO::splitRow()` (`text_decode.cpp`) now splits the row: the delimiter
+  " " keeps the old behaviour ("space or tab"), a delimiter with a tab splits the row as it is and keeps
+  empty fields, any other delimiter simplifies first as before. The dialog and `--delimiter` have a
+  Tab entry; an empty matrix cell or edge-list field is refused with its position; a wrong field
+  count on a row that starts or ends with the delimiter says so (#302).
 - **Some files cannot be told apart by content**: a 3x3 adjacency matrix and a 3-line weighted edge
   list are identical. Detection returns ranked candidates and uses the extension as the tie-break.
 - `src/data/` holds 79 network files and 6 GDELT files (85) in the manifest, not the "55" quoted in the developer
@@ -673,8 +677,7 @@ first-field check off.
   on a comma if the row has one and on a space otherwise. The adjacency parser reads the node labels
   from a first line that is a `#` comment, and validates only the first 11 lines.
 - The adjacency and edge-list parsers call `simplified()` on each line before splitting, so a tab is a
-  space and empty fields vanish (#315). A preview that splits the raw line would show columns the
-  parser will not see; the preview applies `simplified()` first.
+  space and empty fields vanish (#315, fixed). The preview splits with the same `splitRow()` as the parsers.
 - `QTextCodec` is called in the ten parser sites (`pajek` 57, `graphml` 83, `edgelist` 63 and 384,
   `dot` 100, `gml` 60, `dl` 59, `adjacency` 67, 115 and 392) and in the dialog and the list builder
   (`initNetworkAvailableTextCodecs()`). Each parser site is `codecForName(...)->toUnicode(rawData)`, with
@@ -718,8 +721,8 @@ first-field check off.
 - **G2.** Weighted and simple edge lists are two entries of the format combo (as they are two formats).
   Import > Edge list opens the dialog with the detected one preselected, so the "Weighted or simple?"
   box and `slotNetworkImportEdgeList()`'s prompt go away.
-- **G3.** The delimiter list has "Space or tab" as one entry, plus comma, semicolon, pipe and custom, until
-  #315 is fixed; a separate "Tab" entry comes with that fix, since today it would behave as a space.
+- **G3.** The delimiter list has "Space or tab", "Tab" (one tab per column, empty fields kept; #315), comma,
+  semicolon, pipe and custom.
 - **G4.** Remembered per format (in `QSettings`, like the GDELT dialog): the delimiter, the labels
   checkbox and the two-mode mode. The encoding is not remembered; it belongs to the file. Detection
   beats a remembered value when it is certain (`delimiterCertain`, a label comment line).

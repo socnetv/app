@@ -716,8 +716,10 @@ Notes:
 
 #### `-d <str>` / `--delim <str>`
 
-Field delimiter, passed straight through to `Parser::load()`. Relevant for Adjacency and Edge List
-formats; default is a single space.
+Field delimiter of an Adjacency matrix or an Edge List. The names are the ones of the app's
+`--delimiter`: `space` (space or tab: runs of whitespace separate the columns), `tab` (one tab per
+column; empty fields are kept), `comma`, `semicolon`, `pipe`; any other text is the delimiter itself.
+Default is a single space.
 
 #### `-m <0|1>` / `--two-mode <0|1>`
 
