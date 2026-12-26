@@ -11,8 +11,9 @@ Heider/Cartwright-Harary structural balance analysis on triads.
 ## Status
 
 Tracked by #284. **P0-P4 implemented** (P0-P3 shipped in v3.8; P4 is on develop, pending the 3.9
-release). #304 (clusterizable / two-faction test) in progress. #303 (directed balance semantics)
-and the layout-exploration piece of #307 are scoped but not started - see What Remains Open.
+release). #304 (clusterizable / two-faction test) is implemented and wired end to end (engine, CLI
+kernel, report, menu, Control Panel). #303 (directed balance semantics), the frustration index and
+the faction coloring/layout of #307 are being built - see What Remains Open.
 
 ## What WS18 Delivered
 
@@ -73,7 +74,7 @@ Dijkstra path, pre-dating this workstream. Fixed separately (`f6076bc7`).
 
 ## What Remains Open
 
-**In progress — Clusterizable / two-faction test** (#304): structural balance's strong theorem: a
+**Done — Clusterizable / two-faction test** (#304): structural balance's strong theorem: a
 fully-balanced signed graph is exactly two mutually-hostile, internally-friendly factions.
 **Genuinely distinct from P4's triad ratio above, not a bigger version of it** — a network can
 have zero closed triads at all (e.g. a 4-cycle A-B-C-D-A with signs +,+,+,-, only 4 of 6 pairs

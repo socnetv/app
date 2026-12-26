@@ -135,9 +135,9 @@ weights, Bellman-Ford/Johnson's-algorithm negative-weight-safe shortest paths, a
 centrality (Signed Degree, PN Centrality). P4 (Heider/Cartwright-Harary structural balance
 analysis on triads, building on the existing MAN triad census, #305) is implemented on develop,
 with GUI menu/Control Panel wiring (#307's non-layout scope) - both still open pending the 3.9
-release. #304 (clusterizable / two-faction test, the strong-theorem follow-on) is scoped, in
-progress; #303 (directed-graph balance semantics) and #307's remaining balance-driven-layout
-exploration are not yet started.
+release. #304 (clusterizable / two-faction test, the strong-theorem follow-on) is implemented
+and wired end to end; #303 (directed-graph balance semantics), the frustration index and #307's
+balance-driven coloring/layout are in progress.
 
 ---
 

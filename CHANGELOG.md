@@ -10,6 +10,12 @@ All notable changes to this project are documented in this file.
     networks as balanced/unbalanced (Heider/Cartwright-Harary), plus a network-level balance
     ratio. Available via `socnetv-cli --kernel signed` and a new report writer.
 
+  - **Clusterizability test** (WS18, #304): for an undirected signed network, tells whether it
+    splits into exactly two factions, friendly inside and hostile between (the strong theorem of
+    structural balance), and lists each node's faction. Unlike the triad balance ratio it looks at
+    every cycle, so it can fail on a network with no closed triad at all. *Analyze > Communities >
+    Clusterizability*, the Control Panel Communities list, and `socnetv-cli --kernel signed`.
+
   - **One Open network dialog for every format** (WS8, #314): *File > Open*, every *File > Import*
     entry, a recent file and a file given on the command line now open the same dialog, in place of
     the encoding preview and the question boxes that followed it (node labels? delimiter? import
