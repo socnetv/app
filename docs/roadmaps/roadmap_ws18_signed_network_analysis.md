@@ -117,9 +117,18 @@ outside the repo that links the CLI's objects.
 
 **Scoped, not started**, each needing its own scoping pass before implementation:
 
-- **Directed-graph balance semantics** (#303) — the triad census already handles directed MAN
-  types, so extending balance to directed graphs is plausible, but needs an explicit design
-  decision (not an assumption) on what "balanced" means for a directed signed triad.
+- ~~**Directed-graph balance semantics** (#303)~~ — **done (2026-12-26).** Decision: balance is read
+  on the semicycles (Cartwright and Harary): the direction of a tie is ignored and each pair of
+  actors has one sign. A pair with a positive tie one way and a negative tie the other has no sign:
+  its triads are "undefined" (a sixth bucket, left out of the balance ratio), the pair is listed,
+  and the network is not clusterizable. A negative tie of an actor to itself also blocks
+  clusterizability. Triad-type classes for directed triads (as in the MAN census) were considered
+  and not taken: the literature there is much less settled. All three algorithms read one
+  `SignedSemigraph` view (`src/graph/clustering/signed_semigraph.{h,cpp}`). Verified against a
+  from-scratch Python enumeration and an outside signed-network package on the collapsed graph;
+  new fixtures `Signed_Dir_N6_Semicycle_Balanced/Unbalanced` with golden and io-roundtrip baselines.
+  The 12 directed `signed` baselines were regenerated: the 9 with a negative tie now compute
+  balance (they used to be refused as "directed"); the 3 unsigned ones now say "unsigned".
 - **#307's layout-exploration remainder** — P4 and #304 both push balance-driven canvas layout
   out of their own scope; #307 itself only landed the menu/Control Panel wiring for P4, not any
   layout. Explored once already: no existing layout mechanism fits a per-triad ratio or a binary

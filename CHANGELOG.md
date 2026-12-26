@@ -10,6 +10,15 @@ All notable changes to this project are documented in this file.
     networks as balanced/unbalanced (Heider/Cartwright-Harary), plus a network-level balance
     ratio. Available via `socnetv-cli --kernel signed` and a new report writer.
 
+  - **Structural balance for directed signed networks** (WS18, #303): Structural Balance and
+    Clusterizability now accept directed networks. Balance is read on the semicycles, as Cartwright
+    and Harary defined it for signed digraphs: the direction of a tie is ignored and each pair of
+    actors has one sign (a tie one way, or ties both ways that agree). A pair with a positive tie one
+    way and a negative tie the other has no sign: triads containing it are reported as "undefined"
+    and left out of the balance ratio, the pairs are listed, and the network is not clusterizable.
+    The reports, the What's This help and the manual explain this. New scripting commands
+    `report-structural-balance` and `report-clusterizability`.
+
   - **Clusterizability test** (WS18, #304): for an undirected signed network, tells whether it
     splits into exactly two factions, friendly inside and hostile between (the strong theorem of
     structural balance), and lists each node's faction. Unlike the triad balance ratio it looks at

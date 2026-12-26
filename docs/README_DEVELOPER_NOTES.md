@@ -174,6 +174,33 @@ follow it too, not reintroduce the parallel-list shape.
 
 ---
 
+# Signed Networks: Structural Balance (WS18)
+
+Structural balance, clusterizability and (WS18 follow-ups) the frustration index all work on one
+view of the network, `SignedSemigraph` (`src/graph/clustering/signed_semigraph.h`), built once per
+run by `buildSignedSemigraph(m_graph, relationCurrent())`. It holds **one sign per pair of
+actors**, whatever the direction of the ties (Cartwright and Harary's semicycle balance, #303):
+
+- a tie one way, or ties both ways with the same sign, give the pair that sign;
+- ties both ways with **opposite** signs give it none: the pair goes to `conflicts`, is not in
+  `adj`, and cannot be satisfied by any split into factions;
+- a negative tie of an actor to itself is counted in `negativeLoops` (an always-unbalanced
+  one-tie cycle); positive loops are dropped.
+
+On an undirected network every tie is stored both ways with one weight, so the view is the network
+itself and the results are the classical ones. Pairs are collected in sorted order, so anything
+derived from the view is reproducible. A new signed algorithm should take this struct, not read
+`hasEdgeTo()` pair by pair: that is how directed networks stay handled in one place.
+
+`Graph::graphStructuralBalance()` fills `structuralBalanceCounts` (6 buckets: `+++ ++- +-- ---
+open undefined`) from an n x n byte table of the view; `graphClusterizability()` is a BFS
+2-colouring of the view. `graphSignedConflictedPairs()` and `graphSignedNegativeLoops()` expose what
+the last run found. The reports always recompute: nothing invalidates a cached result when a tie
+changes. The CLI `signed` kernel adds `balance_semantics`, `undefined_triads` and `conflicted_pairs`
+only for a directed network, so undirected golden files did not change.
+
+---
+
 # Structural Boundary Inside `src/graph/`
 
 A strict separation is enforced between computation and rendering.
