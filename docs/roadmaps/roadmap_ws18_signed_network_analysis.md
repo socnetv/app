@@ -13,7 +13,8 @@ Heider/Cartwright-Harary structural balance analysis on triads.
 Tracked by #284. **P0-P4 implemented** (P0-P3 shipped in v3.8; P4 is on develop, pending the 3.9
 release). #304 (clusterizable / two-faction test) is implemented and wired end to end (engine, CLI
 kernel, report, menu, Control Panel). #303 (directed balance semantics), the frustration index and
-the faction coloring/layout of #307 are being built - see What Remains Open.
+the faction coloring/layout of #307 are done (2026-12-26); only the items under Scoped, not started
+remain - see What Remains Open.
 
 ## What WS18 Delivered
 

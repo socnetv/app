@@ -137,7 +137,7 @@ analysis on triads, building on the existing MAN triad census, #305) is implemen
 with GUI menu/Control Panel wiring (#307's non-layout scope) - both still open pending the 3.9
 release. #304 (clusterizable / two-faction test, the strong-theorem follow-on) is implemented
 and wired end to end; #303 (directed-graph balance semantics), the frustration index and #307's
-balance-driven coloring/layout are in progress.
+faction coloring/layout are done too (3.9).
 
 ---
 
