@@ -498,9 +498,9 @@ bool detectBySignature(DetectionResult &r, const QString &text, const QString &f
         static const QRegularExpression dims(QStringLiteral("\\b(NR|NC)\\s*="), QRegularExpression::CaseInsensitiveOption);
         for (int i = 0; i < lines.size() && i < 30; ++i)
         {
-            QString compact = lines.at(i).simple;
-            compact.remove(QLatin1Char(' '));
-            const QRegularExpressionMatch m = format.match(compact);
+            // The keyword is the first word after "FORMAT =": the words that follow
+            // ("DIAGONAL PRESENT", "LABELS EMBEDDED") are options, not part of it.
+            const QRegularExpressionMatch m = format.match(lines.at(i).simple);
             if (m.hasMatch() && m.captured(1).compare(QLatin1String("FULLMATRIX"), Qt::CaseInsensitive) != 0 &&
                 m.captured(1).compare(QLatin1String("EDGELIST1"), Qt::CaseInsensitive) != 0)
                 r.notes << QStringLiteral("DL format %1 is not supported (FULLMATRIX and EDGELIST1 are)").arg(m.captured(1));
