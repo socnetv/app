@@ -29,6 +29,11 @@ All notable changes to this project are documented in this file.
     so. *Analyze > Communities > Frustration Index* (Ctrl+U, Ctrl+I), the Control Panel Communities
     list, `socnetv-cli --kernel signed` (`frustration` block) and `report-frustration` in scripts.
 
+  - **Layout by faction and Color by faction** (WS18, #307): for a signed network, *Layout* places the
+    two sides of a best split (the factions, when the network is balanced) on two circles side by
+    side, and colors them blue and orange. The status bar says whether the network is balanced, or
+    how many ties disagree with the split. Scripts: `layout-faction`, `layout-faction-color`.
+
   - **Clusterizability test** (WS18, #304): for an undirected signed network, tells whether it
     splits into exactly two factions, friendly inside and hostile between (the strong theorem of
     structural balance), and lists each node's faction. Unlike the triad balance ratio it looks at

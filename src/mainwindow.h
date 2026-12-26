@@ -423,6 +423,8 @@ public slots:
     void slotLayoutRandom();
     void slotLayoutRadialRandom();
     void slotLayoutEgoRadial();
+    void slotLayoutByFaction();
+    void slotLayoutColorByFaction();
 
     void slotLayoutRadialByProminenceIndex();
     void slotLayoutRadialByProminenceIndex(QString prominenceIndexName);
@@ -818,6 +820,7 @@ private:
     QAction *analyzeCommunitiesStructuralBalanceAct;
     QAction *analyzeCommunitiesClusterizabilityAct;
     QAction *analyzeCommunitiesFrustrationAct;
+    QAction *layoutFactionAct, *layoutFactionColorAct;
     QAction *analyzeMatrixAdjTransposeAct, *analyzeMatrixAdjInvertAct;
     QAction *analyzeMatrixAdjCocitationAct;
     QAction *analyzeMatrixDegreeAct, *analyzeMatrixLaplacianAct;

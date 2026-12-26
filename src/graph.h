@@ -1454,6 +1454,12 @@ public:
 
     void layoutEgoRadial(const int egoVertex);
 
+    // Signed networks (WS18, #307): arrange or color the actors by the two sides of a best split
+    // (graphFrustration(); the factions themselves when the network is balanced). Both return false,
+    // changing nothing, if the network has no negative tie or the run was canceled.
+    bool layoutFactionPositions();
+    bool layoutFactionColors();
+
     void layoutCircular(const double &x0,
                         const double &y0,
                         const double &newRadius,

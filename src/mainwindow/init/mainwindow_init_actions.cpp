@@ -999,6 +999,24 @@ void MainWindow::initActions()
     layoutEgoRadialAct->setWhatsThis(tr("Ego Radial Layout\n\nPlaces the selected vertex at the canvas center, its 1-hop out-neighbors on an inner ring, and all remaining nodes on an outer ring."));
     connect(layoutEgoRadialAct, SIGNAL(triggered()), this, SLOT(slotLayoutEgoRadial()));
 
+    layoutFactionAct = new QAction(tr("Layout by faction (signed networks)"), this);
+    layoutFactionAct->setStatusTip(tr("Place the two sides of a best split of a signed network on two circles."));
+    layoutFactionAct->setWhatsThis(tr("Layout by Faction\n\n"
+                                      "For a signed network (at least one negative tie), places the actors on two circles side by side: "
+                                      "the two sides of a best split of the network into two factions, the one that disagrees with the "
+                                      "fewest ties (see Analyze > Communities > Frustration Index). If the network is balanced these "
+                                      "are exactly its two factions, friendly inside a circle and hostile between the circles. "
+                                      "Only node positions change.\n"));
+    connect(layoutFactionAct, SIGNAL(triggered()), this, SLOT(slotLayoutByFaction()));
+
+    layoutFactionColorAct = new QAction(tr("Color by faction (signed networks)"), this);
+    layoutFactionColorAct->setStatusTip(tr("Color the two sides of a best split of a signed network blue and orange."));
+    layoutFactionColorAct->setWhatsThis(tr("Color by Faction\n\n"
+                                           "For a signed network (at least one negative tie), colors the actors of one side of a best "
+                                           "split into two factions blue and the others orange (see Analyze > Communities > Frustration "
+                                           "Index). This replaces the current node colors; you can change them back from Edit > Nodes.\n"));
+    connect(layoutFactionColorAct, SIGNAL(triggered()), this, SLOT(slotLayoutColorByFaction()));
+
     layoutRadialProminence_DC_Act = new QAction(tr("Degree Centrality"), this);
     layoutRadialProminence_DC_Act->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_L, Qt::CTRL | Qt::Key_R, Qt::CTRL | Qt::Key_1));
     layoutRadialProminence_DC_Act

@@ -139,6 +139,8 @@ The environment variable `SOCNETV_GDELT_BASE_URL` replaces `https://data.gdeltpr
 | `render` | Force a synchronous canvas repaint. |
 | `bulk-node-size <N>` | Set all node sizes to N. |
 | `bulk-edge-color <name>` | Set all edge colors. |
+| `layout-faction` | Layout → Layout by faction: the two sides of a best split of a signed network on two circles. |
+| `layout-faction-color` | Layout → Color by faction: the two sides blue and orange. |
 
 ---
 

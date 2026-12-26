@@ -765,3 +765,97 @@ void Graph::layoutEgoRadial(const int egoVertex)
     setModStatus(ModStatus::VertexPositions);
     emit signalLayoutFinished();
 }
+
+/**
+ * @brief Arranges the actors of a signed network by faction: the two sides of a best split of the
+ * network (see graphFrustration()) on two circles side by side, the actors of side 0 on the left
+ * one, side 1 on the right one. If the network is balanced these are exactly its two factions
+ * (friendly inside a circle, hostile between them); if not, the split that disagrees with the
+ * fewest ties, which the caller can report from graphFrustrationResult().
+ *
+ * Each circle has radius 0.42 of canvasMaxRadius(), centered 0.5 of it left or right of the canvas
+ * center, so both fit the canvas; guide circles are drawn when the guides option is on. Only
+ * positions of enabled actors change; the graph structure is untouched.
+ *
+ * @return false, with nothing changed, if the network has no negative-weight tie or the run was
+ * canceled; true otherwise
+ */
+bool Graph::layoutFactionPositions()
+{
+    qCDebug(lcLayouts) << "Graph::layoutFactionPositions()";
+
+    if (!graphFrustration())
+        return false;
+
+    progressStatus(tr("Embedding the faction layout. \nPlease wait..."));
+
+    const double x0 = canvasWidth / 2.0;
+    const double y0 = canvasHeight / 2.0;
+    const double maxRadius = canvasMaxRadius();
+    const double ringRadius = maxRadius * 0.42;
+
+    QList<GraphVertex *> sides[2];
+    for (VList::const_iterator it = m_graph.cbegin(); it != m_graph.cend(); ++it)
+    {
+        if (!(*it)->isEnabled())
+            continue;
+        sides[(*it)->bestSplit() == 0 ? 0 : 1].append(*it);
+    }
+
+    for (int side = 0; side < 2; ++side)
+    {
+        const double cx = x0 + (side == 0 ? -0.5 : 0.5) * maxRadius;
+        const int count = sides[side].size();
+        for (int i = 0; i < count; ++i)
+        {
+            double new_x = cx;
+            double new_y = y0;
+            if (count > 1)
+            {
+                const double rad = 2.0 * M_PI / count;
+                new_x = canvasVisibleX(cx + ringRadius * cos(i * rad));
+                new_y = canvasVisibleY(y0 + ringRadius * sin(i * rad));
+            }
+            sides[side][i]->setX(new_x);
+            sides[side][i]->setY(new_y);
+            emit setNodePos(sides[side][i]->number(), new_x, new_y);
+        }
+        if (count > 1)
+            emit addGuideCircle(cx, y0, ringRadius);
+    }
+
+    setModStatus(ModStatus::VertexPositions);
+    emit signalLayoutFinished();
+    return true;
+}
+
+/**
+ * @brief Colors the actors of a signed network by the side of a best split (see
+ * graphFrustration(), and layoutFactionPositions() for what the split is): side 0 blue, side 1
+ * orange - a pair that stays distinct for most color vision deficiencies. Replaces the node colors.
+ *
+ * @return false, with nothing changed, if the network has no negative-weight tie or the run was
+ * canceled; true otherwise
+ */
+bool Graph::layoutFactionColors()
+{
+    qCDebug(lcLayouts) << "Graph::layoutFactionColors()";
+
+    if (!graphFrustration())
+        return false;
+
+    progressStatus(tr("Coloring the actors by faction. \nPlease wait..."));
+
+    const QString colors[2] = {QStringLiteral("#2e86de"), QStringLiteral("#e67e22")};
+
+    for (VList::const_iterator it = m_graph.cbegin(); it != m_graph.cend(); ++it)
+    {
+        const QString &c = colors[(*it)->bestSplit() == 0 ? 0 : 1];
+        (*it)->setColor(c);
+        emit setNodeColor((*it)->number(), c);
+    }
+
+    setModStatus(ModStatus::VertexMetadata);
+    emit signalLayoutFinished();
+    return true;
+}

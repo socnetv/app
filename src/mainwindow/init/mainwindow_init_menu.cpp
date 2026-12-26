@@ -438,6 +438,9 @@ void MainWindow::initMenuBar()
     layoutMenu->addSeparator();
     layoutMenu->addAction(layoutEgoRadialAct);
     layoutMenu->addSeparator();
+    layoutMenu->addAction(layoutFactionAct);
+    layoutMenu->addAction(layoutFactionColorAct);
+    layoutMenu->addSeparator();
     layoutMenu->addAction(layoutGuidesAct);
 
     // OPTIONS MENU

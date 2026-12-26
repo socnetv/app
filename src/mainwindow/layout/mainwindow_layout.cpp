@@ -204,6 +204,79 @@ void MainWindow::slotLayoutEgoRadial()
 }
 
 /**
+ * @brief Describes, for the status bar, the split that layoutFactionPositions() and
+ * layoutFactionColors() used: balanced factions, or a best split with its disagreeing ties.
+ */
+static QString factionSplitDescription(const Graph *g)
+{
+    const FrustrationResult &r = g->graphFrustrationResult();
+    if (r.frustratedTies == 0 && r.conflictedPairs == 0 && r.negativeLoops == 0)
+        return QObject::tr("The network is balanced: these are its two factions.");
+    return QObject::tr("The network is not balanced. Best split found: %1 of %2 ties disagree (%3).")
+        .arg(r.frustratedTies)
+        .arg(r.signedPairs)
+        .arg(r.exact ? QObject::tr("exact") : QObject::tr("upper bound"));
+}
+
+/**
+ * @brief Calls Graph::layoutFactionPositions(): the two sides of a best split on two circles.
+ * Signed networks only (pre-checked here for a precise message); runs asynchronously because the
+ * split of a large network can take a moment, and the progress dialog can cancel it.
+ */
+void MainWindow::slotLayoutByFaction()
+{
+    qCDebug(lcMainWindow) << "MainWindow::slotLayoutByFaction()";
+    if (!activeNodes())
+    {
+        slotHelpMessageToUser(USER_MSG_CRITICAL_NO_NETWORK);
+        return;
+    }
+    if (!activeGraph->hasNegativeWeight())
+    {
+        slotHelpMessageToUserError(
+            tr("The faction layout requires a signed network (at least one negative-weight edge). "
+               "This network has no negative ties."));
+        return;
+    }
+    auto success = std::make_shared<bool>(false);
+    runGraphOperationAsync(
+        [this, success]() { *success = activeGraph->layoutFactionPositions(); },
+        tr("Computing the faction layout. Please wait..."),
+        [this, success]() {
+            if (*success)
+                statusMessage(tr("Faction layout. ") + factionSplitDescription(activeGraph));
+        });
+}
+
+/**
+ * @brief Calls Graph::layoutFactionColors(): node colors by the side of a best split.
+ */
+void MainWindow::slotLayoutColorByFaction()
+{
+    qCDebug(lcMainWindow) << "MainWindow::slotLayoutColorByFaction()";
+    if (!activeNodes())
+    {
+        slotHelpMessageToUser(USER_MSG_CRITICAL_NO_NETWORK);
+        return;
+    }
+    if (!activeGraph->hasNegativeWeight())
+    {
+        slotHelpMessageToUserError(
+            tr("Coloring by faction requires a signed network (at least one negative-weight edge). "
+               "This network has no negative ties."));
+        return;
+    }
+    auto success = std::make_shared<bool>(false);
+    runGraphOperationAsync(
+        [this, success]() { *success = activeGraph->layoutFactionColors(); },
+        tr("Coloring by faction. Please wait..."),
+        [this, success]() {
+            if (*success)
+                statusMessage(tr("Colored by faction. ") + factionSplitDescription(activeGraph));
+        });
+}
+
+/**
  * @brief Embed the Eades spring-gravitational model to the network.
  * Called from menu or toolbox checkbox.
  */

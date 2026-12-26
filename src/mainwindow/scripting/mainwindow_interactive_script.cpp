@@ -1229,6 +1229,44 @@ void MainWindow::processNextInteractiveCommand()
                 QTimer::singleShot(0, this, &MainWindow::processNextInteractiveCommand);
             });
     }
+    else if (line == "layout-faction")
+    {
+        // layout-faction - mirrors the slot's call; the signed-network pre-check message box is skipped
+        // (Graph::layoutFactionPositions() refuses cleanly on an unsigned network and BENCH shows success=false).
+        auto success = std::make_shared<bool>(false);
+        auto timer = std::make_shared<QElapsedTimer>();
+        timer->start();
+
+        runGraphOperationAsync(
+            [this, success]() { *success = activeGraph->layoutFactionPositions(); },
+            tr("Computing the faction layout (script). Please wait..."),
+            [this, success, timer]() {
+                qInfo() << "BENCH layout-faction"
+                        << "success=" << *success
+                        << "N=" << activeNodes() << "E=" << activeEdges()
+                        << "elapsed_ms=" << timer->elapsed();
+                QTimer::singleShot(0, this, &MainWindow::processNextInteractiveCommand);
+            });
+    }
+    else if (line == "layout-faction-color")
+    {
+        // layout-faction-color - mirrors the slot's call; the signed-network pre-check message box is skipped
+        // (Graph::layoutFactionColors() refuses cleanly on an unsigned network and BENCH shows success=false).
+        auto success = std::make_shared<bool>(false);
+        auto timer = std::make_shared<QElapsedTimer>();
+        timer->start();
+
+        runGraphOperationAsync(
+            [this, success]() { *success = activeGraph->layoutFactionColors(); },
+            tr("Coloring by faction (script). Please wait..."),
+            [this, success, timer]() {
+                qInfo() << "BENCH layout-faction-color"
+                        << "success=" << *success
+                        << "N=" << activeNodes() << "E=" << activeEdges()
+                        << "elapsed_ms=" << timer->elapsed();
+                QTimer::singleShot(0, this, &MainWindow::processNextInteractiveCommand);
+            });
+    }
     else if (line == "diameter" || line.startsWith("diameter "))
     {
         // diameter [weights] [inverse] - #277/WS18 P1 verification aid: exercises

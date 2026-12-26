@@ -129,12 +129,18 @@ outside the repo that links the CLI's objects.
   new fixtures `Signed_Dir_N6_Semicycle_Balanced/Unbalanced` with golden and io-roundtrip baselines.
   The 12 directed `signed` baselines were regenerated: the 9 with a negative tie now compute
   balance (they used to be refused as "directed"); the 3 unsigned ones now say "unsigned".
-- **#307's layout-exploration remainder** — P4 and #304 both push balance-driven canvas layout
-  out of their own scope; #307 itself only landed the menu/Control Panel wiring for P4, not any
-  layout. Explored once already: no existing layout mechanism fits a per-triad ratio or a binary
-  per-node faction value cleanly (see #304's note above) — revisit once #304's faction data
-  exists, since that's the piece that actually makes a real layout (e.g. positioning by faction)
-  feasible.
+- ~~**#307's layout-exploration remainder**~~ — **done (2026-12-26).** No existing layout mechanism
+  fitted a binary per-node value (the prominence-color layout maps a continuous score to a hue
+  gradient), so two dedicated Layout-menu actions were added: **Layout by faction** (the two sides
+  of a best split on two circles side by side, radius 0.42 of the canvas radius, centers 0.5 of it
+  left and right) and **Color by faction** (side 0 blue `#2e86de`, side 1 orange `#e67e22`). The
+  source of the sides is the frustration index's best split, which is the factions themselves when
+  the network is balanced (index 0), so one path serves balanced and unbalanced networks; the
+  status bar says which, and how many ties disagree. `Graph::layoutFactionPositions()` /
+  `layoutFactionColors()` in `graph_layouts_basic.cpp`; scripts `layout-faction`,
+  `layout-faction-color`. Checked in an offscreen run on `Signed_Undir_N8_Frustration`: saved
+  GraphML shows nodes 1-4 on the left circle (blue) and 5-8 on the right (orange). Not covered by an
+  automated canvas test - none exists yet (see the WS6 canvas-correctness gap).
 - ~~**Frustration index**~~ — **done (2026-12-26).** The minimum number of ties that disagree with a
   split into two sides (equivalently, to remove or re-sign to reach balance). NP-hard, and no
   LP/ILP solver is available, so: exact search over all splits of each component's 2-core up to 28
