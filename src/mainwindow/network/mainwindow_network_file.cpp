@@ -517,7 +517,8 @@ void MainWindow::loadNetworkFile(const QString &fileNameToLoad, const SocNetV::I
  * load succeeded or not.
  *
  * Failure (`type <= 0` or an empty `fName`): restores the cursor, resets the application with initApp()
- * and reports the error. An ordinary load shows `message` in a critical dialog; under
+ * (before anything is shown: the parser may have created nodes, and the canvas behind the error box must be
+ * empty) and reports the error. An ordinary load shows `message` in a critical dialog; under
  * `--interactive-script` (a modal box would stall the script) it goes to the log instead. A failed GDELT
  * build has its own wording, since a file-format hint does not apply to it.
  *
@@ -587,16 +588,18 @@ void MainWindow::slotNetworkFileLoaded(const int &type,
                  << message
                  << "Calling initApp()";
 
-        statusMessage(tr("Error loading requested file. Aborted."));
-
         if (directLoad)
             directLoadFinished(false, type, 0, 0, fName, message);
+
+        // The parser may have created some nodes before it failed: clear them before anything is shown,
+        // so that the canvas behind the message box is empty.
+        initApp();
+        statusMessage(tr("Error loading requested file. Aborted."));
 
         if (m_scripted)
         {
             // A modal box would stall the script; the message is on stderr and in the log.
             qWarning() << "Error loading file:" << message;
-            initApp();
             return;
         }
 
@@ -613,8 +616,6 @@ void MainWindow::slotNetworkFileLoaded(const int &type,
                                  "or if the file is of a legacy format (i.e. Pajek, UCINET, GraphViz, etc), "
                                  "please use the options in the Import sub menu. \n")
                                   .arg(message));
-
-        initApp();
 
         return;
     }
