@@ -19,6 +19,16 @@ All notable changes to this project are documented in this file.
     The reports, the What's This help and the manual explain this. New scripting commands
     `report-structural-balance` and `report-clusterizability`.
 
+  - **Frustration index** (WS18): how far a signed network is from structural balance. It is the
+    fewest ties that disagree with some split of the actors into two sides (positive ties across the
+    split, negative ties inside a side), or equivalently the fewest ties to remove or re-sign to make
+    the network balanced; 0 means balanced. The report gives the index, the degree of balance
+    (1 minus index over ties), a weighted version that adds up tie strength, and a best split, the
+    side (0 or 1) of every actor. Parts of the network with up to 28 actors on cycles are solved
+    exactly; larger parts get an upper bound from a repeatable annealing search, and the report says
+    so. *Analyze > Communities > Frustration Index* (Ctrl+U, Ctrl+I), the Control Panel Communities
+    list, `socnetv-cli --kernel signed` (`frustration` block) and `report-frustration` in scripts.
+
   - **Clusterizability test** (WS18, #304): for an undirected signed network, tells whether it
     splits into exactly two factions, friendly inside and hostile between (the strong theorem of
     structural balance), and lists each node's faction. Unlike the triad balance ratio it looks at

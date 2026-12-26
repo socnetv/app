@@ -135,12 +135,21 @@ outside the repo that links the CLI's objects.
   per-node faction value cleanly (see #304's note above) — revisit once #304's faction data
   exists, since that's the piece that actually makes a real layout (e.g. positioning by faction)
   feasible.
-- **Frustration index** — if a network *isn't* fully balanced, the minimum number of ties that
-  would need to be flipped/removed to make it balanced. Deliberately **not** part of #304: this is
-  an NP-hard optimization problem, a different algorithm class entirely (needs an LP/ILP solver,
-  not a graph walk) from the polynomial-time yes/no clusterizability check above. Parked as a
-  future WS11 algorithm-addition candidate, referencing #304, not scoped or filed yet.
-- **Weighted/graded balance measures** beyond the classic ±1 sign model (e.g. degree-of-imbalance
-  metrics beyond the simple balance ratio) — not ruled out permanently, just not filed yet.
+- ~~**Frustration index**~~ — **done (2026-12-26).** The minimum number of ties that disagree with a
+  split into two sides (equivalently, to remove or re-sign to reach balance). NP-hard, and no
+  LP/ILP solver is available, so: exact search over all splits of each component's 2-core up to 28
+  actors (Gray-code enumeration, parallel; about 0.15 s at 28 in an optimized build), seeded
+  simulated annealing beyond that, reported as an upper bound. Also the **weighted** index (sum of
+  |w| of the disagreeing ties) and the degree of balance (1 - index/ties, and the weighted
+  counterpart) - the graded measure this list used to call unfiled. Stores a best split per actor
+  (`GraphVertex::bestSplit()`), the source for the faction coloring/layout of #307. Verification:
+  brute force over all splits on 300 random networks (directed, weighted, conflicted pairs): all
+  agree on the index, the weighted index, the pair count and the total weight, and each reported
+  split realises its index; the heuristic matched the exact search on 30 of 30 random networks of
+  14-27 actors, and on a 2000-actor, 14093-tie network with planted sign flips it stayed at or
+  below the number planted (50 -> 50, 300 -> 294, 1500 -> 1355) in about 0.13 s. Fixture
+  `Signed_Undir_N8_Frustration` (index 3, weighted 3 of total 33) in the golden and io-roundtrip
+  suites; the heuristic path has no golden file, since an annealing result may differ by platform.
+  A walk/spectral balance measure (matrix exponential) is not planned.
 
 Each phase gets its own issue once actually scoped, per this repo's usual discipline.

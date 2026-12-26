@@ -192,6 +192,20 @@ itself and the results are the classical ones. Pairs are collected in sorted ord
 derived from the view is reproducible. A new signed algorithm should take this struct, not read
 `hasEdgeTo()` pair by pair: that is how directed networks stay handled in one place.
 
+`Graph::graphFrustration()` (`graph_frustration.cpp`) runs `computeFrustration()`
+(`signed_frustration.{h,cpp}`, no Graph dependency: it takes a `SignedSemigraph`). Per connected
+component: a 2-colouring walk (balanced means cost 0 at any size); else the 2-core (leaves peeled,
+they never add cost) is searched **exactly** if it has at most `kFrustrationExactLimit` (28) actors
+- Gray-code enumeration of the 2^(n-1) splits, cost updated in O(degree), cut into 64 chunks run
+with QtConcurrent; about 0.15 s at 28 actors in an optimized build, and each extra actor doubles it
+- else by seeded simulated annealing (fixed seed, so repeatable), which gives an **upper bound**
+(`FrustrationResult::exact` is false). The plain and the weighted (|w| costs) index are searched
+separately. The best split is stored per actor in `GraphVertex::bestSplit()` (unlike `faction()`,
+defined for networks that are not clusterizable), labelled so each component's first actor is on
+side 0. Conflicted pairs and negative loops are not in the index: every split disagrees with them.
+Verified against a brute-force search on 300 random networks (directed, weighted, with conflicts)
+and, for the heuristic, against the exact search on 30 random networks and planted-flip networks.
+
 `Graph::graphStructuralBalance()` fills `structuralBalanceCounts` (6 buckets: `+++ ++- +-- ---
 open undefined`) from an n x n byte table of the view; `graphClusterizability()` is a BFS
 2-colouring of the view. `graphSignedConflictedPairs()` and `graphSignedNegativeLoops()` expose what
