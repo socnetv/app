@@ -446,6 +446,7 @@ void Graph::clear(const QString &reason)
     structuralBalanceCounts.clear();
     m_signedConflictedPairs.clear();
     m_signedNegativeLoops = 0;
+    m_frustration = FrustrationResult();
     m_progressCanceled = false;
     m_negativeWeightsRefused = false;
     m_negativeCycleDetected = false;

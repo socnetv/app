@@ -100,6 +100,7 @@ HEADERS += src/mainwindow.h \
     src/graph/io/format_detect.h \
     src/graph/io/text_decode.h \
     src/graph/clustering/signed_semigraph.h \
+    src/graph/clustering/signed_frustration.h \
     src/graph/io/open_options.h \
     src/graph/io/open_preview.h \
     src/graph/io/graph_parse_sink_graph.h \
@@ -231,6 +232,8 @@ SOURCES += src/main.cpp \
     src/graph/clustering/graph_triad_census.cpp \
     src/graph/clustering/graph_structural_balance.cpp \
     src/graph/clustering/signed_semigraph.cpp \
+    src/graph/clustering/signed_frustration.cpp \
+    src/graph/clustering/graph_frustration.cpp \
     src/graph/clustering/graph_clustering_coefficients.cpp \
     src/graph/clustering/graph_clustering_hierarchical.cpp \
     src/graph/similarity/graph_similarity_matrices.cpp \

@@ -223,6 +223,13 @@ public:
     void setFaction (const int &f) { m_faction=f; }
     int faction() { return m_faction; }
 
+    /* Side (0 or 1) of a best two-faction split of a signed network (WS18 frustration index) -
+       the split that disagrees with the fewest ties. Only meaningful after
+       Graph::graphFrustration() returned true; unlike faction(), defined for networks that are
+       not clusterizable too. */
+    void setBestSplit (const int &s) { m_bestSplit=s; }
+    int bestSplit() { return m_bestSplit; }
+
     void setDistanceSum (const qreal &c) { m_distanceSum = c; }
     qreal distanceSum () { return m_distanceSum; }
     void setCC (const qreal &c){ m_CC=c;}		/* sets vertex Closeness Centrality*/
@@ -324,6 +331,7 @@ private:
     qreal m_DC, m_SDC, m_DP, m_SDP, m_CC, m_SCC, m_BC, m_SBC, m_IRCC, m_SIRCC, m_SC, m_SSC;
     qreal m_signedDegreePos, m_signedDegreeNeg, m_signedDegreeRatio, m_signedDegreeNet;
     int m_faction = 0;
+    int m_bestSplit = 0;
     qreal m_PC, m_SPC, m_SIC, m_IC, m_SPRC, m_PRC;
     qreal m_PP, m_SPP, m_EVC, m_SEVC;
     qreal m_KC, m_SKC, m_BPC, m_SBPC;

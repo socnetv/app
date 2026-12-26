@@ -37,6 +37,7 @@
 #include "graph/filters/filter_condition.h"
 #include "graph/filters/filter_spec.h"
 #include "graph/filters/graph_query.h"
+#include "graph/clustering/signed_frustration.h"
 #include "graphvertex.h"
 #include "matrix.h"
 #include "parser.h"
@@ -1433,6 +1434,15 @@ public:
     // one without also storing and correctly reading back the actual outcome.
     bool hasCalculatedClusterizability() const { return calculatedClusterizability; }
 
+    // --- Frustration index (WS18): how far a signed network is from balance ---
+    // Computes the smallest number of ties (and the smallest summed tie size) that disagree with a
+    // split of the actors into two sides, and stores the best split on GraphVertex::bestSplit().
+    // Exact up to kFrustrationExactLimit actors per component core, an upper bound beyond that
+    // (see signed_frustration.h). Refuses (returns false) on a network with no negative tie, or
+    // when canceled. Like graphClusterizability(), recompute on every call, never cache.
+    bool graphFrustration();
+    const FrustrationResult &graphFrustrationResult() const { return m_frustration; }
+
     //	void eccentr_JordanCenter();    // TODO
 
     /* LAYOUTS */
@@ -1652,6 +1662,7 @@ private:
     QList<int> structuralBalanceCounts; // structural balance bucket counts (+++/++-/+--/---/open/undefined)
     QList<QPair<int, int>> m_signedConflictedPairs; // see graphSignedConflictedPairs()
     int m_signedNegativeLoops = 0;                   // see graphSignedNegativeLoops()
+    FrustrationResult m_frustration;                 // see graphFrustration()
 
     QList<int> m_verticesList;
     QList<int> m_verticesIsolatedList;
