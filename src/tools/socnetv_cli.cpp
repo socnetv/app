@@ -14,6 +14,7 @@
 #include "graph.h"
 #include "graph/io/format_registry.h"
 #include "graph/io/format_detect.h"
+#include "graph/io/open_options.h"
 #include "tools/headless_graph_loader.h"
 
 #include "tools/cli/cli_common.h"
@@ -78,7 +79,7 @@ int main(int argc, char *argv[])
     QCommandLineOption fileOpt(QStringList() << "i" << "input", "Input network file path.", "path");
     QCommandLineOption typeOpt(QStringList() << "f" << "format",
                                "File type, as a number: " + SocNetV::IO::fileTypeNumbersHelp() + ". Default 1 (GraphML).", "int", "1");
-    QCommandLineOption delimOpt(QStringList() << "d" << "delim", "Delimiter.", "str", " ");
+    QCommandLineOption delimOpt(QStringList() << "d" << "delim", "Delimiter of an adjacency matrix or edge list: space (space or tab), tab, comma, semicolon, pipe, or the text itself.", "str", " ");
     QCommandLineOption twoModeOpt(QStringList() << "m" << "two-mode", "Two-mode int.", "int", "0");
     QCommandLineOption labelsOpt(QStringList() << "l" << "labels", "Adjacency has labels (0/1).", "int", "0");
 
@@ -328,6 +329,11 @@ int main(int argc, char *argv[])
     }
     cfg.inputPath = cli.value(fileOpt);
     cfg.delimiter = cli.value(delimOpt);
+    {
+        QString named;
+        if (SocNetV::IO::delimiterFromName(cfg.delimiter, &named))
+            cfg.delimiter = named; // "tab", "comma", ...: the same names as --delimiter of the app
+    }
 
     int hasLabelsRaw = 0, computeCentralitiesRaw = 0, considerWeightsRaw = 0,
         inverseWeightsRaw = 0, dropIsolatesRaw = 0, benchRunsRaw = 0, walksLength = 0;

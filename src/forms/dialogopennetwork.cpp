@@ -62,10 +62,20 @@ int pageFor(int fileType)
     }
 }
 
+// Fills a column delimiter list: space or tab, tab, comma, semicolon, pipe and a custom text. Its tool tip
+// explains the two whitespace entries and the trailing delimiter pitfall (#302, #315).
 void fillDelimiterCombo(QComboBox *combo)
 {
-    // "Space or tab" is one entry until #315 is fixed: a tab already reads as a space.
+    const QString help = QObject::tr("How the columns of a row are separated.\n"
+                                     "Space or tab: any run of spaces or tabs separates two columns, so a cell cannot be empty.\n"
+                                     "Tab: each tab starts a column, and an empty cell is kept.\n"
+                                     "A delimiter at the start or the end of a row adds an empty column: "
+                                     "every row must have one, or none.");
+    combo->setToolTip(help);
+    combo->setWhatsThis(help);
+    // "Space or tab" splits on runs of whitespace; "Tab" splits on each tab and keeps empty fields (#315).
     combo->addItem(QObject::tr("Space or tab"), QStringLiteral(" "));
+    combo->addItem(QObject::tr("Tab"), QStringLiteral("\t"));
     combo->addItem(QObject::tr("Comma"), QStringLiteral(","));
     combo->addItem(QObject::tr("Semicolon"), QStringLiteral(";"));
     combo->addItem(QObject::tr("Pipe"), QStringLiteral("|"));
@@ -351,7 +361,7 @@ void DialogOpenNetwork::loadRememberedOptions(int fileType)
     // What detection is certain of beats what was remembered.
     QString delimiter = s.value(key + QStringLiteral("delimiter"), QStringLiteral(" ")).toString();
     if (m_detected.delimiterCertain && !m_detected.delimiter.isNull())
-        delimiter = m_detected.delimiter.isSpace() ? QStringLiteral(" ") : QString(m_detected.delimiter);
+        delimiter = (m_detected.delimiter.isSpace() && m_detected.delimiter != QLatin1Char('\t')) ? QStringLiteral(" ") : QString(m_detected.delimiter);
     setDelimiter(m_adjDelimiterCombo, m_adjDelimiterEdit, delimiter);
     setDelimiter(m_listDelimiterCombo, m_listDelimiterEdit, delimiter);
 

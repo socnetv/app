@@ -48,7 +48,11 @@ using namespace std;
  * name othername 1
  * othername somename 2
  * ...
-
+ *
+ * Rows are split with SocNetV::IO::splitRow(): a tab delimiter keeps empty fields, and a row with an empty
+ * field, or without exactly 3 fields, is rejected, with a hint if the row starts or ends with the
+ * delimiter (#302, #315).
+ *
  * @param rawData
  * @param cfg Parse configuration; not used here. The column delimiter is the member `delimiter`,
  *            set from `cfg.delim`.
@@ -69,7 +73,7 @@ bool Parser::parseAsEdgeListWeighted(const QByteArray &rawData, const ParseConfi
     // (if nodesWithLabels == true) or by their actual number in the file (if nodesWithLabels == false).
     priority_queue<Actor, vector<Actor>, CompareActors> nodeQ;
     QHash<QString, qreal> edgeList;
-    QString str, edgeKey, edgeKeyDelimiter = "====>";
+    QString str, rawLine, edgeKey, edgeKeyDelimiter = "====>";
     QStringList lineElement, edgeElement;
     // one or more digits
     QRegularExpression onlyDigitsExp("^\\d+$");
@@ -92,7 +96,8 @@ bool Parser::parseAsEdgeListWeighted(const QByteArray &rawData, const ParseConfi
 
         fileLine++;
 
-        str = ts.readLine().simplified().trimmed();
+        rawLine = ts.readLine();
+        str = rawLine.simplified().trimmed();
 
         qCDebug(lcParser) << " simplified str" << str;
 
@@ -114,7 +119,7 @@ bool Parser::parseAsEdgeListWeighted(const QByteArray &rawData, const ParseConfi
             return false;
         }
 
-        lineElement = str.split(delimiter);
+        lineElement = SocNetV::IO::splitRow(rawLine, delimiter);
 
         if (lineElement.size() != 3)
         {
@@ -122,7 +127,18 @@ bool Parser::parseAsEdgeListWeighted(const QByteArray &rawData, const ParseConfi
 
             errorMessage = tr("Not a properly EdgeList-formatted file. "
                               "Row %1 has not 3 elements as expected (i.e. source, target, weight)")
-                               .arg(fileLine);
+                               .arg(fileLine) +
+                           SocNetV::IO::delimiterEdgeHint(rawLine, delimiter);
+            return false;
+        }
+
+        if (const int emptyField = SocNetV::IO::firstEmptyField(lineElement))
+        {
+            errorMessage = tr("Not a properly EdgeList-formatted file. "
+                              "Row %1 has an empty field (field %2).")
+                               .arg(fileLine)
+                               .arg(emptyField) +
+                           SocNetV::IO::delimiterEdgeHint(rawLine, delimiter);
             return false;
         }
 
@@ -160,7 +176,8 @@ bool Parser::parseAsEdgeListWeighted(const QByteArray &rawData, const ParseConfi
 
     while (!ts.atEnd())
     {
-        str = ts.readLine();
+        rawLine = ts.readLine();
+        str = rawLine;
 
         qCDebug(lcParser) << " str" << str;
 
@@ -170,7 +187,7 @@ bool Parser::parseAsEdgeListWeighted(const QByteArray &rawData, const ParseConfi
         if (isComment(str))
             continue;
 
-        lineElement = str.split(delimiter);
+        lineElement = SocNetV::IO::splitRow(rawLine, delimiter);
 
         edge_source = lineElement[0];
         edge_target = lineElement[1];
@@ -369,6 +386,9 @@ bool Parser::parseAsEdgeListWeighted(const QByteArray &rawData, const ParseConfi
 /**
  * @brief Parses the data as simple edgelist formatted
  *
+ * Rows are split with SocNetV::IO::splitRow(): a tab delimiter keeps empty fields, and a row with an empty
+ * field is rejected, with a hint if the row starts or ends with the delimiter (#302, #315).
+ *
  * @param rawData
  * @param cfg Parse configuration; not used here. The column delimiter is the member `delimiter`,
  *            set from `cfg.delim`.
@@ -383,7 +403,7 @@ bool Parser::parseAsEdgeListSimple(const QByteArray &rawData, const ParseConfig 
     QString decodedData = SocNetV::IO::decodeText(rawData, m_textCodecName);
     QTextStream ts(&decodedData);
 
-    QString str, edgeKey, edgeKeyDelimiter = "====>";
+    QString str, rawLine, edgeKey, edgeKeyDelimiter = "====>";
     QStringList lineElement, edgeElement;
     int columnCount = 0;
     int fileLine = 0, actualLineNumber = 0;
@@ -416,7 +436,8 @@ bool Parser::parseAsEdgeListSimple(const QByteArray &rawData, const ParseConfig 
 
         fileLine++;
 
-        str = ts.readLine().simplified().trimmed();
+        rawLine = ts.readLine();
+        str = rawLine.simplified().trimmed();
 
         qCDebug(lcParser) << " line " << fileLine
                  << "\n"
@@ -440,7 +461,17 @@ bool Parser::parseAsEdgeListSimple(const QByteArray &rawData, const ParseConfig 
             return false;
         }
 
-        lineElement = str.split(delimiter);
+        lineElement = SocNetV::IO::splitRow(rawLine, delimiter);
+
+        if (const int emptyField = SocNetV::IO::firstEmptyField(lineElement))
+        {
+            errorMessage = tr("Not a properly EdgeList-formatted file. "
+                              "Row %1 has an empty field (field %2).")
+                               .arg(fileLine)
+                               .arg(emptyField) +
+                           SocNetV::IO::delimiterEdgeHint(rawLine, delimiter);
+            return false;
+        }
 
         for (QStringList::Iterator it1 = lineElement.begin(); it1 != lineElement.end(); ++it1)
         {
@@ -467,7 +498,8 @@ bool Parser::parseAsEdgeListSimple(const QByteArray &rawData, const ParseConfig 
     while (!ts.atEnd())
     {
         fileLine++;
-        str = ts.readLine();
+        rawLine = ts.readLine();
+        str = rawLine;
 
         str = str.simplified();
 
@@ -478,7 +510,7 @@ bool Parser::parseAsEdgeListSimple(const QByteArray &rawData, const ParseConfig 
         if (isComment(str))
             continue;
 
-        lineElement = str.split(delimiter);
+        lineElement = SocNetV::IO::splitRow(rawLine, delimiter);
 
         columnCount = 0;
         for (QStringList::Iterator it1 = lineElement.begin(); it1 != lineElement.end(); ++it1)

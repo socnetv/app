@@ -2130,6 +2130,30 @@
             {
                 "bom": false,
                 "candidates": [
+                    "adjacency:85",
+                    "edgelist_weighted:60",
+                    "edgelist_simple:25"
+                ],
+                "columns": 3,
+                "container": "",
+                "delimiter": "tab",
+                "delimiter_certain": true,
+                "encoding": "UTF-8",
+                "expected": "adjacency",
+                "file": "TinyAdj_Weighted_Dir_N3_Tab.adj",
+                "kind": "network",
+                "labels": false,
+                "line_ending": "LF",
+                "name": "",
+                "notes": "",
+                "ok": true,
+                "rows": 3,
+                "sample_cut": false,
+                "weak": false
+            },
+            {
+                "bom": false,
+                "candidates": [
                     "pajek:100"
                 ],
                 "columns": 0,
@@ -2925,17 +2949,17 @@
             }
         ],
         "failures": 0,
-        "files": 85
+        "files": 86
     },
     "schema": 12,
     "sweep": {
         "kinds": {
-            "empty": 85,
-            "network": 17238,
+            "empty": 86,
+            "network": 17339,
             "not-text": 393,
             "unsupported": 94
         },
-        "prefixes": 17010,
+        "prefixes": 17112,
         "random_buffers": 800,
         "unstable": 0
     },
@@ -4715,47 +4739,47 @@
     "variants": {
         "by_variant": {
             "cr": {
-                "cases": 85,
+                "cases": 86,
                 "failures": 0
             },
             "crlf": {
-                "cases": 85,
+                "cases": 86,
                 "failures": 0
             },
             "extension": {
-                "cases": 380,
+                "cases": 388,
                 "failures": 0
             },
             "utf16be": {
-                "cases": 85,
+                "cases": 86,
                 "failures": 0
             },
             "utf16be_bom": {
-                "cases": 85,
+                "cases": 86,
                 "failures": 0
             },
             "utf16le": {
-                "cases": 85,
+                "cases": 86,
                 "failures": 0
             },
             "utf16le_bom": {
-                "cases": 85,
+                "cases": 86,
                 "failures": 0
             },
             "utf32be_bom": {
-                "cases": 85,
+                "cases": 86,
                 "failures": 0
             },
             "utf32le_bom": {
-                "cases": 85,
+                "cases": 86,
                 "failures": 0
             },
             "utf8_bom": {
-                "cases": 85,
+                "cases": 86,
                 "failures": 0
             }
         },
-        "cases": 1145,
+        "cases": 1162,
         "failures": 0
     }
 }

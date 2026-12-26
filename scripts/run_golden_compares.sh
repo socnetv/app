@@ -315,6 +315,28 @@ run_case_io() {
   fi
 }
 
+# A file the parsers must refuse: the load fails (exit status 1) and its message holds the given text.
+# Usage: run_case_load_error <file> <ftype> <text the message must hold> [kernel flags...]
+run_case_load_error() {
+  local input="$1"
+  local ftype="$2"
+  local expect="$3"
+  shift 3
+
+  echo "==> load error: $(basename "$input")"
+  if (( UPDATE )); then
+    return
+  fi
+  local out status
+  out=$("$CLI" --kernel io_roundtrip -i "$input" -f "$ftype" "$@" 2>&1)
+  status=$?
+  if (( status == 0 )) || [[ "$out" != *"$expect"* ]]; then
+    echo "[FAIL] $(basename "$input"): expected a failed load whose message holds '$expect'"
+    echo "$out" | grep LOAD_MSG
+    FAILS=$((FAILS+1))
+  fi
+}
+
 # --- Cases (extend this list as kernels grow) ---
 
 # DISTANCE (schema v1)
@@ -679,6 +701,23 @@ run_case_io "${DATA}/TinyAdj_Weighted_Dir_N3.adj" 3 -d " " -l 0 "${BASE_IO}/Tiny
 run_case_io "${DATA}/TinyGraphML_Weighted_Dir_N3.graphml" 1 "${BASE_IO}/TinyGraphML_Weighted_Dir_N3__FT1.json"
 run_case_io "${DATA}/Padgett_Florentine_Families.paj" 2 "${BASE_IO}/Padgett_Florentine_Families__FT2_multirel.json"
 run_case_io "${DATA}/Benchmark_BA_Directed_N500_m3.paj" 2 "${BASE_IO}/Benchmark_BA_Directed_N500_m3__FT2_big.json"
+
+# Tab-delimited adjacency matrix and edge list (#315). The matrix is the weighted directed one of the
+# space-delimited case above; the edge list has labels with spaces, which only a tab can separate.
+TAB=$'\t'
+run_case_io "${DATA}/TinyAdj_Weighted_Dir_N3_Tab.adj" 3 -d "$TAB" -l 0 "${BASE_IO}/TinyAdj_Weighted_Dir_N3_Tab__FT3.json"
+run_case_prominence \
+  "${DATA}/TinyEdgeList_Weighted_Dir_N3_Tab.wlst" \
+  7 \
+  -d "$TAB" -w 1 -x 1 -k 0 \
+  "${BASE_PROM}/TinyEdgeList_Weighted_Dir_N3_Tab__PROM__V4__FT7__W1_IW1_DI0.json"
+
+# Rows the parsers refuse, with the cause named in the message (#302, #315)
+BASE_IO_ERRORS="${ROOT_DIR}/src/tools/baselines/io_errors"
+run_case_load_error "${BASE_IO_ERRORS}/Adj_TrailingComma_OneRow.adj" 3 "adds an empty field" -d "," -l 0
+run_case_load_error "${BASE_IO_ERRORS}/Adj_EmptyCell_Tab.adj" 3 "Element (2, 2) is empty" -d "$TAB" -l 0
+run_case_load_error "${BASE_IO_ERRORS}/EdgeList_EmptyTarget_Tab.wlst" 7 "has an empty field (field 2)" -d "$TAB"
+run_case_load_error "${BASE_IO_ERRORS}/EdgeList_TrailingTab_Simple.lst" 8 "adds an empty field" -d "$TAB"
 
 # GraphViz and GML round trips; GML labels with spaces, entities and a non-ASCII letter, and an edge label
 run_case_io "${DATA}/TinyGraphviz_Dir_N3.dot" 4 "${BASE_IO}/TinyGraphviz_Dir_N3__FT4.json"

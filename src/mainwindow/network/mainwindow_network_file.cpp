@@ -897,9 +897,9 @@ void MainWindow::openNetworkDirect(const SocNetV::IO::OpenRequest &request)
     {
         choices.delimiter = request.delimiter;
         if (choices.delimiter.isEmpty() && detected.delimiterCertain && !detected.delimiter.isNull() &&
-            !detected.delimiter.isSpace())
+            (!detected.delimiter.isSpace() || detected.delimiter == QLatin1Char('\t')))
             choices.delimiter = QString(detected.delimiter);
-        // An empty delimiter reads as space or tab, as everywhere else.
+        // An empty delimiter reads as space or tab, as everywhere else. A certain tab stays a tab: it keeps empty fields.
     }
     else if (!request.delimiter.isEmpty())
         qInfo() << "--delimiter applies only to adjacency matrices and edge lists; ignored.";

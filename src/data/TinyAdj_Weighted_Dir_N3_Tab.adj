@@ -1,0 +1,4 @@
+# tab-separated, weighted, non-symmetric -> directed; the delimiter is a tab
+0	2.5	0
+0	0	1.5
+3.0	0	0

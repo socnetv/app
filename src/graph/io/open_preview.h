@@ -59,6 +59,10 @@ struct OpenPreview
  * another format. Checks that need the whole file are skipped while `sampleCut` is true. A valid file
  * gives no warning.
  *
+ * Rows are split with splitRow(), as the parsers do, so a tab delimiter shows empty cells as columns.
+ * A column-count warning on a row that starts or ends with the delimiter adds a hint that the delimiter
+ * adds an empty field (#302).
+ *
  * @param decoded   the text of the file, or of its first bytes
  * @param fileType  a FileType; only adjacency, both edge lists and two-mode are tabular
  * @param delimiter the delimiter string the parser takes; empty means a space

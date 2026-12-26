@@ -11,6 +11,7 @@
 #include "open_preview.h"
 
 #include "global.h"
+#include "text_decode.h"
 
 #include <QRegularExpression>
 
@@ -86,6 +87,8 @@ OpenPreview buildOpenPreview(const QString &decoded, int fileType, const QString
     int firstRagged = 0;
     int firstRaggedLine = 0;
     int firstRaggedColumns = 0;
+    QString firstRaggedHint;
+    QString firstRowLine;
     int emptyFieldRows = 0;
     int firstEmptyLine = 0;
     int reservedLine = 0;
@@ -96,7 +99,10 @@ OpenPreview buildOpenPreview(const QString &decoded, int fileType, const QString
     for (int i = 0; i < lines.size(); ++i)
     {
         const int fileLine = i + 1;
-        const QString s = lines.at(i).simplified();
+        QString rawLine = lines.at(i);
+        if (rawLine.endsWith(QLatin1Char('\r')))
+            rawLine.chop(1);
+        const QString s = rawLine.simplified();
 
         if (!firstContentLine && !s.isEmpty())
         {
@@ -104,9 +110,9 @@ OpenPreview buildOpenPreview(const QString &decoded, int fileType, const QString
             if (adjacency && hasLabels && s.startsWith(QLatin1Char('#')))
             {
                 labelsLineSeen = true;
-                QString names = s;
-                names.remove(QRegularExpression(QStringLiteral("^#\\s*")));
-                p.labels = names.split(delim);
+                QString names = rawLine;
+                names.remove(QRegularExpression(QStringLiteral("^\\s*#[ ]*")));
+                p.labels = splitRow(names, delim);
             }
         }
 
@@ -118,11 +124,14 @@ OpenPreview buildOpenPreview(const QString &decoded, int fileType, const QString
 
         ++dataRow;
         const QStringList cells = twoMode ? (s.contains(QLatin1Char(',')) ? s.split(QLatin1Char(',')) : s.split(QLatin1Char(' ')))
-                                          : s.split(delim);
+                                          : splitRow(rawLine, delim);
         const int columns = int(cells.size());
 
         if (dataRow == 1)
+        {
             firstColumns = columns;
+            firstRowLine = rawLine;
+        }
         else if (columns != firstColumns && (adjacency || twoMode))
         {
             ++raggedRows;
@@ -131,6 +140,9 @@ OpenPreview buildOpenPreview(const QString &decoded, int fileType, const QString
                 firstRagged = dataRow;
                 firstRaggedLine = fileLine;
                 firstRaggedColumns = columns;
+                firstRaggedHint = delimiterEdgeHint(rawLine, delim);
+                if (firstRaggedHint.isEmpty())
+                    firstRaggedHint = delimiterEdgeHint(firstRowLine, delim);
             }
         }
 
@@ -142,6 +154,9 @@ OpenPreview buildOpenPreview(const QString &decoded, int fileType, const QString
                 firstRagged = dataRow;
                 firstRaggedLine = fileLine;
                 firstRaggedColumns = columns;
+                firstRaggedHint = delimiterEdgeHint(rawLine, delim);
+                if (firstRaggedHint.isEmpty())
+                    firstRaggedHint = delimiterEdgeHint(firstRowLine, delim);
             }
         }
         else if (simple && columns < 2)
@@ -152,6 +167,9 @@ OpenPreview buildOpenPreview(const QString &decoded, int fileType, const QString
                 firstRagged = dataRow;
                 firstRaggedLine = fileLine;
                 firstRaggedColumns = columns;
+                firstRaggedHint = delimiterEdgeHint(rawLine, delim);
+                if (firstRaggedHint.isEmpty())
+                    firstRaggedHint = delimiterEdgeHint(firstRowLine, delim);
             }
         }
 
@@ -200,15 +218,15 @@ OpenPreview buildOpenPreview(const QString &decoded, int fileType, const QString
         if (weighted)
             p.warnings << QStringLiteral("Row %1 (line %2) has %3 columns, not 3 (source, target, weight)%4.")
                               .arg(firstRagged).arg(firstRaggedLine).arg(firstRaggedColumns)
-                              .arg(raggedRows > 1 ? QStringLiteral("; %1 rows in all").arg(raggedRows) : QString());
+                              .arg(raggedRows > 1 ? QStringLiteral("; %1 rows in all").arg(raggedRows) : QString()) + firstRaggedHint;
         else if (simple)
             p.warnings << QStringLiteral("Row %1 (line %2) has %3 column, fewer than 2 (source, target)%4.")
                               .arg(firstRagged).arg(firstRaggedLine).arg(firstRaggedColumns)
-                              .arg(raggedRows > 1 ? QStringLiteral("; %1 rows in all").arg(raggedRows) : QString());
+                              .arg(raggedRows > 1 ? QStringLiteral("; %1 rows in all").arg(raggedRows) : QString()) + firstRaggedHint;
         else
             p.warnings << QStringLiteral("Row %1 (line %2) has %3 columns, row 1 has %4: not a rectangular table%5.")
                               .arg(firstRagged).arg(firstRaggedLine).arg(firstRaggedColumns).arg(firstColumns)
-                              .arg(raggedRows > 1 ? QStringLiteral("; %1 rows in all").arg(raggedRows) : QString());
+                              .arg(raggedRows > 1 ? QStringLiteral("; %1 rows in all").arg(raggedRows) : QString()) + firstRaggedHint;
     }
 
     if (emptyFieldRows)

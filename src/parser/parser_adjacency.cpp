@@ -106,6 +106,8 @@ bool Parser::parseAsAdjacency(const QByteArray &rawData, const ParseConfig &cfg)
  * Checks for reserved keywords, row consistency, and appropriate delimiters in the first 11 rows.
  * Parsing is aborted immediately if any issue is encountered.
  * @param rawData Raw input data as QByteArray.
+ * Rows are split with SocNetV::IO::splitRow(): a tab delimiter keeps empty fields. A wrong field count
+ * on a row that starts or ends with the delimiter adds a hint to the error (#302).
  * @param delimiter Delimiter used to split rows and columns.
  * @return true if the file format is valid, false otherwise.
  */
@@ -114,14 +116,15 @@ bool Parser::validateAndInitialize(const QByteArray &rawData, const QString &del
     QString decodedData = SocNetV::IO::decodeText(rawData, m_textCodecName);
     QTextStream ts(&decodedData);
 
-    QString str;
+    QString str, rawLine, firstRowLine;
 
     int fileLine = 0, actualLineNumber = 0, lastCount = 0;
 
     while (actualLineNumber < 11 && !ts.atEnd())
     {
         fileLine++;
-        str = ts.readLine().simplified().trimmed();
+        rawLine = ts.readLine();
+        str = rawLine.simplified().trimmed();
 
         // Check for reserved keywords to ensure the file is adjacency-formatted.
         if (containsReservedKeywords(str))
@@ -139,8 +142,9 @@ bool Parser::validateAndInitialize(const QByteArray &rawData, const QString &del
             // Get node labels from first line, if `sm_has_labels` is true.
             if (fileLine == 1 && sm_has_labels)
             {
-                str.remove(QRegularExpression("^#\\s*")); // Removes '#' and any trailing spaces
-                nodeLabels = str.split(delimiter);
+                // Removes '#' and the spaces after it. A tab-delimited line keeps its tabs, and with them its empty labels.
+                rawLine.remove(QRegularExpression("^\\s*#[ ]*"));
+                nodeLabels = SocNetV::IO::splitRow(rawLine, delimiter);
                 if (nodeLabels.isEmpty())
                 {
                     errorMessage = tr("Invalid Adjacency-formatted file. "
@@ -155,20 +159,27 @@ bool Parser::validateAndInitialize(const QByteArray &rawData, const QString &del
         }
 
         actualLineNumber++;
-        int colCount = str.split(delimiter).size();
+        const int colCount = SocNetV::IO::splitRow(rawLine, delimiter).size();
 
         // Ensure that all rows have consistent column counts.
         if ((colCount != lastCount && actualLineNumber > 1) || (colCount < actualLineNumber))
         {
+            // Either this row or the first one may be the row with the extra delimiter.
+            QString hint = SocNetV::IO::delimiterEdgeHint(rawLine, delimiter);
+            if (hint.isEmpty())
+                hint = SocNetV::IO::delimiterEdgeHint(firstRowLine, delimiter);
             errorMessage = tr("Invalid Adjacency-formatted file. "
                               "Row %1 at line %2 has a different number of elements (%3) than expected (%4). Parsing aborted.")
                                .arg(actualLineNumber)
                                .arg(fileLine)
                                .arg(colCount)
-                               .arg(lastCount);
+                               .arg(lastCount) +
+                           hint;
             return false;
         }
 
+        if (actualLineNumber == 1)
+            firstRowLine = rawLine;
         lastCount = colCount;
     }
 
@@ -195,20 +206,22 @@ void Parser::resetCounters()
  * Uses `nodeLabels` to assign labels to nodes if provided.
  * Parsing is aborted immediately if any issue is encountered.
  * @param ts QTextStream of the decoded adjacency matrix file.
+ * Rows are split with SocNetV::IO::splitRow(): a tab delimiter keeps empty fields, which createEdgesForRow() rejects.
  * @param delimiter Delimiter used to split rows and columns.
  * @param nodeLabels List of node labels (optional). If empty, numeric labels are used.
  * @return true if the nodes and edges are successfully created, false otherwise.
  */
 bool Parser::doParseAdjacency(QTextStream &ts, const QString &delimiter, const QStringList &nodeLabels)
 {
-    QString str;
+    QString str, rawLine;
     QStringList currentRow;
     int fileLine = 0, actualLineNumber = 0;
 
     while (!ts.atEnd())
     {
         fileLine++;
-        str = ts.readLine().simplified().trimmed();
+        rawLine = ts.readLine();
+        str = rawLine.simplified().trimmed();
 
         // Skip comment lines but count them for accurate line tracking.
         if (isComment(str))
@@ -218,7 +231,7 @@ bool Parser::doParseAdjacency(QTextStream &ts, const QString &delimiter, const Q
         }
 
         actualLineNumber++;
-        currentRow = str.split(delimiter);
+        currentRow = SocNetV::IO::splitRow(rawLine, delimiter);
 
         if (actualLineNumber == 1)
         {
@@ -249,7 +262,8 @@ bool Parser::doParseAdjacency(QTextStream &ts, const QString &delimiter, const Q
                               "Not a NxN matrix. Row %1 declares %2 edges. Expected: %3. Parsing aborted.")
                                .arg(actualLineNumber)
                                .arg(currentRow.size())
-                               .arg(totalNodes);
+                               .arg(totalNodes) +
+                           SocNetV::IO::delimiterEdgeHint(rawLine, delimiter);
             return false;
         }
 
@@ -288,7 +302,7 @@ void Parser::createNodeWithDefaults(int nodeIndex, const QString &label)
 /**
  * Iterates through a row of the adjacency matrix to create edges.
  * Emits a signal for each non-zero weight to create an edge between nodes.
- * Parsing is aborted immediately if any invalid data is encountered.
+ * Parsing is aborted immediately if any invalid data is encountered; an empty cell has its own message.
  * @param currentRow The adjacency matrix row being processed.
  * @param rowIndex The index of the row (source node for edges).
  * @return true if edges are successfully created, false otherwise.
@@ -306,11 +320,17 @@ bool Parser::createEdgesForRow(const QStringList &currentRow, int rowIndex)
         // Abort if a matrix element cannot be converted to a number.
         if (!conversionOK)
         {
-            errorMessage = tr("Error reading Adjacency-formatted file. "
-                              "Element (%1, %2) contains invalid data ('%3'). Parsing aborted.")
-                               .arg(rowIndex)
-                               .arg(colIndex)
-                               .arg(edgeStr);
+            if (edgeStr.trimmed().isEmpty())
+                errorMessage = tr("Error reading Adjacency-formatted file. "
+                                  "Element (%1, %2) is empty: a matrix cell needs a value, 0 for no tie. Parsing aborted.")
+                                   .arg(rowIndex)
+                                   .arg(colIndex);
+            else
+                errorMessage = tr("Error reading Adjacency-formatted file. "
+                                  "Element (%1, %2) contains invalid data ('%3'). Parsing aborted.")
+                                   .arg(rowIndex)
+                                   .arg(colIndex)
+                                   .arg(edgeStr);
             return false;
         }
 

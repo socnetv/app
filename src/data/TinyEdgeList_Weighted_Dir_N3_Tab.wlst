@@ -1,0 +1,4 @@
+# Format: source<TAB>target<TAB>weight; the labels hold spaces, so only a tab can separate the fields
+New York	Boston	2.5
+Boston	San Diego	1.5
+San Diego	New York	3.0

@@ -58,13 +58,13 @@ QString validFormatArguments();
 
 /**
  * @brief Reads a --delimiter argument into the delimiter string the parsers take: "space" (space or
- *        tab; the parsers read it as a space), "comma", "semicolon", "pipe", case-insensitive; any other
- *        non-empty text is the delimiter itself.
+ *        tab; the parsers read it as a space), "tab" (one tab; empty fields are kept), "comma",
+ *        "semicolon", "pipe", case-insensitive; any other non-empty text is the delimiter itself.
  * @return false only for an empty argument.
  */
 bool delimiterFromName(const QString &text, QString *delimiter);
 
-/// The named delimiters, for the error text: "space, comma, semicolon, pipe, or the delimiter itself".
+/// The named delimiters, for the error text: "space, tab, comma, semicolon, pipe, or the delimiter itself".
 QString validDelimiterNames();
 
 /**

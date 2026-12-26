@@ -1,6 +1,6 @@
 /**
  * @file text_decode.h
- * @brief Declares decodeText() and the list of text encodings the file dialogs offer (WS8).
+ * @brief Declares decodeText(), the list of text encodings the file dialogs offer, and splitRow() (WS8).
  * @author Dimitris B. Kalamaras
  * @copyright
  *   Copyright (C) 2005-2026 by Dimitris B. Kalamaras.
@@ -42,5 +42,10 @@ bool isKnownTextEncoding(const QString &codecName);
  *        alphabetical order.
  */
 QStringList availableTextEncodings();
+
+QStringList splitRow(const QString &rawLine, const QString &delimiter);
+bool delimiterKeepsEmptyFields(const QString &delimiter);
+int firstEmptyField(const QStringList &fields);
+QString delimiterEdgeHint(const QString &rawLine, const QString &delimiter);
 
 } // namespace SocNetV::IO

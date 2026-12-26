@@ -629,7 +629,7 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat, const QStrin
         struct DelimCase { const char *text; bool ok; const char *delimiter; };
         const QList<DelimCase> delimiters = {
             {"space", true, " "}, {"SPACE", true, " "}, {"comma", true, ","}, {"semicolon", true, ";"}, {"pipe", true, "|"},
-            {",", true, ","}, {";", true, ";"}, {"|", true, "|"}, {"::", true, "::"}, {"Tab", true, "Tab"}, {" ", true, " "},
+            {",", true, ","}, {";", true, ";"}, {"|", true, "|"}, {"::", true, "::"}, {"tab", true, "\t"}, {"TAB", true, "\t"}, {"\t", true, "\t"}, {" ", true, " "},
             {"", false, ""},
         };
         for (const DelimCase &c : delimiters)
@@ -638,6 +638,31 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat, const QStrin
             const bool ok = delimiterFromName(QString::fromLatin1(c.text), &delimiter);
             check(ok == c.ok && (!ok || delimiter == QString::fromLatin1(c.delimiter)),
                   QStringLiteral("delimiterFromName('%1'): ok %2, got '%3'").arg(QString::fromLatin1(c.text)).arg(ok).arg(delimiter));
+        }
+
+        // splitRow(): "space or tab" merges whitespace, a tab keeps empty fields, other delimiters read as before (#315).
+        {
+            const auto fields = [](const QString &line, const QString &delimiter) { return splitRow(line, delimiter).join(QLatin1Char('|')); };
+            check(fields(QStringLiteral("a  b\t\tc"), QStringLiteral(" ")) == QLatin1String("a|b|c"), QStringLiteral("splitRow: space or tab merges whitespace"));
+            check(fields(QStringLiteral("a  b\t\tc"), QString()) == QLatin1String("a|b|c"), QStringLiteral("splitRow: an empty delimiter is space or tab"));
+            check(fields(QStringLiteral("a\t\tb"), QStringLiteral("\t")) == QLatin1String("a||b"), QStringLiteral("splitRow: a tab keeps an empty field"));
+            check(fields(QStringLiteral("a b\tc d"), QStringLiteral("\t")) == QLatin1String("a b|c d"), QStringLiteral("splitRow: a tab keeps the spaces inside a field"));
+            check(fields(QStringLiteral("\ta\t"), QStringLiteral("\t")) == QLatin1String("|a|"), QStringLiteral("splitRow: a tab keeps the empty ends"));
+            check(fields(QStringLiteral(" 1 , 0 ,,1 "), QStringLiteral(",")) == QLatin1String("1 | 0 ||1"), QStringLiteral("splitRow: a comma reads as before"));
+            check(firstEmptyField(QStringList{QStringLiteral("a"), QString(), QString()}) == 2 && firstEmptyField(QStringList{QStringLiteral("a")}) == 0,
+                  QStringLiteral("firstEmptyField()"));
+            check(!delimiterEdgeHint(QStringLiteral("1,0,1,"), QStringLiteral(",")).isEmpty() && !delimiterEdgeHint(QStringLiteral(",1,0"), QStringLiteral(",")).isEmpty() &&
+                      !delimiterEdgeHint(QStringLiteral("1\t0\t"), QStringLiteral("\t")).isEmpty() && delimiterEdgeHint(QStringLiteral("1,0,1"), QStringLiteral(",")).isEmpty() &&
+                      delimiterEdgeHint(QStringLiteral("1 0 1 "), QStringLiteral(" ")).isEmpty(),
+                  QStringLiteral("delimiterEdgeHint()"));
+            // A tab-separated matrix with an empty cell: the preview counts the columns and flags the empty field.
+            const OpenPreview tabs = buildOpenPreview(QStringLiteral("0\t1\t0\n1\t\t1\n0\t1\t0\n"), FileType::ADJACENCY, QStringLiteral("\t"), false, false);
+            check(tabs.columns == 3 && tabs.warnings.size() == 1 && tabs.warnings.first().contains(QLatin1String("empty fields")),
+                  QStringLiteral("preview: a tab keeps the empty cell: %1").arg(tabs.warnings.join(QStringLiteral(" | "))));
+            // A trailing comma on one row only: the column count is off by one, and the warning says why.
+            const OpenPreview trailing = buildOpenPreview(QStringLiteral("0,1,0\n1,0,1,\n0,1,0\n"), FileType::ADJACENCY, QStringLiteral(","), false, false);
+            check(!trailing.warnings.isEmpty() && trailing.warnings.first().contains(QLatin1String("adds an empty field")),
+                  QStringLiteral("preview: a trailing delimiter is named: %1").arg(trailing.warnings.join(QStringLiteral(" | "))));
         }
 
         struct ModeCase { const char *text; bool ok; int mode; };
@@ -888,7 +913,7 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat, const QStrin
                 const QByteArray sample = bytes.left(DetectSampleBytes);
                 const DetectionResult d = detectFormat(sample, parts.at(0), bytes.size() > sample.size());
                 const QString decoded = decodeText(sample, isKnownTextEncoding(d.encoding) ? d.encoding : QStringLiteral("UTF-8"));
-                const QString delim = (d.delimiterCertain && !d.delimiter.isNull() && !d.delimiter.isSpace()) ? QString(d.delimiter) : QString();
+                const QString delim = (d.delimiterCertain && !d.delimiter.isNull() && (!d.delimiter.isSpace() || d.delimiter == QLatin1Char('\t'))) ? QString(d.delimiter) : QString();
                 const OpenPreview preview = buildOpenPreview(decoded, type, delim, type == FileType::ADJACENCY && d.firstLineIsLabels, bytes.size() > sample.size());
                 check(preview.warnings.isEmpty() && preview.dataRows > 0,
                       QStringLiteral("preview of %1 (%2): %3 data rows, warnings: %4").arg(parts.at(0), parts.at(1)).arg(preview.dataRows).arg(preview.warnings.join(QStringLiteral(" | "))));

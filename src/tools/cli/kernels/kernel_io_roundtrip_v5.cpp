@@ -620,7 +620,7 @@ namespace cli
                 outPath,
                 "UTF-8",
                 cfg.fileFormat,
-                cfg.delimiter,
+                QString(), // the writers separate columns with a space, whatever delimiter the input had
                 cfg.twoMode,
                 cfg.hasLabels);
             reloadMs = tReload.elapsed();

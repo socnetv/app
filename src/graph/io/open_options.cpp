@@ -62,6 +62,8 @@ bool delimiterFromName(const QString &text, QString *delimiter)
     const QString t = text.toLower();
     if (t == QLatin1String("space"))
         *delimiter = QStringLiteral(" ");
+    else if (t == QLatin1String("tab"))
+        *delimiter = QStringLiteral("\t");
     else if (t == QLatin1String("comma"))
         *delimiter = QStringLiteral(",");
     else if (t == QLatin1String("semicolon"))
@@ -75,7 +77,7 @@ bool delimiterFromName(const QString &text, QString *delimiter)
 
 QString validDelimiterNames()
 {
-    return QStringLiteral("space (space or tab), comma, semicolon, pipe, or the delimiter text itself");
+    return QStringLiteral("space (space or tab), tab, comma, semicolon, pipe, or the delimiter text itself");
 }
 
 bool twoModeFromName(const QString &text, int *mode)
