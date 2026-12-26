@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented in this file. 
 
-## [3.9] – Oct 2026
+## [3.9] – Dec 2026
 
 ### New Features
 
