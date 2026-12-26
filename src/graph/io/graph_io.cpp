@@ -19,6 +19,8 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QColor>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QRegularExpression>
 #include <QTextStream>
 #include <QDir>
@@ -302,6 +304,8 @@ void Graph::saveToFile(const QString &fileName,
     if (saved)
     {
         setModStatus(ModStatus::SavedUnchanged);
+        if (fileType != FileType::GRAPHML && !m_notes.isEmpty())
+            emit signalNotesNotSaved(m_notes.size(), fileType); // only GraphML holds the text notes
     }
     else
     {
@@ -870,7 +874,9 @@ bool Graph::saveToGMLFormat(const QString &fileName, const ExportOptions &option
 /**
  * @brief Saves the current graph to a GraphML-formatted file
  *
- * The network name is the graph's name and the canvas size is the current one.
+ * The network name is the graph's name and the canvas size is the current one. The text notes (#22) are
+ * written as `<data key="d60">` elements, one JSON object each (text, relative x and y, size, color), in
+ * the first `<graph>` element, under a key declared `for="graph"`.
  *
  * @param fileName Destination file path.
  * @param options  saveZeroWeightEdges: also write the edges of weight 0.
@@ -1080,6 +1086,14 @@ bool Graph::saveToGraphMLFormat(const QString &fileName, const ExportOptions &op
         }
     }
 
+    // The text notes of the network (#22): one graph-level key; each note is a data element with a JSON object.
+    if (!m_notes.isEmpty())
+    {
+        outText << "  <key id=\"d60\" for=\"graph\" attr.name=\"note\" attr.type=\"string\"> \n"
+                   "    <default></default> \n"
+                   "  </key> \n";
+    }
+
     VList::const_iterator it;
     VList::const_iterator jt;
     QString relationName;
@@ -1098,6 +1112,23 @@ bool Graph::saveToGraphMLFormat(const QString &fileName, const ExportOptions &op
             outText << "  <graph id=\""
                     << ((relations() == 1) ? networkName : relationName)
                     << "\" edgedefault=\"directed\"> \n";
+
+        // The notes belong to the network, not to a relation: they are written once, in the first graph element.
+        if (i == 0)
+        {
+            for (const GraphNote &note : m_notes)
+            {
+                QJsonObject o;
+                o.insert(QStringLiteral("text"), note.text);
+                o.insert(QStringLiteral("x"), note.pos.x() / maxWidth);
+                o.insert(QStringLiteral("y"), note.pos.y() / maxHeight);
+                o.insert(QStringLiteral("size"), note.fontSize);
+                o.insert(QStringLiteral("color"), note.color);
+                outText << "    <data key=\"d60\">"
+                        << htmlEscaped(QString::fromUtf8(QJsonDocument(o).toJson(QJsonDocument::Compact)))
+                        << "</data>\n";
+            }
+        }
 
         qCDebug(lcGraphIO) << "writing nodes data...";
         for (it = m_graph.cbegin(); it != m_graph.cend(); ++it)

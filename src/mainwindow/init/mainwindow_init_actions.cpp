@@ -555,6 +555,22 @@ void MainWindow::initActions()
 
     connect(editNodeAddAct, SIGNAL(triggered()), this, SLOT(slotEditNodeAdd()));
 
+    editNoteAddAct = new QAction(tr("Add Text Note..."), this);
+    editNoteAddAct->setStatusTip(tr("Add a piece of text anywhere on the canvas, e.g. a title or a remark about part of the network."));
+    editNoteAddAct->setToolTip(
+        tr("Add a text note to the canvas.\n\n"
+           "A note is free text, not a node: it is not counted in any statistic, measure or layout."));
+    editNoteAddAct->setWhatsThis(
+        tr("Add Text Note\n\n"
+           "Adds a piece of text, of one or more lines, to the middle of the visible canvas. Use it for a title, "
+           "or for a remark about a part of the network. You can also right-click an empty spot of the canvas "
+           "and choose Add Text Note Here.\n\n"
+           "Drag a note to move it. Double-click it to edit the text in place (Escape drops the change, "
+           "Ctrl+Return keeps it), or right-click it to edit in a dialog, change the size or color, or delete it.\n\n"
+           "A note is not a node: it is not counted in the number of nodes, and no measure, layout or report "
+           "sees it. Notes are saved with the network in GraphML files; the other formats cannot hold them."));
+    connect(editNoteAddAct, &QAction::triggered, this, &MainWindow::slotEditNoteAdd);
+
     editNodeRemoveAct = new QAction(QIcon(":/images/node_remove_48px.svg"), tr("Remove Node"), this);
     editNodeRemoveAct->setShortcut(Qt::CTRL | Qt::ALT | Qt::Key_Period);
     // Single key shortcuts with backspace or del do no work in Mac http://goo.gl/7hz7Dx

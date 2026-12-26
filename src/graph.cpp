@@ -445,6 +445,8 @@ void Graph::clear(const QString &reason)
     calculatedClusterizability = false;
     structuralBalanceCounts.clear();
     m_signedConflictedPairs.clear();
+    m_notes.clear();
+    m_noteNextId = 1;
     m_signedNegativeLoops = 0;
     m_frustration = FrustrationResult();
     m_progressCanceled = false;

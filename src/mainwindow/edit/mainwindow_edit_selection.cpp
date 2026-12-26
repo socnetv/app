@@ -86,14 +86,13 @@ void MainWindow::slotEditDragModeScroll(bool checked)
  * - When multiple nodes are selected: offers Remove + structural transforms (clique, star, …).
  * - When any nodes or edges are selected (≥ 1 total): offers "Edit Selection in Data Table",
  *   "Set property on selected nodes…", and/or "Set property on selected edges…".
- * - Always offers Add Node, Add Edge, and the Options sub-menu.
+ * - Always offers Add Node, Add Edge, Add Text Note Here (at the click), and the Options sub-menu.
  *
- * @param mPos  The canvas position where the right-click occurred (unused — menu is shown
- *              at cursor position via QCursor::pos()).
+ * @param mPos  The canvas position where the right-click occurred. The menu is shown at the
+ *              cursor position via QCursor::pos(); mPos is where "Add text note here" puts the note.
  */
 void MainWindow::slotEditOpenContextMenu(const QPointF &mPos)
 {
-    Q_UNUSED(mPos);
     QMenu *contextMenu = new QMenu(" Menu", this);
     Q_CHECK_PTR(contextMenu); // displays "out of memory" if needed
 
@@ -144,6 +143,9 @@ void MainWindow::slotEditOpenContextMenu(const QPointF &mPos)
     contextMenu->addAction(editNodeAddAct);
     contextMenu->addSeparator();
     contextMenu->addAction(editEdgeAddAct);
+    contextMenu->addSeparator();
+    contextMenu->addAction(tr("Add Text Note Here..."), this, [this, mPos]()
+                           { slotEditNoteAddAt(mPos); });
     contextMenu->addSeparator();
 
     QMenu *options = new QMenu("Options", this);

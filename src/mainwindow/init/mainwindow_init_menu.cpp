@@ -203,6 +203,9 @@ void MainWindow::initMenuBar()
     //   transformNodes2EdgesAct->addTo (editMenu);
 
     editMenu->addSeparator();
+    editMenu->addAction(editNoteAddAct);
+
+    editMenu->addSeparator();
     filterMenu = new QMenu(tr("Filter..."));
     filterMenu->setIcon(QIcon(":/images/filter_list_48px.svg"));
     editMenu->addMenu(filterMenu);

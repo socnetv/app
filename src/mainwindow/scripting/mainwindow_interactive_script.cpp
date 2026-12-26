@@ -64,7 +64,7 @@ void MainWindow::runInteractiveScript(const QString &scriptPath)
  *   direct, blocking call on this (GUI) thread, no cross-thread queuing involved - genuinely done
  *   by the time the call returns, so advancing immediately afterward is correct as-is.
  * - **Single-step dispatch** (`relation`, `erdos`, `erdos-m`, `save`, `add-node`, `add-edge`,
- *   `add-relation`, `click-node`, `move`): the work is handed over via
+ *   `add-relation`, `click-node`, `move`, `add-note`, `edit-note`, `delete-note`): the work is handed over via
  *   `QMetaObject::invokeMethod(activeGraph, lambda, Qt::QueuedConnection)` - "queue this lambda to
  *   run on activeGraph's thread, whenever that thread is free." `invokeMethod()` only *queues* the
  *   job and returns immediately - it does not wait for the lambda to finish. `BENCH` logging AND
@@ -1411,6 +1411,60 @@ void MainWindow::processNextInteractiveCommand()
                     << "elapsed_ms=" << timer.elapsed();
             // Advance only after this queued lambda actually finishes on graphThread - see the
             // matching comment on 'erdos' above for why (a reproducible crash otherwise).
+            QMetaObject::invokeMethod(this, &MainWindow::processNextInteractiveCommand, Qt::QueuedConnection);
+        }, Qt::QueuedConnection);
+    }
+    else if (line.startsWith("add-note ") || line.startsWith("edit-note ") || line.startsWith("delete-note "))
+    {
+        // add-note <x> <y> <text>   - Edit > Add Text Note, at a canvas position, without its dialog
+        // edit-note <id> <text>     - replaces the text of a note
+        // delete-note <id>          - deletes a note
+        // In <text>, "\n" is a line break. A note is not a node: N and E in the log line do not change.
+        const QString command = line.section(' ', 0, 0);
+        const QString args = line.section(' ', 1).trimmed();
+        QString text;
+        int id = 0;
+        double x = 0, y = 0;
+        bool ok = false;
+        if (command == "add-note")
+        {
+            bool xOk = false, yOk = false;
+            x = args.section(' ', 0, 0).toDouble(&xOk);
+            y = args.section(' ', 1, 1).toDouble(&yOk);
+            text = args.section(' ', 2);
+            ok = xOk && yOk && !text.isEmpty();
+        }
+        else if (command == "edit-note")
+        {
+            id = args.section(' ', 0, 0).toInt(&ok);
+            text = args.section(' ', 1);
+            ok = ok && !text.isEmpty();
+        }
+        else
+        {
+            id = args.toInt(&ok);
+        }
+        if (!ok)
+        {
+            qWarning() << "Malformed" << command << "command, skipping:" << line;
+            processNextInteractiveCommand();
+            return;
+        }
+        text.replace(QStringLiteral("\\n"), QStringLiteral("\n"));
+        QMetaObject::invokeMethod(activeGraph, [this, command, id, x, y, text]() {
+            QElapsedTimer timer;
+            timer.start();
+            bool done = true;
+            if (command == "add-note")
+                activeGraph->noteAdd(text, QPointF(x, y));
+            else if (command == "edit-note")
+                done = activeGraph->noteSetText(id, text);
+            else
+                done = activeGraph->noteRemove(id);
+            if (!done)
+                qWarning() << command << ": no note with id" << id;
+            qInfo() << "BENCH" << command << "notes=" << activeGraph->noteCount() << "N=" << activeNodes()
+                    << "E=" << activeEdges() << "elapsed_ms=" << timer.elapsed();
             QMetaObject::invokeMethod(this, &MainWindow::processNextInteractiveCommand, Qt::QueuedConnection);
         }, Qt::QueuedConnection);
     }

@@ -38,6 +38,7 @@ class GraphicsEdge;
 class GraphicsNodeNumber;
 class GraphicsNodeLabel;
 class GraphicsGuide;
+class GraphicsNote;
 class GraphicsEdgeWeight;
 class GraphicsEdgeLabel;
 
@@ -124,6 +125,12 @@ public slots:
                   const int &labelSize,
                   const int &labelDistance);
     void removeNode(const int &nodeNum);
+
+    /** Text notes (#22): draw, update or erase the item of a note of the Graph */
+    void drawNote(const int &id, const QString &text, const QPointF &pos, const int &fontSize, const QString &color);
+    void updateNote(const int &id, const QString &text, const QPointF &pos, const int &fontSize, const QString &color);
+    void removeNote(const int &id);
+
     void setNodeVisibility(const int &nodeNum, const bool &toggle );	//Called from Graph via MW
     void setNodeClicked(GraphicsNode *);
     void moveNode(const int &num, const qreal &x, const qreal &y);
@@ -237,6 +244,15 @@ signals:
     /** @brief Right-click on empty canvas space, at scene position p; MW opens the general context menu. */
     void openContextMenu(const QPointF p);
 
+    /** @brief Text notes (#22): the user moved, edited, restyled or asked to edit in a dialog or delete a note.
+     *  The MainWindow passes them to the Graph, which sends the result back through drawNote(), updateNote()
+     *  and removeNote(). */
+    void userNoteMoved(const int &id, const QPointF &pos);
+    void userNoteTextEdited(const int &id, const QString &text);
+    void userNoteStyleChanged(const int &id, const int &fontSize, const QString &color);
+    void userNoteEditDialogRequested(const int &id);
+    void userNoteDeleteRequested(const int &id);
+
     /** @brief One node from the current selection finished being dragged to a new position
      *  (nodeNumber, x, y); emitted once per selected node on mouse release. */
     void userNodeMoved(const int &, const int &, const int &);
@@ -293,6 +309,7 @@ private:
     bool m_edgesBezier;
     QTimer m_resizeTimer;
     QList<GraphicsGuide *> m_guides;
+    QHash<int, GraphicsNote *> m_noteItems; // the items of the text notes, by note id (#22)
     GraphicsNode *firstDoubleClickedNode, *secondDoubleClickedNode;
     GraphicsNode *markedEdgeSource;
     GraphicsNode *markedEdgeTarget;

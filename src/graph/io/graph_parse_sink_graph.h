@@ -69,6 +69,7 @@ namespace SocNetV::IO
                             QHash<QString,QString>()) override;
 
         void removeDummyNode(int num) override;
+        void createNote(const QString &text, const QPointF &pos, const int &fontSize, const QString &color) override;
 
         void fileLoaded(const int &fileType,
                         const QString &fileName,

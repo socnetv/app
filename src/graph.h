@@ -39,6 +39,7 @@
 #include "graph/filters/graph_query.h"
 #include "graph/clustering/signed_frustration.h"
 #include "graphvertex.h"
+#include "graph/core/graph_note.h"
 #include "matrix.h"
 #include "parser.h"
 #include "webcrawler.h"
@@ -350,6 +351,13 @@ signals:
     // signal to GW to erase a node
     void signalRemoveNode(int);
 
+    /** Text notes (#22): to GW to draw, change or erase one */
+    void signalNoteDraw(const int &id, const QString &text, const QPointF &pos, const int &fontSize, const QString &color);
+    void signalNoteUpdate(const int &id, const QString &text, const QPointF &pos, const int &fontSize, const QString &color);
+    void signalNoteRemove(const int &id);
+    /** A network with text notes was saved in a format that cannot hold them (#22): how many notes were left out */
+    void signalNotesNotSaved(const int &count, const int &fileType);
+
     // signal GW to draw an edge
     void signalDrawEdge(const int &v1,
                         const int &v2,
@@ -440,6 +448,7 @@ public:
         VertexMetadata = 2,
         EdgeMetadata = 3,
         VertexPositions = 4,
+        Notes = 5, ///< a text note was added, changed, moved or removed: unsaved, but no computation is invalidated
         MajorChanges = 10,
         VertexCount = 11,
         EdgeCount = 12,
@@ -1419,6 +1428,18 @@ public:
     // last graphStructuralBalance()/graphClusterizability() run. Neither kind can be balanced by
     // any split into factions. Always empty/0 on an undirected network.
     const QList<QPair<int, int>> &graphSignedConflictedPairs() const { return m_signedConflictedPairs; }
+
+    /** Text notes (#22): free-floating text on the canvas. Not vertices: no count, measure or layout sees them. */
+    int noteAdd(const QString &text, const QPointF &pos, const int &fontSize = 14,
+                const QString &color = QStringLiteral("#000000"), const bool &markModified = true);
+    bool noteSetText(const int &id, const QString &text);
+    bool noteSetPos(const int &id, const QPointF &pos);
+    bool noteSetStyle(const int &id, const int &fontSize, const QString &color);
+    bool noteRemove(const int &id);
+    void notesClear();
+    int noteCount() const { return int(m_notes.size()); }
+    const QList<GraphNote> &notes() const { return m_notes; }
+    const GraphNote *noteById(const int &id) const;
     int graphSignedNegativeLoops() const { return m_signedNegativeLoops; }
 
     bool graphClusterizability();
@@ -1668,6 +1689,8 @@ private:
     QList<int> triadTypeFreqs; // stores triad type frequencies
     QList<int> structuralBalanceCounts; // structural balance bucket counts (+++/++-/+--/---/open/undefined)
     QList<QPair<int, int>> m_signedConflictedPairs; // see graphSignedConflictedPairs()
+    QList<GraphNote> m_notes;                       // text notes, apart from the vertices (#22)
+    int m_noteNextId = 1;
     int m_signedNegativeLoops = 0;                   // see graphSignedNegativeLoops()
     FrustrationResult m_frustration;                 // see graphFrustration()
 

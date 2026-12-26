@@ -13,6 +13,8 @@
  * @see https://socnetv.org
  */
 
+#include <QJsonDocument>
+#include <QJsonObject>
 #include "parser.h"
 #include "global.h"
 #include "graph/io/text_decode.h"
@@ -645,7 +647,9 @@ void Parser::endGraphMLElementEdge(QXmlStreamReader &xml)
 /**
  * @brief Reads data for edges and nodes
  *
- * called at a data element (usually nested inside a node or an edge element)
+ * called at a data element (usually nested inside a node or an edge element). A data element of a key
+ * declared `for="graph"` with `attr.name="note"` is a text note of the network (#22): a JSON object
+ * with `text`, relative `x` and `y`, `size` and `color`, passed to the sink's createNote().
  *
  * @param xml
  */
@@ -686,6 +690,21 @@ void Parser::readGraphMLElementData(QXmlStreamReader &xml)
             return;
         }
     }
+    if (keyFor.value(key_id) == "graph" && key_name == "note")
+    {
+        // A text note of the network (#22): a JSON object with the text, relative x and y, size and color.
+        const QJsonObject o = QJsonDocument::fromJson(key_value.toUtf8()).object();
+        if (!o.isEmpty() && m_parseSink)
+        {
+            m_parseSink->createNote(o.value(QStringLiteral("text")).toString(),
+                                    QPointF(o.value(QStringLiteral("x")).toDouble() * gwWidth,
+                                            o.value(QStringLiteral("y")).toDouble() * gwHeight),
+                                    o.value(QStringLiteral("size")).toInt(14),
+                                    o.value(QStringLiteral("color")).toString(QStringLiteral("#000000")));
+        }
+        return;
+    }
+
     if (keyFor.value(key_id) == "node")
     {
 

@@ -749,6 +749,55 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat, const QStrin
             check(!load(bad, writeGml(QStringLiteral("open.gml"), "graph [ node [ id 1 ]")).ok, QStringLiteral("GML: an open list is refused"));
         }
 
+        // Text notes (#22): kept in the Graph apart from the nodes, saved in GraphML, and never counted as nodes or ties.
+        {
+            QTemporaryDir noteDir;
+            check(noteDir.isValid(), QStringLiteral("could not create a temporary directory for notes"));
+            Graph g;
+            const QString basePath = noteDir.path() + QStringLiteral("/base.gml");
+            {
+                QFile f(basePath);
+                if (f.open(QIODevice::WriteOnly))
+                    f.write("graph [ node [ id 1 label \"A\" ] node [ id 2 label \"B\" ] node [ id 3 label \"C\" ] edge [ source 1 target 2 ] ]");
+            }
+            check(loadGraphHeadless(g, basePath, "UTF-8", FileType::GML, QString(), 0, false).ok, QStringLiteral("notes: base network loads"));
+            const int nodesBefore = g.vertices();
+            const int tiesBefore = g.edgesEnabled();
+            const qreal densityBefore = g.graphDensity();
+
+            const int id1 = g.noteAdd(QStringLiteral("Title\nsecond \"line\" & <b>"), QPointF(120, 40), 20, QStringLiteral("#ff0000"));
+            const int id2 = g.noteAdd(QStringLiteral("Remark"), QPointF(250, 250));
+            check(id1 > 0 && id2 > id1 && g.noteCount() == 2, QStringLiteral("notes: added"));
+            check(g.vertices() == nodesBefore && g.edgesEnabled() == tiesBefore && qFuzzyCompare(g.graphDensity(), densityBefore),
+                  QStringLiteral("notes: do not change the node count, the tie count or the density"));
+            check(g.noteSetText(id2, QStringLiteral("Changed")) && g.noteSetPos(id2, QPointF(260, 240)) && g.noteSetStyle(id2, 3, QStringLiteral("#00ff00")),
+                  QStringLiteral("notes: edit"));
+            check(g.noteById(id2) && g.noteById(id2)->fontSize == 6, QStringLiteral("notes: font size is kept within 6..200"));
+            check(!g.noteSetText(9999, QStringLiteral("x")) && !g.noteRemove(9999), QStringLiteral("notes: an unknown id is refused"));
+
+            const QString path = noteDir.path() + QStringLiteral("/notes.graphml");
+            g.saveToFile(path, FileType::GRAPHML, true, false);
+            Graph g2;
+            const HeadlessLoadResult r = loadGraphHeadless(g2, path, "UTF-8", FileType::GRAPHML, QString(), 0, false);
+            check(r.ok && r.totalNodes == 3 && r.tiesGraph == 1, QStringLiteral("notes: GraphML loads with the same nodes and ties: %1").arg(r.message));
+            check(g2.noteCount() == 2, QStringLiteral("notes: both come back, got %1").arg(g2.noteCount()));
+            if (g2.noteCount() == 2)
+            {
+                const GraphNote *n1 = g2.noteById(g2.notes().at(0).id);
+                const GraphNote *n2 = g2.noteById(g2.notes().at(1).id);
+                check(n1->text == QStringLiteral("Title\nsecond \"line\" & <b>") && n1->fontSize == 20 && n1->color == QLatin1String("#ff0000"),
+                      QStringLiteral("notes: text with a line break, quotes and markup, size and color survive"));
+                check(qAbs(n1->pos.x() - 120) < 1 && qAbs(n1->pos.y() - 40) < 1 && qAbs(n2->pos.x() - 260) < 1 && qAbs(n2->pos.y() - 240) < 1,
+                      QStringLiteral("notes: positions survive, got (%1,%2) (%3,%4)").arg(n1->pos.x()).arg(n1->pos.y()).arg(n2->pos.x()).arg(n2->pos.y()));
+                check(g2.vertices() == nodesBefore && qFuzzyCompare(g2.graphDensity(), densityBefore), QStringLiteral("notes: density after loading"));
+            }
+            g2.clear();
+            check(g2.noteCount() == 0, QStringLiteral("notes: clear() drops them"));
+            check(g.noteRemove(id1) && g.noteCount() == 1, QStringLiteral("notes: remove"));
+            g.notesClear();
+            check(g.noteCount() == 0 && g.vertices() == nodesBefore, QStringLiteral("notes: notesClear leaves the nodes"));
+        }
+
         struct ModeCase { const char *text; bool ok; int mode; };
         const QList<ModeCase> modes = {
             {"bipartite", true, 1}, {"1", true, 1}, {"person", true, 2}, {"2", true, 2}, {"event", true, 3}, {"3", true, 3},

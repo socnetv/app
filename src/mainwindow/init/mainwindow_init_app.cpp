@@ -325,6 +325,17 @@ void MainWindow::initSignalSlots()
     connect(activeGraph, &Graph::signalRemoveNode,
             graphicsWidget, &GraphicsWidget::removeNode);
 
+    // Text notes (#22): the Graph holds them, the canvas draws them
+    connect(activeGraph, &Graph::signalNoteDraw, graphicsWidget, &GraphicsWidget::drawNote);
+    connect(activeGraph, &Graph::signalNoteUpdate, graphicsWidget, &GraphicsWidget::updateNote);
+    connect(activeGraph, &Graph::signalNoteRemove, graphicsWidget, &GraphicsWidget::removeNote);
+    connect(activeGraph, &Graph::signalNotesNotSaved, this, &MainWindow::slotNotesNotSaved);
+    connect(graphicsWidget, &GraphicsWidget::userNoteMoved, this, &MainWindow::slotEditNoteMoved);
+    connect(graphicsWidget, &GraphicsWidget::userNoteTextEdited, this, &MainWindow::slotEditNoteTextEdited);
+    connect(graphicsWidget, &GraphicsWidget::userNoteStyleChanged, this, &MainWindow::slotEditNoteStyleChanged);
+    connect(graphicsWidget, &GraphicsWidget::userNoteEditDialogRequested, this, &MainWindow::slotEditNoteEditDialog);
+    connect(graphicsWidget, &GraphicsWidget::userNoteDeleteRequested, this, &MainWindow::slotEditNoteDelete);
+
     connect(activeGraph, &Graph::setVertexVisibility,
             graphicsWidget, &GraphicsWidget::setNodeVisibility);
 

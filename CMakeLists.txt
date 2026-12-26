@@ -120,6 +120,7 @@ set(GRAPH_SOURCES
     src/graph/io/open_options.cpp
     src/graph/io/open_preview.cpp
     src/graph/io/gml_tree.cpp
+    src/graph/core/graph_notes.cpp
     src/graph/io/graph_parse_sink_graph.cpp
     src/graph/io/table_export.cpp
     src/graph/io/table_import.cpp
@@ -185,6 +186,7 @@ set(MAINWINDOW_SOURCES
     src/mainwindow/network/mainwindow_network_web.cpp
     src/mainwindow/network/mainwindow_network_view.cpp
     src/mainwindow/edit/mainwindow_edit_node.cpp
+    src/mainwindow/edit/mainwindow_edit_note.cpp
     src/mainwindow/edit/mainwindow_edit_edge.cpp
     src/mainwindow/edit/mainwindow_edit_selection.cpp
     src/mainwindow/edit/mainwindow_edit_relation.cpp
@@ -286,6 +288,7 @@ set(SOURCES
     src/graphicsedgeweight.cpp 
     src/graphicsedgelabel.cpp 
     src/graphicsguide.cpp 
+    src/graphicsnote.cpp
     src/graphicsnode.cpp 
     src/graphicsnodelabel.cpp 
     src/graphicsnodenumber.cpp 

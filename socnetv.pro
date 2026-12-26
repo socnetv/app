@@ -82,6 +82,7 @@ HEADERS += src/mainwindow.h \
     src/graphicsedgeweight.h \
     src/graphicsedgelabel.h \
     src/graphicsguide.h \
+    src/graphicsnote.h \
     src/graphicsnode.h \
     src/graphicsnodelabel.h \
     src/graphicsnodenumber.h \
@@ -104,6 +105,7 @@ HEADERS += src/mainwindow.h \
     src/graph/io/open_options.h \
     src/graph/io/open_preview.h \
     src/graph/io/gml_tree.h \
+    src/graph/core/graph_note.h \
     src/graph/io/graph_parse_sink_graph.h \
     src/graph/io/table_export.h \
     src/graph/io/table_import.h \
@@ -157,6 +159,7 @@ SOURCES += src/main.cpp \
     src/mainwindow/network/mainwindow_network_web.cpp \
     src/mainwindow/network/mainwindow_network_view.cpp \
     src/mainwindow/edit/mainwindow_edit_node.cpp \
+    src/mainwindow/edit/mainwindow_edit_note.cpp \
     src/mainwindow/edit/mainwindow_edit_edge.cpp \
     src/mainwindow/edit/mainwindow_edit_selection.cpp \
     src/mainwindow/edit/mainwindow_edit_relation.cpp \
@@ -189,6 +192,7 @@ SOURCES += src/main.cpp \
     src/graph/io/graph_io.cpp \
     src/graph/io/format_registry.cpp \
     src/graph/io/gml_tree.cpp \
+    src/graph/core/graph_notes.cpp \
     src/graph/io/format_detect.cpp \
     src/graph/io/text_decode.cpp \
     src/graph/io/open_options.cpp \
@@ -261,6 +265,7 @@ SOURCES += src/main.cpp \
     src/graphicsedgeweight.cpp \
     src/graphicsedgelabel.cpp \
     src/graphicsguide.cpp \
+    src/graphicsnote.cpp \
     src/graphicsnode.cpp \
     src/graphicsnodelabel.cpp \
     src/graphicsnodenumber.cpp \

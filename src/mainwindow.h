@@ -337,6 +337,16 @@ public slots:
     void slotEditNodePosition(const int &nodeNumber, const int &x, const int &y);
     void slotEditNodeAdd();
 
+    // Text notes (#22)
+    void slotEditNoteAdd();
+    void slotEditNoteAddAt(const QPointF &pos);
+    void slotEditNoteEditDialog(const int &id);
+    void slotEditNoteMoved(const int &id, const QPointF &pos);
+    void slotEditNoteTextEdited(const int &id, const QString &text);
+    void slotEditNoteStyleChanged(const int &id, const int &fontSize, const QString &color);
+    void slotEditNoteDelete(const int &id);
+    void slotNotesNotSaved(const int &count, const int &fileType);
+
     void slotEditNodeFindDialog();
     void slotEditNodeFind(const QStringList &nodeList,
                           const QString &searchType,
@@ -774,6 +784,7 @@ private:
     QAction *editNodeSelectedToStarAct, *editNodeSelectedToCycleAct;
     QAction *editNodeSelectedToLineAct, *editNodeSelectedToCliqueAct;
     QAction *editNodeFindAct,*editNodeAddAct, *editNodeRemoveAct;
+    QAction *editNoteAddAct;
     QAction *editNodePropertiesAct;
     QAction *editNodeEditSelectionInTableAct;
     QAction *editNodeSetPropertyForSelectionAct;

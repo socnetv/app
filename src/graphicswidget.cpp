@@ -37,6 +37,7 @@
 #include "graphicsnodenumber.h"
 #include "graphicsnodelabel.h"
 #include "graphicsguide.h"
+#include "graphicsnote.h"
 #include "graphicsedgeweight.h"
 #include "graphicsedgelabel.h"
 
@@ -242,6 +243,7 @@ void GraphicsWidget::clear() {
     // scene()->clear() already deleted any guide items; just drop the now-dangling
     // pointers rather than calling clearGuides(), which would delete them again.
     m_guides.clear();
+    m_noteItems.clear(); // the same: scene()->clear() deleted the items of the text notes
     m_curRelation=0;
     clickedEdge=0;
     firstDoubleClickedNode=0;
@@ -1350,6 +1352,64 @@ void GraphicsWidget::addGuideHLine(const double &y0){
 
 
 /**
+ * @brief Draws the item of a text note (#22), when the Graph has added a note.
+ *
+ * The item reports what the user does to it (move, edited text, color or size, delete, edit in a dialog) through
+ * the user-note signals, which MainWindow passes to the Graph. A note with an id that is already drawn is updated.
+ *
+ * @param id       the note id
+ * @param text     the text
+ * @param pos      the position of the top-left corner, in canvas coordinates
+ * @param fontSize the font size in points
+ * @param color    the text color
+ */
+void GraphicsWidget::drawNote(const int &id, const QString &text, const QPointF &pos, const int &fontSize, const QString &color)
+{
+    if (m_noteItems.contains(id))
+    {
+        updateNote(id, text, pos, fontSize, color);
+        return;
+    }
+    GraphicsNote *item = new GraphicsNote(id, text, pos, fontSize, color);
+    scene()->addItem(item);
+    m_noteItems.insert(id, item);
+    connect(item, &GraphicsNote::moved, this, &GraphicsWidget::userNoteMoved);
+    connect(item, &GraphicsNote::textCommitted, this, &GraphicsWidget::userNoteTextEdited);
+    connect(item, &GraphicsNote::styleChanged, this, &GraphicsWidget::userNoteStyleChanged);
+    connect(item, &GraphicsNote::editDialogRequested, this, &GraphicsWidget::userNoteEditDialogRequested);
+    connect(item, &GraphicsNote::deleteRequested, this, &GraphicsWidget::userNoteDeleteRequested);
+}
+
+/**
+ * @brief Changes the item of a text note (#22) to what the Graph holds. The item does not report this change back.
+ *
+ * @param id       the note id
+ * @param text     the text
+ * @param pos      the position of the top-left corner, in canvas coordinates
+ * @param fontSize the font size in points
+ * @param color    the text color
+ */
+void GraphicsWidget::updateNote(const int &id, const QString &text, const QPointF &pos, const int &fontSize, const QString &color)
+{
+    if (GraphicsNote *item = m_noteItems.value(id, nullptr))
+        item->apply(text, pos, fontSize, color);
+}
+
+/**
+ * @brief Erases the item of a text note (#22), when the Graph has removed the note.
+ *
+ * @param id the note id
+ */
+void GraphicsWidget::removeNote(const int &id)
+{
+    if (GraphicsNote *item = m_noteItems.take(id))
+    {
+        scene()->removeItem(item);
+        item->deleteLater(); // it may be the sender of the signal that led here
+    }
+}
+
+/**
  * @brief Removes and deletes all guide items previously added via
  * addGuideCircle()/addGuideHLine(), without scanning the scene.
  *
@@ -1480,6 +1540,11 @@ void GraphicsWidget::mouseDoubleClickEvent ( QMouseEvent * e ) {
                 return;
             }
             else if ( (*item).type() == TypeLabel){
+                QGraphicsView::mouseDoubleClickEvent(e);
+                return;
+            }
+            else if ( (*item).type() == TypeNote){
+                // a double-click on a text note edits it in place; it does not create a node
                 QGraphicsView::mouseDoubleClickEvent(e);
                 return;
             }

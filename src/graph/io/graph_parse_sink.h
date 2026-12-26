@@ -80,6 +80,16 @@ namespace SocNetV::IO
         // Mirrors: Parser::removeDummyNode(int)
         virtual void removeDummyNode(int num) = 0;
 
+        // A text note of the network (#22). Only GraphML carries notes; a sink that has no use for them
+        // ignores the call.
+        virtual void createNote(const QString &text, const QPointF &pos, const int &fontSize, const QString &color)
+        {
+            Q_UNUSED(text);
+            Q_UNUSED(pos);
+            Q_UNUSED(fontSize);
+            Q_UNUSED(color);
+        }
+
         // Mirrors: Parser::signalFileLoaded(...)
         virtual void fileLoaded(const int &fileType,
                                 const QString &fileName,

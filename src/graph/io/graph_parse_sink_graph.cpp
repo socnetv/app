@@ -103,6 +103,11 @@ namespace SocNetV::IO
         m_graph.vertexRemoveDummyNode(num);
     }
 
+    void GraphParseSinkGraph::createNote(const QString &text, const QPointF &pos, const int &fontSize, const QString &color)
+    {
+        m_graph.noteAdd(text, pos, fontSize, color, false);
+    }
+
     void GraphParseSinkGraph::fileLoaded(const int &fileType,
                                          const QString &fileName,
                                          const QString &netName,
