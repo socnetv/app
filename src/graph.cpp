@@ -443,6 +443,9 @@ void Graph::clear(const QString &reason)
     calculatedTriad = false;
     calculatedStructuralBalance = false;
     calculatedClusterizability = false;
+    structuralBalanceCounts.clear();
+    m_signedConflictedPairs.clear();
+    m_signedNegativeLoops = 0;
     m_progressCanceled = false;
     m_negativeWeightsRefused = false;
     m_negativeCycleDetected = false;

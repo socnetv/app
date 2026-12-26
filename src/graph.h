@@ -1405,10 +1405,19 @@ public:
     bool graphStructuralBalance();
 
     // --- Structural balance results (read-only access for CLI / reports) ---
-    // Bucket order: 0="+++" 1="++-" 2="+--" 3="---" 4="open" (fewer than 3 dyads present) -
-    // see graph_structural_balance.cpp's own doc comment.
+    // Bucket order: 0="+++" 1="++-" 2="+--" 3="---" 4="open" (fewer than 3 dyads present)
+    // 5="undefined" (all 3 dyads present, but one has ties of opposite sign in the two
+    // directions, so it has no sign; directed networks only) - see graph_structural_balance.cpp's
+    // own doc comment.
     const QList<int> &graphStructuralBalanceCounts() const { return structuralBalanceCounts; }
     bool hasCalculatedStructuralBalance() const { return calculatedStructuralBalance; }
+
+    // Pairs of actors with a positive tie one way and a negative tie the other (vertex numbers,
+    // smaller first), and the number of actors with a negative tie to themselves, as found by the
+    // last graphStructuralBalance()/graphClusterizability() run. Neither kind can be balanced by
+    // any split into factions. Always empty/0 on an undirected network.
+    const QList<QPair<int, int>> &graphSignedConflictedPairs() const { return m_signedConflictedPairs; }
+    int graphSignedNegativeLoops() const { return m_signedNegativeLoops; }
 
     bool graphClusterizability();
 
@@ -1640,7 +1649,9 @@ private:
     QList<bool> m_relationsDirected;
 
     QList<int> triadTypeFreqs; // stores triad type frequencies
-    QList<int> structuralBalanceCounts; // stores structural balance bucket counts (+++/++-/+--/---/open)
+    QList<int> structuralBalanceCounts; // structural balance bucket counts (+++/++-/+--/---/open/undefined)
+    QList<QPair<int, int>> m_signedConflictedPairs; // see graphSignedConflictedPairs()
+    int m_signedNegativeLoops = 0;                   // see graphSignedNegativeLoops()
 
     QList<int> m_verticesList;
     QList<int> m_verticesIsolatedList;

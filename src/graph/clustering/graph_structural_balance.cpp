@@ -1,7 +1,7 @@
 /**
  * @file graph_structural_balance.cpp
- * @brief Implements Heider/Cartwright-Harary structural balance classification of closed triads
- * for undirected signed graphs.
+ * @brief Implements Heider/Cartwright-Harary structural balance: the classification of closed
+ * triads and the two-faction (clusterizability) test, for signed graphs, directed or not.
  * @author Dimitris B. Kalamaras
  * @copyright
  *   Copyright (C) 2005-2026 by Dimitris B. Kalamaras.
@@ -15,46 +15,46 @@
  */
 
 #include "graph.h"
+#include "graph/clustering/signed_semigraph.h"
 #include <QtConcurrent/QtConcurrent>
 #include <QQueue>
 
 /**
- * @brief Classifies every closed triad (all 3 dyads present) of an undirected signed graph as
- * balanced or unbalanced by the product-of-signs rule (Heider/Cartwright-Harary): positive
- * product of the 3 edge signs is balanced (0 or 2 negative edges), negative product is
- * unbalanced (1 or 3 negative edges). Triples with fewer than 3 dyads present ("open") are
- * counted separately and excluded from the balance ratio, matching the classical definition,
- * which is only stated for complete (closed) triads - see e.g. R's signnet::balance_score()
- * ("triangles" method) and count_signed_triangles(), which count complete triangles only.
+ * @brief Classifies every closed triad (all 3 pairs of actors tied) of a signed network as
+ * balanced or unbalanced by the product-of-signs rule (Heider/Cartwright-Harary): a positive
+ * product of the 3 signs is balanced (0 or 2 negative ties), a negative product is unbalanced
+ * (1 or 3 negative ties). Triples with fewer than 3 pairs tied ("open") are counted separately
+ * and excluded from the balance ratio, matching the classical definition, which is only stated
+ * for complete (closed) triads - see e.g. R's signnet::balance_score() ("triangles" method) and
+ * count_signed_triangles(), which count complete triangles only.
  *
- * Undirected only: Cartwright-Harary balance theory is classically defined for undirected
- * signed graphs. Directed-graph semantics are a separate, deferred design question (#303).
+ * Directed networks (#303): balance is read on the semicycles, as Cartwright and Harary defined
+ * it for signed digraphs - the direction of a tie is ignored and each pair of actors has one
+ * sign (see SignedSemigraph, which spells out the rules). A tie in one direction, or ties in both
+ * directions with the same sign, give the pair that sign. Ties in both directions with opposite
+ * signs give it none: a triad containing such a pair is counted as "undefined" (bucket 5) and left
+ * out of the ratio, and the pair is listed by graphSignedConflictedPairs(). On an undirected
+ * network no pair is conflicted and the result is exactly the classical one.
  *
- * Signed only: also refuses on a graph with no negative-weight edge at all. Every edge would
- * implicitly be positive, so every closed triad would trivially classify as "+++"/balanced -
- * a mathematically correct but misleading 100%-balanced result for a caller with no
- * signed-network intent, not an actual finding about the network's structure. Uses
- * hasNegativeWeight() (cached O(n^2)/O(1)), same guard style as P1's negative-weight refusal.
+ * Signed only: refuses on a graph with no negative-weight tie at all. Every tie would implicitly
+ * be positive, so every closed triad would trivially classify as "+++"/balanced - a mathematically
+ * correct but misleading 100%-balanced result for a caller with no signed-network intent, not an
+ * actual finding about the network's structure. Uses hasNegativeWeight() (cached O(n^2)/O(1)),
+ * same guard style as P1's negative-weight refusal.
  *
  * Complexity: O(n^3), same shape as graphTriadCensus() - three nested loops each bounded by N,
  * parallelized the same way (QtConcurrent::blockingMap over the outer vertex loop, one
  * QAtomicInteger<int> counter per classification bucket to avoid a data race across worker
- * threads).
+ * threads). The signs are read from an n x n byte table built once from the semigraph, so a
+ * lookup costs the same on a directed and an undirected network.
  *
- * @return false if the graph is directed or has no negative-weight edge (refuses cleanly, does
- * not compute), true otherwise
+ * Results: structuralBalanceCounts (6 buckets, see graph.h), graphSignedConflictedPairs().
+ *
+ * @return false if the graph has no negative-weight tie, or the run was canceled; true otherwise
  */
 bool Graph::graphStructuralBalance()
 {
     qCDebug(lcClustering) << "Graph::graphStructuralBalance()";
-
-    if (isDirected())
-    {
-        qCDebug(lcClustering) << "Graph::graphStructuralBalance() - graph is directed, refusing. "
-                                  "Structural balance is defined for undirected signed graphs only.";
-        calculatedStructuralBalance = false;
-        return false;
-    }
 
     if (!hasNegativeWeight())
     {
@@ -73,13 +73,31 @@ bool Graph::graphStructuralBalance()
         return false;
     }
 
-    const int N = m_graph.size();
+    const SignedSemigraph sg = buildSignedSemigraph(m_graph, relationCurrent());
+    m_signedConflictedPairs = sg.conflicts;
+    m_signedNegativeLoops = sg.negativeLoops;
+
+    const int N = sg.size;
+
+    // Sign table: 0 = no tie, 1 = positive, 2 = negative, 3 = conflicted (no sign).
+    QVector<quint8> table(qint64(N) * N, 0);
+    for (int i = 0; i < N; ++i)
+        for (const SignedSemigraph::Tie &t : sg.adj.at(i))
+            table[qint64(i) * N + t.to] = (t.sign > 0) ? 1 : 2;
+    for (const QPair<int, int> &c : sg.conflicts)
+    {
+        const int a = sg.indexOf.value(c.first);
+        const int b = sg.indexOf.value(c.second);
+        table[qint64(a) * N + b] = 3;
+        table[qint64(b) * N + a] = 3;
+    }
 
     // Bucket order: 0="+++" 1="++-" 2="+--" 3="---" (sign counts along each closed triad's 3
     // dyads, canonicalized by negative-edge count so traversal order of the 3 vertices doesn't
     // matter - a triad with exactly one negative edge is always bucket 1 regardless of which of
-    // the 3 dyads that edge is). Bucket 4 = open (fewer than 3 dyads present).
-    QVector<QAtomicInteger<int>> balanceCounts(5);
+    // the 3 dyads that edge is). Bucket 4 = open (fewer than 3 dyads present). Bucket 5 =
+    // undefined (3 dyads present, one of them conflicted).
+    QVector<QAtomicInteger<int>> balanceCounts(6);
 
     QList<int> positions;
     positions.reserve(N);
@@ -87,39 +105,34 @@ bool Graph::graphStructuralBalance()
         positions.append(i);
 
     QtConcurrent::blockingMap(positions, [&](int i) {
-        GraphVertex *v1vert = m_graph.at(i);
-
         for (int j = i + 1; j < N; ++j)
         {
-            GraphVertex *v2vert = m_graph.at(j);
-            const int ver2 = v2vert->number();
-
-            const qreal w12 = v1vert->hasEdgeTo(ver2);
+            const quint8 s12 = table[qint64(i) * N + j];
 
             for (int k = j + 1; k < N; ++k)
             {
-                GraphVertex *v3vert = m_graph.at(k);
-                const int ver3 = v3vert->number();
+                const quint8 s13 = table[qint64(i) * N + k];
+                const quint8 s23 = table[qint64(j) * N + k];
 
-                const qreal w13 = v1vert->hasEdgeTo(ver3);
-                const qreal w23 = v2vert->hasEdgeTo(ver3);
-
-                const int present = (w12 != 0 ? 1 : 0) + (w13 != 0 ? 1 : 0) + (w23 != 0 ? 1 : 0);
-
-                if (present < 3)
+                if (!s12 || !s13 || !s23)
                 {
                     balanceCounts[4].fetchAndAddOrdered(1); // open
                     continue;
                 }
+                if (s12 == 3 || s13 == 3 || s23 == 3)
+                {
+                    balanceCounts[5].fetchAndAddOrdered(1); // undefined
+                    continue;
+                }
 
-                const int negCount = (w12 < 0 ? 1 : 0) + (w13 < 0 ? 1 : 0) + (w23 < 0 ? 1 : 0);
+                const int negCount = (s12 == 2 ? 1 : 0) + (s13 == 2 ? 1 : 0) + (s23 == 2 ? 1 : 0);
                 balanceCounts[negCount].fetchAndAddOrdered(1);
             } // end 3rd loop
         } // end 2nd loop
     });
 
     structuralBalanceCounts.clear();
-    for (int i = 0; i < 5; ++i)
+    for (int i = 0; i < 6; ++i)
         structuralBalanceCounts.append(balanceCounts[i].loadAcquire());
 
     calculatedStructuralBalance = true;
@@ -158,9 +171,16 @@ bool Graph::graphStructuralBalance()
  * need to change to make an unbalanced graph balanced) - that is a separate, NP-hard question
  * needing an LP/ILP solver, not a graph walk. See the WS18 roadmap doc.
  *
- * Same undirected/signed guards as graphStructuralBalance() - see its own doc comment for why.
+ * Directed networks (#303): the walk runs on the semigraph (see SignedSemigraph and
+ * graphStructuralBalance()), so the direction of a tie is ignored. A pair with a positive tie one
+ * way and a negative tie the other has no sign and no split can satisfy it, so a network with such
+ * a pair is not clusterizable; a negative tie of an actor to itself has the same effect. They are
+ * listed by graphSignedConflictedPairs() and graphSignedNegativeLoops(). Undirected networks
+ * behave as before.
  *
- * @return false if the graph is directed, has no negative-weight edge, or is not clusterizable
+ * Same signed guard as graphStructuralBalance() - see its own doc comment for why.
+ *
+ * @return false if the graph has no negative-weight edge, or is not clusterizable
  * into two factions; true if it is (in which case each GraphVertex::faction() holds its 0/1
  * assignment - same per-vertex-field convention as signedDegreePos() etc., not a parallel list
  * on Graph)
@@ -168,13 +188,6 @@ bool Graph::graphStructuralBalance()
 bool Graph::graphClusterizability()
 {
     qCDebug(lcClustering) << "Graph::graphClusterizability()";
-
-    if (isDirected())
-    {
-        qCDebug(lcClustering) << "Graph::graphClusterizability() - graph is directed, refusing.";
-        calculatedClusterizability = false;
-        return false;
-    }
 
     if (!hasNegativeWeight())
     {
@@ -184,63 +197,41 @@ bool Graph::graphClusterizability()
         return false;
     }
 
-    const int N = m_graph.size();
-    const int currentRelation = relationCurrent();
+    const SignedSemigraph sg = buildSignedSemigraph(m_graph, relationCurrent());
+    m_signedConflictedPairs = sg.conflicts;
+    m_signedNegativeLoops = sg.negativeLoops;
 
-    QHash<int, int> faction; // vertex number -> 0/1, only for visited vertices
-    faction.reserve(N);
+    // A pair with no sign, or a negative loop, cannot be satisfied by any split.
+    bool clusterizable = sg.conflicts.isEmpty() && sg.negativeLoops == 0;
 
-    bool clusterizable = true;
+    QVector<int> faction(sg.size, -1); // index -> 0/1, -1 while unvisited
 
-    for (auto startIt = m_graph.cbegin(); startIt != m_graph.cend() && clusterizable; ++startIt)
+    for (int start = 0; start < sg.size && clusterizable; ++start)
     {
-        const int startNum = (*startIt)->number();
-        if (faction.contains(startNum))
+        if (faction[start] != -1)
             continue; // already visited in an earlier component's BFS
 
-        faction[startNum] = 0;
+        faction[start] = 0;
         QQueue<int> queue;
-        queue.enqueue(startNum);
+        queue.enqueue(start);
 
         while (!queue.isEmpty() && clusterizable)
         {
-            const int uNum = queue.dequeue();
-            GraphVertex *uVert = vertexPtr(uNum);
-            const int uFaction = faction.value(uNum);
+            const int u = queue.dequeue();
 
-            // Undirected graph (guarded above) stores each tie as symmetric out-edges on both
-            // endpoints (see Graph::edgeCreate()/addOutEdge() for EdgeType::Undirected), so
-            // iterating uVert's own out-edges alone - not every other vertex in the graph -
-            // already finds every neighbor: true O(degree(u)) per dequeue, not O(N). Same single-
-            // pass pattern as graphDistancesGeodesic()'s BFS (graph_distance_facade.cpp): read
-            // relation/weight/enabled straight off the iterator instead of a second hasEdgeTo()
-            // lookup per neighbor.
-            for (auto eit = uVert->outEdges().cbegin(); eit != uVert->outEdges().cend() && clusterizable; ++eit)
+            for (const SignedSemigraph::Tie &t : sg.adj.at(u))
             {
-                if (eit.value().first != currentRelation)
-                    continue; // wrong relation
-                if (!eit.value().second.second)
-                    continue; // edge disabled
+                const int forcedFaction = (t.sign > 0) ? faction[u] : (1 - faction[u]);
 
-                const int vNum = eit.key();
-                const qreal w = eit.value().second.first;
-                if (w == 0)
-                    continue;
-
-                const int forcedFaction = (w > 0) ? uFaction : (1 - uFaction);
-
-                if (faction.contains(vNum))
+                if (faction[t.to] == -1)
                 {
-                    if (faction.value(vNum) != forcedFaction)
-                    {
-                        clusterizable = false;
-                        break;
-                    }
+                    faction[t.to] = forcedFaction;
+                    queue.enqueue(t.to);
                 }
-                else
+                else if (faction[t.to] != forcedFaction)
                 {
-                    faction[vNum] = forcedFaction;
-                    queue.enqueue(vNum);
+                    clusterizable = false;
+                    break;
                 }
             }
         }
@@ -250,8 +241,8 @@ bool Graph::graphClusterizability()
 
     if (clusterizable)
     {
-        for (auto it = m_graph.cbegin(); it != m_graph.cend(); ++it)
-            (*it)->setFaction(faction.value((*it)->number(), 0));
+        for (int i = 0; i < sg.size; ++i)
+            m_graph.at(i)->setFaction(faction[i] == -1 ? 0 : faction[i]);
     }
 
     return clusterizable;
