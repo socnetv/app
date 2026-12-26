@@ -16,40 +16,101 @@
 #include "parser.h"
 #include "global.h"
 #include "graph/io/text_decode.h"
+#include "graph/io/gml_tree.h"
 
 SOCNETV_USE_NAMESPACE
 
+#include <QColor>
+#include <QIODevice>
+#include <QTextStream>
 #include <QRegularExpression>
+#include <QSet>
 
+#include <algorithm>
+
+namespace
+{
+
+// The node shapes of the canvas that a GML `type` names. An unknown type keeps the default shape.
+QString gmlShape(const QString &type, const QString &fallback)
+{
+    const QString t = type.toLower();
+    if (t == QLatin1String("rectangle") || t == QLatin1String("roundrectangle") || t == QLatin1String("box") ||
+        t == QLatin1String("square"))
+        return QStringLiteral("box");
+    if (t == QLatin1String("ellipse") || t == QLatin1String("oval"))
+        return QStringLiteral("ellipse");
+    if (t == QLatin1String("circle") || t == QLatin1String("diamond") || t == QLatin1String("triangle") ||
+        t == QLatin1String("star"))
+        return t;
+    return fallback;
+}
+
+// A key that is not read as an attribute of a node or edge: it is structure, or has its own field.
+bool isNodeStructureKey(const QString &key)
+{
+    static const QSet<QString> keys = {QStringLiteral("id"), QStringLiteral("label"), QStringLiteral("graphics"),
+                                       QStringLiteral("labelgraphics")};
+    return keys.contains(key.toLower());
+}
+
+bool isEdgeStructureKey(const QString &key)
+{
+    static const QSet<QString> keys = {QStringLiteral("source"), QStringLiteral("target"), QStringLiteral("weight"),
+                                       QStringLiteral("value"), QStringLiteral("label"), QStringLiteral("graphics"),
+                                       QStringLiteral("labelgraphics"), QStringLiteral("directed"), QStringLiteral("id")};
+    return keys.contains(key.toLower());
+}
+
+// The coordinates of a node: `graphics [ x .. y .. ]` or `graphics [ center [ x .. y .. ] ]`.
+bool gmlNodePosition(const SocNetV::IO::GmlItem &graphics, double *x, double *y)
+{
+    const SocNetV::IO::GmlItem *gx = graphics.find(QStringLiteral("x"));
+    const SocNetV::IO::GmlItem *gy = graphics.find(QStringLiteral("y"));
+    if (!gx || !gy)
+    {
+        const SocNetV::IO::GmlItem *center = graphics.find(QStringLiteral("center"));
+        if (!center || !center->isList)
+            return false;
+        gx = center->find(QStringLiteral("x"));
+        gy = center->find(QStringLiteral("y"));
+    }
+    if (!gx || !gy || gx->isList || gy->isList)
+        return false;
+    bool okX = false, okY = false;
+    *x = gx->text.toDouble(&okX);
+    *y = gy->text.toDouble(&okY);
+    return okX && okY;
+}
+
+} // namespace
 
 /**
- * @brief Parses the data as GML formatted network.
+ * @brief Parses the data as a GML formatted network.
  *
- * This parser is line/state based. Many GML files are "compact" and place
- * multiple attributes on the same line, e.g.:
+ * The text is read into a tree of `key value` pairs by SocNetV::IO::readGmlTree(), which accepts the
+ * compact form (`node [ id 1 label "1" ]`) and the expanded one alike and reads lists it does not know
+ * like any other, so a nested block can no longer end a node or an edge early. Then the first `graph`
+ * list is read:
  *
- *   node [ id 1 label "1" ]
+ * - `directed 1` makes the network directed (otherwise undirected). Other keys of the graph (`comment`,
+ *   `creator`, `isPlanar`, ...) are ignored.
+ * - `node [ ... ]`: `id` (a non-negative integer, required), `label` (default: the id), and
+ *   `graphics [ x y type fill ]` (or `graphics [ center [ x y ] ]`): the position, the shape (rectangle,
+ *   roundrectangle, ellipse, circle, diamond, triangle, star) and the fill colour. The width, height and
+ *   outline are not read. Every other key with a plain value (`value`, `gender`, `group`, ...) becomes a
+ *   custom attribute of the node; lists such as `LabelGraphics` are skipped.
+ * - `edge [ ... ]`: `source` and `target` (non-negative integers, required), `weight` or `value`
+ *   (default 1), `label` (default "source->target"), `graphics [ fill ]` for the colour, and the
+ *   other plain keys as custom attributes of the edge.
  *
- * while others use the expanded form:
+ * Positions are scaled to fit the canvas, keeping the aspect ratio, since GML files use any units. If
+ * only some nodes have a position, the others are placed at random. A label is a GML string: the whole
+ * text between the quotes, spaces included, with the entities &quot; &amp; &lt; &gt; and &#N; decoded.
  *
- *   node [
- *     id 1
- *     label "1"
- *   ]
- *
- * To support both forms, we preprocess the decoded input into a normalized
- * stream where:
- *   - '[' and ']' become standalone lines (outside quoted strings)
- *   - each attribute becomes its own "key value" line (outside quoted strings),
- *     e.g. 'id 1 label "1"' -> 'id 1' + 'label "1"'
- *
- * We then run the existing state machine unchanged (but now it receives
- * one attribute per line).
- *
- * Also accepts both "weight" and "value" as edge weight keys.
- *
- * Node and edge labels are GML strings: the whole text between the quotes is the label, spaces
- * included, and the entities &quot; &amp; &lt; &gt; and &#N; are decoded.
+ * The first non-comment line must not hold, outside quoted text, a word reserved by another format
+ * (vertices, network, digraph, DL, list, graphml, xml), and there must be a `graph` list; otherwise the
+ * file is refused.
  *
  * @param rawData Raw file bytes.
  * @param cfg Parse configuration; not used by this format.
@@ -60,616 +121,224 @@ bool Parser::parseAsGML(const QByteArray &rawData, const ParseConfig &cfg)
     Q_UNUSED(cfg);
     qCDebug(lcParser) << "Parsing data as GML formatted...";
 
-    QString decodedData = SocNetV::IO::decodeText(rawData, m_textCodecName);
+    const QString decodedData = SocNetV::IO::decodeText(rawData, m_textCodecName);
 
-    /**
-     * @brief Returns true if ch is whitespace (space/tab/etc).
-     */
-    auto isWS = [](QChar ch) -> bool
+    // The first line of content must not belong to another format.
     {
-        return ch.isSpace();
-    };
-
-    /**
-     * @brief Tokenizes a line into tokens while respecting quoted strings.
-     *
-     * Example:
-     *   id 1 label "John Doe"
-     * becomes tokens:
-     *   ["id","1","label","\"John Doe\""]
-     *
-     * Quotes are preserved as part of the token.
-     */
-    auto tokenizeRespectQuotes = [&](const QString &line) -> QStringList
-    {
-        QStringList tokens;
-        QString cur;
-        bool inQuotes = false;
-
-        auto flush = [&]()
-        {
-            const QString t = cur.trimmed();
-            if (!t.isEmpty())
-                tokens << t;
-            cur.clear();
-        };
-
-        for (int i = 0; i < line.size(); ++i)
-        {
-            const QChar ch = line.at(i);
-
-            if (ch == '"')
-            {
-                inQuotes = !inQuotes;
-                cur.append(ch);
-                continue;
-            }
-
-            if (!inQuotes && isWS(ch))
-            {
-                flush();
-                continue;
-            }
-
-            cur.append(ch);
-        }
-        flush();
-        return tokens;
-    };
-
-    /**
-     * @brief Normalizes GML text for a line-based parser.
-     *
-     * 1) Makes '[' and ']' standalone lines (outside quoted strings).
-     * 2) Splits compact attribute runs into "key value" lines using a known-key set.
-     *
-     * This is intentionally conservative: we only split on keys we know how
-     * to parse. Unknown tokens are left as-is.
-     */
-    auto normalizeGmlForLineParser = [&](const QString &in) -> QString
-    {
-        // Keys we want to split into separate "key value" lines.
-        const QSet<QString> keys = {
-            "directed", "isplanar",
-            "id", "label",
-            "source", "target",
-            "weight", "value",
-            "graphics", "center", "type", "fill",
-            "graph", "node", "edge"};
-
-        QString out;
-        out.reserve(in.size() + 256);
-
-        // Step 1: split brackets into their own lines (outside quotes).
-        {
-            bool inQuotes = false;
-            for (int i = 0; i < in.size(); ++i)
-            {
-                const QChar ch = in.at(i);
-
-                if (ch == '"')
-                {
-                    inQuotes = !inQuotes;
-                    out.append(ch);
-                    continue;
-                }
-
-                if (!inQuotes && (ch == '[' || ch == ']'))
-                {
-                    out.append('\n');
-                    out.append(ch);
-                    out.append('\n');
-                    continue;
-                }
-
-                out.append(ch);
-            }
-        }
-
-        // Step 2: for each line, split "id 1 label "1"" into "id 1" + "label "1"" etc.
-        QString normalized;
-        normalized.reserve(out.size() + 256);
-
-        QTextStream ts(&out);
+        QString firstLines = decodedData; // shares the text; the stream only reads
+        QTextStream ts(&firstLines, QIODevice::ReadOnly);
+        int fileLine = 0;
         while (!ts.atEnd())
         {
-            QString line = ts.readLine().trimmed();
-            if (line.isEmpty())
-            {
-                normalized.append('\n');
+            ++fileLine;
+            QString str = ts.readLine().simplified();
+            if (isComment(str))
                 continue;
-            }
-
-            // Keep standalone bracket/section lines intact.
-            if (line == "[" || line == "]")
+            // Words inside a quoted string (a creator, a title) belong to the text, not to another format.
+            str.remove(QRegularExpression(QStringLiteral("\"[^\"]*\"")));
+            if (str.contains("vertices", Qt::CaseInsensitive) ||
+                str.contains("network", Qt::CaseInsensitive) ||
+                str.contains("digraph", Qt::CaseInsensitive) ||
+                str.contains("DL n", Qt::CaseInsensitive) ||
+                str == "DL" || str == "dl" ||
+                str.contains("list", Qt::CaseInsensitive) ||
+                str.contains("graphml", Qt::CaseInsensitive) ||
+                str.contains("xml", Qt::CaseInsensitive))
             {
-                normalized.append(line);
-                normalized.append('\n');
-                continue;
+                qCDebug(lcParser) << "*** Not a GML-formatted file. Aborting!!";
+                errorMessage = tr("Not an GML-formatted file. "
+                                  "Non-comment line %1 includes keywords reserved by other file formats  "
+                                  "(i.e vertices, graphml, network, digraph, DL, xml)")
+                                   .arg(fileLine);
+                return false;
             }
-
-            // Tokenize with quote awareness.
-            const QStringList toks = tokenizeRespectQuotes(line);
-            if (toks.size() <= 2)
-            {
-                // already "key value" or single keyword
-                normalized.append(line);
-                normalized.append('\n');
-                continue;
-            }
-
-            // If the line is a known section keyword (graph/node/edge/graphics), keep it alone.
-            const QString firstLower = toks.first().toLower();
-            if (firstLower == "graph" || firstLower == "node" || firstLower == "edge" || firstLower == "graphics")
-            {
-                normalized.append(toks.first());
-                normalized.append('\n');
-
-                // Remaining tokens may contain attributes on same line: split them.
-                int i = 1;
-                while (i < toks.size())
-                {
-                    const QString k = toks.at(i);
-                    const QString kLower = k.toLower();
-
-                    if (!keys.contains(kLower))
-                    {
-                        // Unknown token: keep as raw remainder and stop splitting.
-                        QString rest;
-                        for (int j = i; j < toks.size(); ++j)
-                        {
-                            if (!rest.isEmpty())
-                                rest += " ";
-                            rest += toks.at(j);
-                        }
-                        normalized.append(rest);
-                        normalized.append('\n');
-                        break;
-                    }
-
-                    // We expect "key value" pairs for attributes.
-                    if (i + 1 < toks.size())
-                    {
-                        normalized.append(k);
-                        normalized.append(' ');
-                        normalized.append(toks.at(i + 1));
-                        normalized.append('\n');
-                        i += 2;
-                    }
-                    else
-                    {
-                        // Dangling key with no value: keep as-is.
-                        normalized.append(k);
-                        normalized.append('\n');
-                        break;
-                    }
-                }
-                continue;
-            }
-
-            // Otherwise interpret as a sequence of key/value pairs: k v k v ...
-            int i = 0;
-            while (i < toks.size())
-            {
-                const QString k = toks.at(i);
-                const QString kLower = k.toLower();
-
-                if (!keys.contains(kLower))
-                {
-                    // Unknown token: keep remainder on one line.
-                    QString rest;
-                    for (int j = i; j < toks.size(); ++j)
-                    {
-                        if (!rest.isEmpty())
-                            rest += " ";
-                        rest += toks.at(j);
-                    }
-                    normalized.append(rest);
-                    normalized.append('\n');
-                    break;
-                }
-
-                if (i + 1 < toks.size())
-                {
-                    normalized.append(k);
-                    normalized.append(' ');
-                    normalized.append(toks.at(i + 1));
-                    normalized.append('\n');
-                    i += 2;
-                }
-                else
-                {
-                    normalized.append(k);
-                    normalized.append('\n');
-                    break;
-                }
-            }
+            break;
         }
+    }
 
-        return normalized;
-    };
-
-    /**
-     * @brief The value of a "key value" line as a GML string.
-     *
-     * Everything after the key is the value, so a label with spaces stays whole. A pair of double
-     * quotes around it is removed, and the entities &quot; &amp; &lt; &gt; and &#N; (decimal) are
-     * decoded. An unquoted value is returned as it is.
-     */
-    auto gmlStringValue = [](const QString &line) -> QString
+    SocNetV::IO::GmlItem root;
+    QString readError;
+    if (!SocNetV::IO::readGmlTree(decodedData, &root, &readError))
     {
-        const int space = line.indexOf(' ');
-        QString v = (space < 0) ? QString() : line.mid(space + 1).trimmed();
-        if (v.size() >= 2 && v.startsWith('"') && v.endsWith('"'))
-            v = v.mid(1, v.size() - 2);
+        errorMessage = tr("Not a proper GML-formatted file. %1.").arg(readError);
+        return false;
+    }
 
-        if (v.contains('&'))
+    const SocNetV::IO::GmlItem *graph = nullptr;
+    for (const SocNetV::IO::GmlItem &i : root.items)
+        if (i.isList && i.isKey(QStringLiteral("graph")))
         {
-            // &amp; goes last, so that "&amp;quot;" decodes to the text "&quot;".
-            static const QRegularExpression numericEntity("&#(\\d+);");
-            QString decoded;
-            int pos = 0;
-            QRegularExpressionMatchIterator it = numericEntity.globalMatch(v);
-            while (it.hasNext())
-            {
-                const QRegularExpressionMatch m = it.next();
-                decoded += v.mid(pos, m.capturedStart() - pos);
-                const uint code = m.captured(1).toUInt();
-                decoded += (code > 0 && code <= 0x10FFFF) ? QString::fromUcs4(&code, 1) : m.captured(0);
-                pos = m.capturedEnd();
-            }
-            decoded += v.mid(pos);
-            decoded.replace(QStringLiteral("&quot;"), QStringLiteral("\""));
-            decoded.replace(QStringLiteral("&lt;"), QStringLiteral("<"));
-            decoded.replace(QStringLiteral("&gt;"), QStringLiteral(">"));
-            decoded.replace(QStringLiteral("&amp;"), QStringLiteral("&"));
-            v = decoded;
+            graph = &i;
+            break;
         }
-        return v;
-    };
-
-    decodedData = normalizeGmlForLineParser(decodedData);
-    QTextStream ts(&decodedData);
-
-    QRegularExpression onlyDigitsExp("^\\d+$");
-    QStringList tempList;
-    QString str;
-    int fileLine = 0, actualLineNumber = 0;
-    bool floatOK = false;
-    bool isPlanar = false, graphKey = false, graphicsKey = false,
-         edgeKey = false, nodeKey = false, graphicsCenterKey = false;
-    Q_UNUSED(isPlanar);
+    if (!graph)
+    {
+        errorMessage = tr("Not a proper GML-formatted file. There is no graph [ ... ] list.");
+        return false;
+    }
 
     relationsList.clear();
-
-    node_id = QString();
     arrows = true;
     bezier = false;
-    edgeDirType = EdgeType::Undirected;
     totalNodes = 0;
+    totalLinks = 0;
 
-    while (!ts.atEnd())
+    const SocNetV::IO::GmlItem *directed = graph->find(QStringLiteral("directed"));
+    edgeDirType = (directed && !directed->isList && directed->text.trimmed() == QLatin1String("1")) ? EdgeType::Directed
+                                                                                                    : EdgeType::Undirected;
+
+    const QRegularExpression onlyDigits(QStringLiteral("^\\d+$"));
+
+    // The positions, to fit them to the canvas: the bounding box of the nodes that have one.
+    double minX = 0, maxX = 0, minY = 0, maxY = 0;
+    int positioned = 0, nodeCount = 0;
+    for (const SocNetV::IO::GmlItem &i : graph->items)
     {
-        floatOK = false;
-        fileContainsNodeCoords = false;
-        nodeShape = initNodeShape;
-        nodeColor = initNodeColor;
-
-        fileLine++;
-        str = ts.readLine().simplified();
-
-        qCDebug(lcParser) << "line" << fileLine << ":" << str;
-
-        if (isComment(str))
+        if (!i.isList || !i.isKey(QStringLiteral("node")))
             continue;
-
-        actualLineNumber++;
-
-        if (actualLineNumber == 1 &&
-            (str.contains("vertices", Qt::CaseInsensitive) ||
-             str.contains("network", Qt::CaseInsensitive) ||
-             str.contains("digraph", Qt::CaseInsensitive) ||
-             str.contains("DL n", Qt::CaseInsensitive) ||
-             str == "DL" || str == "dl" ||
-             str.contains("list", Qt::CaseInsensitive) ||
-             str.contains("graphml", Qt::CaseInsensitive) ||
-             str.contains("xml", Qt::CaseInsensitive)))
+        ++nodeCount;
+        const SocNetV::IO::GmlItem *g = i.find(QStringLiteral("graphics"));
+        double x = 0, y = 0;
+        if (g && g->isList && gmlNodePosition(*g, &x, &y))
         {
-            qCDebug(lcParser) << "*** Not a GML-formatted file. Aborting!!";
-            errorMessage = tr("Not an GML-formatted file. "
-                              "Non-comment line %1 includes keywords reserved by other file formats  "
-                              "(i.e vertices, graphml, network, digraph, DL, xml)")
-                               .arg(fileLine);
-            return false;
-        }
-
-        if (str.startsWith("comment", Qt::CaseInsensitive))
-            continue;
-
-        if (str.startsWith("creator", Qt::CaseInsensitive))
-            continue;
-
-        if (str.startsWith("graph", Qt::CaseInsensitive))
-        {
-            qCDebug(lcParser) << "graph description list start";
-            graphKey = true;
-            continue;
-        }
-
-        if (str.startsWith("directed", Qt::CaseInsensitive))
-        {
-            if (graphKey)
+            if (positioned == 0)
             {
-                if (str.contains("1"))
-                {
-                    qCDebug(lcParser) << "graph directed 1. A directed graph.";
-                    edgeDirType = EdgeType::Directed;
-                }
-                else
-                {
-                    qCDebug(lcParser) << "graph directed 0. An undirected graph.";
-                }
+                minX = maxX = x;
+                minY = maxY = y;
             }
-            continue;
+            minX = std::min(minX, x);
+            maxX = std::max(maxX, x);
+            minY = std::min(minY, y);
+            maxY = std::max(maxY, y);
+            ++positioned;
         }
+    }
+    // Scale and offset that map the boxes onto 90% of the canvas, centred, with one scale for both axes.
+    double scale = 1.0, offsetX = 0, offsetY = 0;
+    if (positioned > 0)
+    {
+        const double spanX = maxX - minX, spanY = maxY - minY;
+        const double w = gwWidth * 0.9, h = gwHeight * 0.9;
+        if (spanX > 0 && spanY > 0)
+            scale = std::min(w / spanX, h / spanY);
+        else if (spanX > 0)
+            scale = w / spanX;
+        else if (spanY > 0)
+            scale = h / spanY;
+        offsetX = (gwWidth - spanX * scale) / 2.0;
+        offsetY = (gwHeight - spanY * scale) / 2.0;
+    }
 
-        if (str.startsWith("isPlanar", Qt::CaseInsensitive))
-        {
-            if (graphKey)
-                isPlanar = str.contains("1");
+    for (const SocNetV::IO::GmlItem &item : graph->items)
+    {
+        if (!item.isList)
             continue;
-        }
 
-        if (str.startsWith("node", Qt::CaseInsensitive))
+        if (item.isKey(QStringLiteral("node")))
         {
-            qCDebug(lcParser) << "node description list starts";
-            nodeKey = true;
-            continue;
-        }
-
-        if (str.startsWith("id", Qt::CaseInsensitive))
-        {
-            if (nodeKey)
+            const SocNetV::IO::GmlItem *id = item.find(QStringLiteral("id"));
+            if (!id || id->isList || !id->text.contains(onlyDigits))
             {
-                totalNodes++;
-                node_id = str.split(" ", Qt::SkipEmptyParts).last();
-                if (!node_id.contains(onlyDigitsExp))
-                {
-                    errorMessage = tr("Not a proper GML-formatted file. "
-                                      "Node id tag at line %1 has non-arithmetic value.")
-                                       .arg(fileLine);
-                    return false;
-                }
-                qCDebug(lcParser) << "id description "
-                         << "This node" << totalNodes
-                         << "id" << node_id;
+                errorMessage = tr("Not a proper GML-formatted file. "
+                                  "Node id tag at line %1 has non-arithmetic value.")
+                                   .arg(id ? id->line : item.line);
+                return false;
             }
-            continue;
-        }
+            ++totalNodes;
+            const int number = id->text.toInt(nullptr, 10);
 
-        if (str.startsWith("label ", Qt::CaseInsensitive))
-        {
-            if (nodeKey)
+            const SocNetV::IO::GmlItem *labelItem = item.find(QStringLiteral("label"));
+            const QString label = (labelItem && !labelItem->isList) ? SocNetV::IO::gmlDecodeString(labelItem->text)
+                                                                    : QString::number(number);
+
+            QString shape = initNodeShape;
+            QString color = initNodeColor;
+            double x = 0, y = 0;
+            bool hasPosition = false;
+            if (const SocNetV::IO::GmlItem *g = item.find(QStringLiteral("graphics")); g && g->isList)
             {
-                nodeLabel = gmlStringValue(str);
-                qCDebug(lcParser) << "node label definition"
-                         << "node" << totalNodes
-                         << "id" << node_id
-                         << "label" << nodeLabel;
+                hasPosition = gmlNodePosition(*g, &x, &y);
+                if (const SocNetV::IO::GmlItem *t = g->find(QStringLiteral("type")); t && !t->isList)
+                    shape = gmlShape(t->text, initNodeShape);
+                if (const SocNetV::IO::GmlItem *f = g->find(QStringLiteral("fill")); f && !f->isList && QColor(f->text).isValid())
+                    color = f->text;
             }
-            else if (edgeKey)
+
+            QPointF position;
+            if (hasPosition)
+                position = QPointF(offsetX + (x - minX) * scale, offsetY + (y - minY) * scale);
+            else
+                position = QPointF(rand() % gwWidth, rand() % gwHeight);
+
+            QHash<QString, QString> attributes;
+            for (const SocNetV::IO::GmlItem &a : item.items)
+                if (!a.isList && !isNodeStructureKey(a.key))
+                    attributes.insert(a.key, SocNetV::IO::gmlDecodeString(a.text));
+
+            if (m_parseSink)
             {
-                edgeLabel = gmlStringValue(str);
-                qCDebug(lcParser) << "edge label definition"
-                         << "edge" << totalLinks
-                         << "label" << edgeLabel;
+                m_parseSink->createNode(number, initNodeSize, color, initNodeNumberColor, initNodeNumberSize, label,
+                                        initNodeLabelColor, initNodeLabelSize, position, shape, QString(), false,
+                                        attributes);
             }
-            continue;
         }
-
-        if (str.startsWith("edge ", Qt::CaseInsensitive) || str == "edge")
+        else if (item.isKey(QStringLiteral("edge")))
         {
-            qCDebug(lcParser) << "edge description list start";
-            edgeKey = true;
-            totalLinks++;
-            edgeWeight = 1.0;
-            edgeColor = "black";
-            edgeLabel.clear();
-            continue;
-        }
-
-        if (str.startsWith("source ", Qt::CaseInsensitive))
-        {
-            if (edgeKey)
+            const SocNetV::IO::GmlItem *src = item.find(QStringLiteral("source"));
+            if (!src || src->isList || !src->text.contains(onlyDigits))
             {
-                edge_source = str.split(" ", Qt::SkipEmptyParts).last();
-                if (!edge_source.contains(onlyDigitsExp))
-                {
-                    errorMessage = tr("Not a proper GML-formatted file. "
-                                      "Edge source tag at line %1 has non-arithmetic value.")
-                                       .arg(fileLine);
-                    return false;
-                }
-                source = edge_source.toInt(nullptr, 10);
-                qCDebug(lcParser) << "edge source definition"
-                         << "edge source" << edge_source;
+                errorMessage = tr("Not a proper GML-formatted file. "
+                                  "Edge source tag at line %1 has non-arithmetic value.")
+                                   .arg(src ? src->line : item.line);
+                return false;
             }
-            continue;
-        }
-
-        if (str.startsWith("target ", Qt::CaseInsensitive))
-        {
-            if (edgeKey)
+            const SocNetV::IO::GmlItem *tgt = item.find(QStringLiteral("target"));
+            if (!tgt || tgt->isList || !tgt->text.contains(onlyDigits))
             {
-                edge_target = str.split(" ", Qt::SkipEmptyParts).last();
-
-                // BUGFIX: validate edge_target, not edge_source
-                if (!edge_target.contains(onlyDigitsExp))
-                {
-                    errorMessage = tr("Not a proper GML-formatted file. "
-                                      "Edge target tag at line %1 has non-arithmetic value.")
-                                       .arg(fileLine);
-                    return false;
-                }
-
-                target = edge_target.toInt(nullptr, 10);
-                qCDebug(lcParser) << "edge target definition"
-                         << "edge target" << edge_target;
+                errorMessage = tr("Not a proper GML-formatted file. "
+                                  "Edge target tag at line %1 has non-arithmetic value.")
+                                   .arg(tgt ? tgt->line : item.line);
+                return false;
             }
-            continue;
-        }
+            ++totalLinks;
+            const int from = src->text.toInt(nullptr, 10);
+            const int to = tgt->text.toInt(nullptr, 10);
 
-        if (str.startsWith("weight ", Qt::CaseInsensitive) ||
-            str.startsWith("value ", Qt::CaseInsensitive))
-        {
-            if (edgeKey)
+            qreal weight = 1.0;
+            const SocNetV::IO::GmlItem *w = item.find(QStringLiteral("weight"));
+            if (!w)
+                w = item.find(QStringLiteral("value"));
+            if (w)
             {
-                edgeWeight = str.split(" ", Qt::SkipEmptyParts).last().toDouble(&floatOK);
-                if (!floatOK)
+                bool ok = false;
+                weight = w->isList ? 0.0 : w->text.toDouble(&ok);
+                if (!ok)
                 {
                     errorMessage = tr("Not a proper GML-formatted file. "
                                       "Edge weight tag at line %1 has an invalid value.")
-                                       .arg(fileLine);
-                    return false;
-                }
-                qCDebug(lcParser) << "edge weight definition"
-                         << "edge weight" << edgeWeight;
-            }
-            continue;
-        }
-
-        if (str.startsWith("graphics", Qt::CaseInsensitive))
-        {
-            graphicsKey = true;
-            continue;
-        }
-
-        if (str.startsWith("center", Qt::CaseInsensitive))
-        {
-            if (graphicsKey && nodeKey)
-            {
-                if (str.contains("[", Qt::CaseInsensitive))
-                {
-                    if (str.contains("]", Qt::CaseInsensitive) &&
-                        str.contains("x", Qt::CaseInsensitive) &&
-                        str.contains("y", Qt::CaseInsensitive))
-                    {
-                        str.remove("center");
-                        str.remove("[");
-                        str.remove("]");
-                        str = str.simplified();
-                        tempList = str.split(" ", Qt::SkipEmptyParts);
-                        randX = (tempList.at(1)).toFloat(&floatOK);
-                        if (!floatOK)
-                        {
-                            errorMessage = tr("Not a proper GML-formatted file. "
-                                              "Node center tag at line %1 cannot be converted to qreal.")
-                                               .arg(fileLine);
-                            return false;
-                        }
-                        randY = tempList.at(3).toFloat(&floatOK);
-                        if (!floatOK)
-                        {
-                            errorMessage = tr("Not a proper GML-formatted file. "
-                                              "Node center tag at line %1 cannot be converted to qreal.")
-                                               .arg(fileLine);
-                            return false;
-                        }
-                        fileContainsNodeCoords = true;
-                    }
-                    else
-                    {
-                        graphicsCenterKey = true;
-                    }
-                }
-            }
-            continue;
-        }
-
-        if (str.startsWith("type", Qt::CaseInsensitive))
-        {
-            if (graphicsKey && nodeKey)
-            {
-                nodeShape = str.split(" ", Qt::SkipEmptyParts).last();
-                if (nodeShape.isNull() || nodeShape.isEmpty())
-                {
-                    errorMessage = tr("Not a proper GML-formatted file. "
-                                      "Node type tag at line %1 has no value.")
-                                       .arg(fileLine);
-                    return false;
-                }
-                nodeShape.remove("\"");
-            }
-            continue;
-        }
-
-        if (str.startsWith("fill", Qt::CaseInsensitive))
-        {
-            if (graphicsKey && nodeKey)
-            {
-                nodeColor = str.split(" ", Qt::SkipEmptyParts).last();
-                if (nodeColor.isNull() || nodeColor.isEmpty())
-                {
-                    errorMessage = tr("Not a proper GML-formatted file. "
-                                      "Node fill tag at line %1 has no value.")
-                                       .arg(fileLine);
+                                       .arg(w->line);
                     return false;
                 }
             }
-            continue;
-        }
 
-        if (str.startsWith("]", Qt::CaseInsensitive))
-        {
-            if (nodeKey && graphicsKey && graphicsCenterKey)
-            {
-                graphicsCenterKey = false;
-                continue;
-            }
-            else if (graphicsKey)
-            {
-                graphicsKey = false;
-                continue;
-            }
-            else if (nodeKey && !graphicsKey)
-            {
-                nodeKey = false;
-                if (!fileContainsNodeCoords)
-                {
-                    randX = rand() % gwWidth;
-                    randY = rand() % gwHeight;
-                }
-                if (m_parseSink)
-                {
-                    m_parseSink->createNode(
-                        node_id.toInt(nullptr, 10),
-                        initNodeSize, nodeColor,
-                        initNodeNumberColor, initNodeNumberSize,
-                        nodeLabel, initNodeLabelColor, initNodeLabelSize,
-                        QPointF(randX, randY),
-                        nodeShape, QString());
-                }
+            const SocNetV::IO::GmlItem *labelItem = item.find(QStringLiteral("label"));
+            QString label = (labelItem && !labelItem->isList) ? SocNetV::IO::gmlDecodeString(labelItem->text) : QString();
+            if (label.isEmpty())
+                label = src->text + "->" + tgt->text;
 
-                continue;
-            }
-            else if (edgeKey && !graphicsKey)
-            {
-                edgeKey = false;
+            QString color = QStringLiteral("black");
+            if (const SocNetV::IO::GmlItem *g = item.find(QStringLiteral("graphics")); g && g->isList)
+                if (const SocNetV::IO::GmlItem *f = g->find(QStringLiteral("fill")); f && !f->isList && QColor(f->text).isValid())
+                    color = f->text;
 
-                if (edgeLabel == QString())
-                    edgeLabel = edge_source + "->" + edge_target;
-                if (m_parseSink)
-                {
-                    m_parseSink->createEdge(source, target, edgeWeight, edgeColor,
-                                            edgeDirType, arrows, bezier, edgeLabel);
-                }
+            QHash<QString, QString> attributes;
+            for (const SocNetV::IO::GmlItem &a : item.items)
+                if (!a.isList && !isEdgeStructureKey(a.key))
+                    attributes.insert(a.key, SocNetV::IO::gmlDecodeString(a.text));
 
-                continue;
-            }
-            else if (graphKey)
+            if (m_parseSink)
             {
-                graphKey = false;
-                continue;
+                m_parseSink->createEdge(from, to, weight, color, edgeDirType, arrows, bezier, label, false, attributes);
             }
         }
     }
@@ -682,7 +351,7 @@ bool Parser::parseAsGML(const QByteArray &rawData, const ParseConfig &cfg)
         }
     }
 
-    qCDebug(lcParser) << "Finished OK. Returning.";
+    qCDebug(lcParser) << "Finished OK. Returning. Nodes:" << totalNodes << "edges:" << totalLinks << "positioned:" << positioned
+                      << "of" << nodeCount;
     return true;
 }
-

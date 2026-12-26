@@ -1,0 +1,137 @@
+{
+    "counts": {
+        "links_sna": 3,
+        "nodes": 3,
+        "ties_graph": 3
+    },
+    "dataset": {
+        "filetype": 6,
+        "name": "GML_Graphics_Attributes.gml",
+        "path": "src/data/GML_Graphics_Attributes.gml"
+    },
+    "graph": {
+        "directed": true,
+        "relations": 1,
+        "symmetric": false,
+        "weighted": true
+    },
+    "kernel": "io_roundtrip",
+    "load_report": {
+        "fileType_signal": 6,
+        "load_ms": 0,
+        "load_msg": "",
+        "net_name": "GML_Graphics_Attributes.gml",
+        "ok": true
+    },
+    "metrics": {
+        "density": "0.5"
+    },
+    "relations_bundle": [
+        {
+            "index": 0,
+            "name": "unnamed",
+            "signature": {
+                "edge_list": [
+                    {
+                        "attrs": {
+                            "kind": "strong"
+                        },
+                        "label": "wrote to",
+                        "u": 1,
+                        "v": 2,
+                        "w": "3"
+                    },
+                    {
+                        "label": "2->3",
+                        "u": 2,
+                        "v": 3,
+                        "w": "1.5"
+                    },
+                    {
+                        "label": "3->1",
+                        "u": 3,
+                        "v": 1,
+                        "w": "1"
+                    }
+                ],
+                "hash_sha256": "c8e27d7da3aa782dfcec780d861d84c753a700013a7b9ddee2da676ce01f4e15",
+                "node_custom_attributes": [
+                    {
+                        "group": "analysts"
+                    },
+                    {
+                        "group": "engineers"
+                    },
+                    {
+                        "group": "analysts"
+                    }
+                ],
+                "node_labels": [
+                    "Ada Lovelace",
+                    "Charles Babbage",
+                    "Mary Somerville"
+                ]
+            },
+            "ties_graph": 3
+        }
+    ],
+    "roundtrip_result": {
+        "equivalent": true,
+        "performed": true
+    },
+    "run": {
+        "considerWeights": false,
+        "dropIsolates": false,
+        "inverseWeights": true,
+        "operation": "io_roundtrip_same_format"
+    },
+    "schema_version": 5,
+    "signature": {
+        "edge_list": [
+            {
+                "attrs": {
+                    "kind": "strong"
+                },
+                "label": "wrote to",
+                "u": 1,
+                "v": 2,
+                "w": "3"
+            },
+            {
+                "label": "2->3",
+                "u": 2,
+                "v": 3,
+                "w": "1.5"
+            },
+            {
+                "label": "3->1",
+                "u": 3,
+                "v": 1,
+                "w": "1"
+            }
+        ],
+        "hash_sha256": "c8e27d7da3aa782dfcec780d861d84c753a700013a7b9ddee2da676ce01f4e15",
+        "node_custom_attributes": [
+            {
+                "group": "analysts"
+            },
+            {
+                "group": "engineers"
+            },
+            {
+                "group": "analysts"
+            }
+        ],
+        "node_labels": [
+            "Ada Lovelace",
+            "Charles Babbage",
+            "Mary Somerville"
+        ]
+    },
+    "timings": {
+        "load_ms": 0,
+        "reload_ms": 0,
+        "save_ms": 0,
+        "total_ms": 2
+    }
+}

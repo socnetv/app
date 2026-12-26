@@ -13,9 +13,11 @@
 #include "graph/io/open_preview.h"
 #include "graph/io/format_detect.h"
 #include "graph/io/text_decode.h"
+#include "graph/io/gml_tree.h"
 #include "tools/cli/cli_common.h"
 #include "tools/headless_graph_loader.h"
 
+#include <QColor>
 #include <QRegularExpression>
 #include <QFileInfo>
 #include <QFile>
@@ -663,6 +665,88 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat, const QStrin
             const OpenPreview trailing = buildOpenPreview(QStringLiteral("0,1,0\n1,0,1,\n0,1,0\n"), FileType::ADJACENCY, QStringLiteral(","), false, false);
             check(!trailing.warnings.isEmpty() && trailing.warnings.first().contains(QLatin1String("adds an empty field")),
                   QStringLiteral("preview: a trailing delimiter is named: %1").arg(trailing.warnings.join(QStringLiteral(" | "))));
+        }
+
+        // GML: the tree reader, and what the parser keeps of graphics, nested lists and other attributes (#8).
+        {
+            GmlItem tree;
+            QString err;
+            check(readGmlTree(QStringLiteral("a 1 b \"x y\" c [ d 2 e [ f 3 ] ]\n# comment\ng 4"), &tree, &err) && tree.items.size() == 4 && tree.items.at(2).items.size() == 2,
+                  QStringLiteral("readGmlTree: %1 items, %2").arg(tree.items.size()).arg(err));
+            check(!readGmlTree(QStringLiteral("graph [ node [ id 1 ]"), &tree, &err), QStringLiteral("readGmlTree: an open list is refused"));
+            check(!readGmlTree(QStringLiteral("graph [ ] ]"), &tree, &err), QStringLiteral("readGmlTree: a stray ] is refused"));
+            check(!readGmlTree(QStringLiteral("graph [ id ]"), &tree, &err), QStringLiteral("readGmlTree: a key without a value is refused"));
+            check(gmlDecodeString(QStringLiteral("a &amp;quot; &lt;b&gt; &#65;")) == QLatin1String("a &quot; <b> A"), QStringLiteral("gmlDecodeString"));
+
+            QTemporaryDir gmlDir;
+            check(gmlDir.isValid(), QStringLiteral("could not create a temporary directory for GML"));
+            const auto writeGml = [&](const QString &name, const QByteArray &text) {
+                const QString path = gmlDir.path() + QLatin1Char('/') + name;
+                QFile f(path);
+                if (f.open(QIODevice::WriteOnly))
+                    f.write(text);
+                return path;
+            };
+            const auto load = [&](Graph &g, const QString &path) { return loadGraphHeadless(g, path, "UTF-8", FileType::GML, QString(), 0, false); };
+
+            // yEd style: graphics with x, y, type and fill, a LabelGraphics list, an attribute, nested lists in an edge.
+            const QString yed = writeGml(QStringLiteral("yed.gml"),
+                "graph [ directed 1\n"
+                " node [ id 1 label \"A B\" graphics [ x 10.0 y 20.0 w 30.0 h 30.0 type \"rectangle\" fill \"#FFCC00\" ] LabelGraphics [ text \"A\" ] group \"g1\" ]\n"
+                " node [ id 2 label \"B\" graphics [ x 110.0 y 20.0 type \"ellipse\" ] ]\n"
+                " node [ id 3 label \"C\" graphics [ center [ x 60.0 y 120.0 ] ] ]\n"
+                " edge [ source 1 target 2 info [ kind \"x\" ] value 3 graphics [ fill \"#00FF00\" ] kind \"strong\" ]\n"
+                " edge [ source 2 target 3 ] ]\n");
+            Graph g;
+            const HeadlessLoadResult r = load(g, yed);
+            check(r.ok && r.totalNodes == 3 && r.tiesGraph == 2, QStringLiteral("GML graphics: load %1 %2").arg(r.ok).arg(r.message));
+            if (r.ok)
+            {
+                check(g.vertexLabel(1) == QLatin1String("A B"), QStringLiteral("GML graphics: label with a space"));
+                check(g.vertexShape(1) == QLatin1String("box") && g.vertexShape(2) == QLatin1String("ellipse"), QStringLiteral("GML graphics: shapes, got '%1' '%2'").arg(g.vertexShape(1), g.vertexShape(2)));
+                check(g.vertexColor(1) == QColor(QStringLiteral("#FFCC00")), QStringLiteral("GML graphics: fill"));
+                const QPointF p1 = g.vertexPos(1), p2 = g.vertexPos(2), p3 = g.vertexPos(3);
+                check(qFuzzyCompare(p1.y() + 1, p2.y() + 1) && p1.x() < p3.x() && p3.x() < p2.x() && p3.y() > p1.y(),
+                      QStringLiteral("GML graphics: positions keep their order (%1,%2) (%3,%4) (%5,%6)").arg(p1.x()).arg(p1.y()).arg(p2.x()).arg(p2.y()).arg(p3.x()).arg(p3.y()));
+                check(p1.x() > 0 && p1.y() > 0 && p2.x() < 10000 && p3.y() < 10000, QStringLiteral("GML graphics: positions are canvas coordinates, not the file's units"));
+                check(g.vertexCustomAttributes(1).value(QStringLiteral("group")) == QLatin1String("g1") && g.vertexCustomAttributes(1).size() == 1,
+                      QStringLiteral("GML graphics: a node attribute is kept, LabelGraphics is not"));
+                check(qFuzzyCompare(g.edgeWeight(1, 2), 3.0), QStringLiteral("GML graphics: the weight after a nested list, got %1").arg(g.edgeWeight(1, 2)));
+                check(g.edgeColor(1, 2) == QLatin1String("#00ff00") || g.edgeColor(1, 2).toLower() == QLatin1String("#00ff00"), QStringLiteral("GML graphics: edge fill, got %1").arg(g.edgeColor(1, 2)));
+                check(g.edgeCustomAttributes(1, 2).value(QStringLiteral("kind")) == QLatin1String("strong"), QStringLiteral("GML graphics: an edge attribute is kept"));
+
+                // Written and read again: shapes, colours, attributes, weights and the layout survive.
+                const QString back = gmlDir.path() + QStringLiteral("/back.gml");
+                g.saveToFile(back, FileType::GML, true, false);
+                Graph g2;
+                const HeadlessLoadResult r2 = load(g2, back);
+                check(r2.ok && r2.totalNodes == 3 && r2.tiesGraph == 2, QStringLiteral("GML round trip: load %1").arg(r2.message));
+                if (r2.ok)
+                {
+                    const QPointF q1 = g2.vertexPos(1), q2 = g2.vertexPos(2), q3 = g2.vertexPos(3);
+                    check(g2.vertexShape(1) == QLatin1String("box") && g2.vertexColor(1) == QColor(QStringLiteral("#FFCC00")) &&
+                              g2.vertexCustomAttributes(1).value(QStringLiteral("group")) == QLatin1String("g1") &&
+                              qFuzzyCompare(g2.edgeWeight(1, 2), 3.0) && g2.edgeCustomAttributes(1, 2).value(QStringLiteral("kind")) == QLatin1String("strong"),
+                          QStringLiteral("GML round trip: attributes"));
+                    check(qAbs(q1.x() - p1.x()) < 1 && qAbs(q2.x() - p2.x()) < 1 && qAbs(q3.y() - p3.y()) < 1, QStringLiteral("GML round trip: positions"));
+                }
+            }
+
+            // Newman style: no graphics; value and gender on the nodes, value on the edges.
+            Graph n;
+            const HeadlessLoadResult rn = load(n, writeGml(QStringLiteral("newman.gml"),
+                "Creator \"x\"\ngraph\n[\n directed 0\n node\n [\n id 0\n label \"Alice\"\n value 1\n gender \"f\"\n ]\n"
+                " node [ id 1 label \"Bob\" value 0 ]\n edge [ source 0 target 1 value 2.5 ]\n]\n"));
+            check(rn.ok && rn.totalNodes == 2 && rn.tiesGraph == 1 && qFuzzyCompare(n.edgeWeight(0, 1), 2.5) &&
+                      n.vertexCustomAttributes(0).value(QStringLiteral("value")) == QLatin1String("1") &&
+                      n.vertexCustomAttributes(0).value(QStringLiteral("gender")) == QLatin1String("f"),
+                  QStringLiteral("GML Newman style: %1").arg(rn.message));
+
+            // Refusals.
+            Graph bad;
+            check(!load(bad, writeGml(QStringLiteral("noid.gml"), "graph [ node [ label \"a\" ] ]")).ok, QStringLiteral("GML: a node without an id is refused"));
+            check(!load(bad, writeGml(QStringLiteral("nograph.gml"), "node [ id 1 ]")).ok, QStringLiteral("GML: a file without a graph list is refused"));
+            check(!load(bad, writeGml(QStringLiteral("open.gml"), "graph [ node [ id 1 ]")).ok, QStringLiteral("GML: an open list is refused"));
         }
 
         struct ModeCase { const char *text; bool ok; int mode; };

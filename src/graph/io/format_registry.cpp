@@ -105,6 +105,7 @@ QList<FormatInfo> buildRegistry()
     gml.defaultExportExtension = QStringLiteral("gml");
     gml.canImport = gml.canExport = true;
     gml.singleRelationOnly = true;
+    gml.preservesCustomAttributes = true; // as plain `name "value"` pairs, since #8
     list << gml;
 
     FormatInfo weighted;

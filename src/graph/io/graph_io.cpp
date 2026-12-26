@@ -18,6 +18,7 @@
 #include <QDebug>
 #include <QFile>
 #include <QFileInfo>
+#include <QColor>
 #include <QRegularExpression>
 #include <QTextStream>
 #include <QDir>
@@ -729,7 +730,7 @@ bool Graph::saveToDotFormat(const QString &fileName, const ExportOptions &option
 /**
  * @brief Saves the active relation to a GML file.
  *
- * Writes `graph [ directed 0|1 ... ]` with one `node [ id label ]` per node and one
+ * Writes `graph [ directed 0|1 ... ]` with one `node [ id label graphics ]` per node and one
  * `edge [ source target value ]` per tie of the active relation. The node id is the node number and
  * the tie weight is written as `value` (negative weights included). In an undirected network each
  * tie is written once, from the lower-numbered node.
@@ -739,6 +740,11 @@ bool Graph::saveToDotFormat(const QString &fileName, const ExportOptions &option
  * multi-relation network; the caller warns the user about the last.
  * Labels are written as GML strings: `&` and `"` become `&amp;` and `&quot;`, and a line break
  * becomes a space. parseAsGML() decodes them, so a label comes back unchanged.
+ *
+ * Each node has `graphics [ x y type fill ]` (the canvas position, the shape, and the colour unless it is the
+ * default) and its custom attributes as `name "value"` pairs; an edge has `graphics [ fill ]` unless its colour is
+ * the default, and its custom attributes. A space, bracket or quote in an attribute name becomes `_`.
+ * parseAsGML() reads them back, scaling the positions to the canvas.
  *
  * Numbers are written in the C locale with up to 12 significant digits.
  *
@@ -775,6 +781,26 @@ bool Graph::saveToGMLFormat(const QString &fileName, const ExportOptions &option
         return QLatin1Char('"') + s + QLatin1Char('"');
     };
 
+    // A GML key holds no space, bracket or quote; the attribute names of a network may. A name the reader
+    // takes for structure (node: id, label, graphics; edge: also source, target, weight, value, directed)
+    // gets an underscore, so that it stays an attribute.
+    auto gmlKey = [](const QString &name, bool edge) -> QString
+    {
+        QString k = name;
+        k.replace(QRegularExpression(QStringLiteral("[\\s\\[\\]\"]")), QStringLiteral("_"));
+        if (k.isEmpty())
+            return QStringLiteral("attribute");
+        static const QStringList nodeReserved = {QStringLiteral("id"), QStringLiteral("label"), QStringLiteral("graphics"),
+                                                 QStringLiteral("labelgraphics")};
+        static const QStringList edgeReserved = nodeReserved + QStringList{QStringLiteral("source"), QStringLiteral("target"),
+                                                                           QStringLiteral("weight"), QStringLiteral("value"),
+                                                                           QStringLiteral("directed")};
+        return (edge ? edgeReserved : nodeReserved).contains(k.toLower()) ? k + QLatin1Char('_') : k;
+    };
+    // The node shapes of the canvas, as GML names them.
+    auto gmlType = [](const QString &shape) -> QString
+    { return shape == QLatin1String("box") ? QStringLiteral("rectangle") : shape; };
+
     const int activeRel = relationCurrent();
 
     t << "graph [\n";
@@ -782,7 +808,17 @@ bool Graph::saveToGMLFormat(const QString &fileName, const ExportOptions &option
 
     for (VList::const_iterator it = m_graph.cbegin(); it != m_graph.cend(); ++it)
     {
-        t << "  node [ id " << (*it)->number() << " label " << gmlString((*it)->label()) << " ]\n";
+        t << "  node [ id " << (*it)->number() << " label " << gmlString((*it)->label());
+        t << " graphics [ x " << (*it)->x() << " y " << (*it)->y() << " type " << gmlString(gmlType((*it)->shape()));
+        const QColor fill((*it)->color());
+        if (fill.isValid() && QString::compare(initVertexColor, (*it)->color(), Qt::CaseInsensitive) != 0)
+            t << " fill " << gmlString(fill.name());
+        t << " ]";
+        const QHash<QString, QString> attrs = (*it)->customAttributes();
+        const QStringList names = attrs.keys();
+        for (const QString &name : names)
+            t << " " << gmlKey(name, false) << " " << gmlString(attrs.value(name));
+        t << " ]\n";
     }
 
     for (VList::const_iterator it = m_graph.cbegin(); it != m_graph.cend(); ++it)
@@ -810,6 +846,14 @@ bool Graph::saveToGMLFormat(const QString &fileName, const ExportOptions &option
             t << "  edge [ source " << sv->number() << " target " << tgt << " value " << weight;
             if (hasLabel)
                 t << " label " << gmlString(edgeLabel);
+            const QString edgeColor = sv->outLinkColor(tgt);
+            const QColor stroke(edgeColor);
+            if (stroke.isValid() && QString::compare(initEdgeColor, edgeColor, Qt::CaseInsensitive) != 0)
+                t << " graphics [ fill " << gmlString(stroke.name()) << " ]";
+            const QHash<QString, QString> edgeAttrs = sv->outEdgeCustomAttributes(tgt);
+            const QStringList edgeAttrNames = edgeAttrs.keys();
+            for (const QString &name : edgeAttrNames)
+                t << " " << gmlKey(name, true) << " " << gmlString(edgeAttrs.value(name));
             t << " ]\n";
         }
     }

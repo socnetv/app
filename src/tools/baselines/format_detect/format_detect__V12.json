@@ -1394,6 +1394,50 @@
             {
                 "bom": false,
                 "candidates": [
+                    "gml:100"
+                ],
+                "columns": 0,
+                "container": "",
+                "delimiter": "\u0000",
+                "delimiter_certain": false,
+                "encoding": "UTF-8",
+                "expected": "gml",
+                "file": "GML_Graphics_Attributes.gml",
+                "kind": "network",
+                "labels": false,
+                "line_ending": "LF",
+                "name": "",
+                "notes": "",
+                "ok": true,
+                "rows": 75,
+                "sample_cut": false,
+                "weak": false
+            },
+            {
+                "bom": false,
+                "candidates": [
+                    "gml:100"
+                ],
+                "columns": 0,
+                "container": "",
+                "delimiter": "\u0000",
+                "delimiter_certain": false,
+                "encoding": "UTF-8",
+                "expected": "gml",
+                "file": "GML_Newman_Style.gml",
+                "kind": "network",
+                "labels": false,
+                "line_ending": "LF",
+                "name": "",
+                "notes": "",
+                "ok": true,
+                "rows": 57,
+                "sample_cut": false,
+                "weak": false
+            },
+            {
+                "bom": false,
+                "candidates": [
                     "twomode:95",
                     "edgelist_simple:25"
                 ],
@@ -2949,17 +2993,17 @@
             }
         ],
         "failures": 0,
-        "files": 86
+        "files": 88
     },
     "schema": 12,
     "sweep": {
         "kinds": {
-            "empty": 86,
-            "network": 17339,
+            "empty": 88,
+            "network": 17861,
             "not-text": 393,
             "unsupported": 94
         },
-        "prefixes": 17112,
+        "prefixes": 17636,
         "random_buffers": 800,
         "unstable": 0
     },
@@ -4786,47 +4830,47 @@
     "variants": {
         "by_variant": {
             "cr": {
-                "cases": 86,
+                "cases": 88,
                 "failures": 0
             },
             "crlf": {
-                "cases": 86,
+                "cases": 88,
                 "failures": 0
             },
             "extension": {
-                "cases": 388,
+                "cases": 396,
                 "failures": 0
             },
             "utf16be": {
-                "cases": 86,
+                "cases": 88,
                 "failures": 0
             },
             "utf16be_bom": {
-                "cases": 86,
+                "cases": 88,
                 "failures": 0
             },
             "utf16le": {
-                "cases": 86,
+                "cases": 88,
                 "failures": 0
             },
             "utf16le_bom": {
-                "cases": 86,
+                "cases": 88,
                 "failures": 0
             },
             "utf32be_bom": {
-                "cases": 86,
+                "cases": 88,
                 "failures": 0
             },
             "utf32le_bom": {
-                "cases": 86,
+                "cases": 88,
                 "failures": 0
             },
             "utf8_bom": {
-                "cases": 86,
+                "cases": 88,
                 "failures": 0
             }
         },
-        "cases": 1162,
+        "cases": 1188,
         "failures": 0
     }
 }

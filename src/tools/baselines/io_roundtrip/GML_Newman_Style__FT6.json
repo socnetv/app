@@ -1,0 +1,167 @@
+{
+    "counts": {
+        "links_sna": 8,
+        "nodes": 4,
+        "ties_graph": 4
+    },
+    "dataset": {
+        "filetype": 6,
+        "name": "GML_Newman_Style.gml",
+        "path": "src/data/GML_Newman_Style.gml"
+    },
+    "graph": {
+        "directed": false,
+        "relations": 1,
+        "symmetric": true,
+        "weighted": true
+    },
+    "kernel": "io_roundtrip",
+    "load_report": {
+        "fileType_signal": 6,
+        "load_ms": 2,
+        "load_msg": "",
+        "net_name": "GML_Newman_Style.gml",
+        "ok": true
+    },
+    "metrics": {
+        "density": "0.66666666666666663"
+    },
+    "relations_bundle": [
+        {
+            "index": 0,
+            "name": "unnamed",
+            "signature": {
+                "edge_list": [
+                    {
+                        "label": "0->1",
+                        "label_rev": "0->1",
+                        "u": 0,
+                        "v": 1,
+                        "w": "2.5"
+                    },
+                    {
+                        "label": "3->0",
+                        "label_rev": "3->0",
+                        "u": 0,
+                        "v": 3,
+                        "w": "1"
+                    },
+                    {
+                        "label": "1->2",
+                        "label_rev": "1->2",
+                        "u": 1,
+                        "v": 2,
+                        "w": "1"
+                    },
+                    {
+                        "label": "2->3",
+                        "label_rev": "2->3",
+                        "u": 2,
+                        "v": 3,
+                        "w": "4"
+                    }
+                ],
+                "hash_sha256": "0731e00b356a18ff6be3ec541460bec1c586898bb2af42c0ae58aaf6f7618e74",
+                "node_custom_attributes": [
+                    {
+                        "gender": "f",
+                        "value": "1"
+                    },
+                    {
+                        "gender": "m",
+                        "value": "0"
+                    },
+                    {
+                        "gender": "m",
+                        "value": "1"
+                    },
+                    {
+                        "gender": "f",
+                        "value": "0"
+                    }
+                ],
+                "node_labels": [
+                    "Alice",
+                    "Bob",
+                    "Cy",
+                    "Dee"
+                ]
+            },
+            "ties_graph": 4
+        }
+    ],
+    "roundtrip_result": {
+        "equivalent": true,
+        "performed": true
+    },
+    "run": {
+        "considerWeights": false,
+        "dropIsolates": false,
+        "inverseWeights": true,
+        "operation": "io_roundtrip_same_format"
+    },
+    "schema_version": 5,
+    "signature": {
+        "edge_list": [
+            {
+                "label": "0->1",
+                "label_rev": "0->1",
+                "u": 0,
+                "v": 1,
+                "w": "2.5"
+            },
+            {
+                "label": "3->0",
+                "label_rev": "3->0",
+                "u": 0,
+                "v": 3,
+                "w": "1"
+            },
+            {
+                "label": "1->2",
+                "label_rev": "1->2",
+                "u": 1,
+                "v": 2,
+                "w": "1"
+            },
+            {
+                "label": "2->3",
+                "label_rev": "2->3",
+                "u": 2,
+                "v": 3,
+                "w": "4"
+            }
+        ],
+        "hash_sha256": "0731e00b356a18ff6be3ec541460bec1c586898bb2af42c0ae58aaf6f7618e74",
+        "node_custom_attributes": [
+            {
+                "gender": "f",
+                "value": "1"
+            },
+            {
+                "gender": "m",
+                "value": "0"
+            },
+            {
+                "gender": "m",
+                "value": "1"
+            },
+            {
+                "gender": "f",
+                "value": "0"
+            }
+        ],
+        "node_labels": [
+            "Alice",
+            "Bob",
+            "Cy",
+            "Dee"
+        ]
+    },
+    "timings": {
+        "load_ms": 2,
+        "reload_ms": 0,
+        "save_ms": 0,
+        "total_ms": 2
+    }
+}

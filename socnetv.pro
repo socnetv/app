@@ -103,6 +103,7 @@ HEADERS += src/mainwindow.h \
     src/graph/clustering/signed_frustration.h \
     src/graph/io/open_options.h \
     src/graph/io/open_preview.h \
+    src/graph/io/gml_tree.h \
     src/graph/io/graph_parse_sink_graph.h \
     src/graph/io/table_export.h \
     src/graph/io/table_import.h \
@@ -187,6 +188,7 @@ SOURCES += src/main.cpp \
     src/graph/storage/graph_subgraphs.cpp \
     src/graph/io/graph_io.cpp \
     src/graph/io/format_registry.cpp \
+    src/graph/io/gml_tree.cpp \
     src/graph/io/format_detect.cpp \
     src/graph/io/text_decode.cpp \
     src/graph/io/open_options.cpp \

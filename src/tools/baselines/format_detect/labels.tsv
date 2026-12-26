@@ -16,6 +16,8 @@ GDELT_Events_Synthetic_part2.export.CSV	gdelt_events
 GDELT_GKG_Synthetic.gkg.csv	gdelt_gkg
 GDELT_GKG_Synthetic_part1.gkg.csv	gdelt_gkg
 GDELT_GKG_Synthetic_part2.gkg.csv	gdelt_gkg
+GML_Graphics_Attributes.gml	gml
+GML_Newman_Style.gml	gml
 Galaskiewicz_CEOs_and_clubs_affiliation_network_data.2sm	twomode
 Herschel_Graph.paj	pajek
 Knoke_Bureaucracies_Network.pajek	pajek

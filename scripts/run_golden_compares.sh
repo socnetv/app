@@ -723,6 +723,9 @@ run_case_load_error "${BASE_IO_ERRORS}/EdgeList_TrailingTab_Simple.lst" 8 "adds 
 run_case_io "${DATA}/TinyGraphviz_Dir_N3.dot" 4 "${BASE_IO}/TinyGraphviz_Dir_N3__FT4.json"
 run_case_io "${DATA}/TinyGML_Weighted_Dir_N3.gml" 6 "${BASE_IO}/TinyGML_Weighted_Dir_N3__FT6_weighted.json"
 run_case_io "${DATA}/GML_Special_Labels.gml" 6 "${BASE_IO}/GML_Special_Labels__FT6.json"
+# GML as graph editors and network data sets write it (#8): graphics, nested lists, other attributes
+run_case_io "${DATA}/GML_Graphics_Attributes.gml" 6 "${BASE_IO}/GML_Graphics_Attributes__FT6.json"
+run_case_io "${DATA}/GML_Newman_Style.gml" 6 "${BASE_IO}/GML_Newman_Style__FT6.json"
 
 # Directed signed networks (WS18, #303): negative ties and ties in both directions must survive a write and a read
 run_case_io "${DATA}/Signed_Dir_N6_Semicycle_Unbalanced.paj" 2 "${BASE_IO}/Signed_Dir_N6_Semicycle_Unbalanced__FT2.json"
