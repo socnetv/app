@@ -24,5 +24,13 @@
         <file>data/Wasserman_Faust_Countries_Trade_Data_Basic_Manufactured_Goods.pajek</file>
         <file>data/Galaskiewicz_CEOs_and_clubs_affiliation_network_data.2sm</file>
         <file>data/Zachary_Karate_Club.dl</file>
+        <file>data/Knuth_Les_Miserables_Coappearances.gml</file>
+        <file>data/Lusseau_Dolphins_Doubtful_Sound.gml</file>
+        <file>data/Krebs_Political_Books_Copurchasing.gml</file>
+        <file>data/Girvan_Newman_American_College_Football.gml</file>
+        <file>data/Newman_Adjectives_Nouns_David_Copperfield.gml</file>
+        <file>data/Watts_Strogatz_CElegans_Neural_Network.gml</file>
+        <file>data/Newman_Network_Scientists_Coauthorship.gml</file>
+        <file>data/Watts_Strogatz_Western_US_Power_Grid.gml</file>
     </qresource>
 </RCC>

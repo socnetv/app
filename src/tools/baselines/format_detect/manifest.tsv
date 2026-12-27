@@ -18,11 +18,17 @@ GDELT_GKG_Synthetic_part2.gkg.csv	gdelt_gkg	edgelist_simple
 GML_Graphics_Attributes.gml	gml	graphviz
 GML_Newman_Style.gml	gml	
 Galaskiewicz_CEOs_and_clubs_affiliation_network_data.2sm	twomode	adjacency,edgelist_simple
+Girvan_Newman_American_College_Football.gml	gml	edgelist_simple
 Herschel_Graph.paj	pajek	
 Knoke_Bureaucracies_Network.pajek	pajek	
+Knuth_Les_Miserables_Coappearances.gml	gml	edgelist_simple
 Krackhardt_High-tech_managers.paj	pajek	
 Krackhardt_Kite_N10.paj	pajek	
+Krebs_Political_Books_Copurchasing.gml	gml	edgelist_simple
+Lusseau_Dolphins_Doubtful_Sound.gml	gml	edgelist_simple
 Mexican_Power_Network_1940s.lst	edgelist_simple	
+Newman_Adjectives_Nouns_David_Copperfield.gml	gml	edgelist_simple
+Newman_Network_Scientists_Coauthorship.gml	gml	edgelist_simple
 Padgett_Florentine_Families.paj	pajek	
 Petersen_Graph.paj	pajek	
 Sampson_Monks_N18.net	pajek	
@@ -83,6 +89,8 @@ TinyWeaklyConn_Dir_N3_E2.paj	pajek
 TinyWeightedIsolate_Undir_N4_E2.paj	pajek	
 Wasserman_Faust_7actors_star_circle_line_graphs.paj	pajek	
 Wasserman_Faust_Countries_Trade_Data_Basic_Manufactured_Goods.pajek	pajek	
+Watts_Strogatz_CElegans_Neural_Network.gml	gml	edgelist_simple
+Watts_Strogatz_Western_US_Power_Grid.gml	gml	edgelist_simple
 WeightedTies_Dir_N5_SigmaRegression.dl	ucinet	
 WeightedTies_Dir_N5_SigmaRegression.graphml	graphml	
 WeightedTies_Dir_N5_SigmaRegression.paj	pajek	

@@ -1461,6 +1461,28 @@
             {
                 "bom": false,
                 "candidates": [
+                    "gml:100"
+                ],
+                "columns": 0,
+                "container": "",
+                "delimiter": "\u0000",
+                "delimiter_certain": false,
+                "encoding": "UTF-8",
+                "expected": "gml",
+                "file": "Girvan_Newman_American_College_Football.gml",
+                "kind": "network",
+                "labels": false,
+                "line_ending": "LF",
+                "name": "",
+                "notes": "",
+                "ok": true,
+                "rows": 200,
+                "sample_cut": false,
+                "weak": false
+            },
+            {
+                "bom": false,
+                "candidates": [
                     "pajek:100"
                 ],
                 "columns": 0,
@@ -1499,6 +1521,28 @@
                 "notes": "",
                 "ok": true,
                 "rows": 34,
+                "sample_cut": false,
+                "weak": false
+            },
+            {
+                "bom": false,
+                "candidates": [
+                    "gml:100"
+                ],
+                "columns": 0,
+                "container": "",
+                "delimiter": "\u0000",
+                "delimiter_certain": false,
+                "encoding": "UTF-8",
+                "expected": "gml",
+                "file": "Knuth_Les_Miserables_Coappearances.gml",
+                "kind": "network",
+                "labels": false,
+                "line_ending": "LF",
+                "name": "",
+                "notes": "",
+                "ok": true,
+                "rows": 200,
                 "sample_cut": false,
                 "weak": false
             },
@@ -1549,6 +1593,50 @@
             {
                 "bom": false,
                 "candidates": [
+                    "gml:100"
+                ],
+                "columns": 0,
+                "container": "",
+                "delimiter": "\u0000",
+                "delimiter_certain": false,
+                "encoding": "UTF-8",
+                "expected": "gml",
+                "file": "Krebs_Political_Books_Copurchasing.gml",
+                "kind": "network",
+                "labels": false,
+                "line_ending": "LF",
+                "name": "",
+                "notes": "",
+                "ok": true,
+                "rows": 200,
+                "sample_cut": false,
+                "weak": false
+            },
+            {
+                "bom": false,
+                "candidates": [
+                    "gml:100"
+                ],
+                "columns": 0,
+                "container": "",
+                "delimiter": "\u0000",
+                "delimiter_certain": false,
+                "encoding": "UTF-8",
+                "expected": "gml",
+                "file": "Lusseau_Dolphins_Doubtful_Sound.gml",
+                "kind": "network",
+                "labels": false,
+                "line_ending": "LF",
+                "name": "",
+                "notes": "",
+                "ok": true,
+                "rows": 200,
+                "sample_cut": false,
+                "weak": false
+            },
+            {
+                "bom": false,
+                "candidates": [
                     "edgelist_simple:85"
                 ],
                 "columns": 3,
@@ -1566,6 +1654,50 @@
                 "ok": true,
                 "rows": 19,
                 "sample_cut": false,
+                "weak": false
+            },
+            {
+                "bom": false,
+                "candidates": [
+                    "gml:100"
+                ],
+                "columns": 0,
+                "container": "",
+                "delimiter": "\u0000",
+                "delimiter_certain": false,
+                "encoding": "UTF-8",
+                "expected": "gml",
+                "file": "Newman_Adjectives_Nouns_David_Copperfield.gml",
+                "kind": "network",
+                "labels": false,
+                "line_ending": "LF",
+                "name": "",
+                "notes": "",
+                "ok": true,
+                "rows": 200,
+                "sample_cut": false,
+                "weak": false
+            },
+            {
+                "bom": false,
+                "candidates": [
+                    "gml:100"
+                ],
+                "columns": 0,
+                "container": "",
+                "delimiter": "\u0000",
+                "delimiter_certain": false,
+                "encoding": "UTF-8",
+                "expected": "gml",
+                "file": "Newman_Network_Scientists_Coauthorship.gml",
+                "kind": "network",
+                "labels": false,
+                "line_ending": "LF",
+                "name": "",
+                "notes": "",
+                "ok": true,
+                "rows": 200,
+                "sample_cut": true,
                 "weak": false
             },
             {
@@ -2906,6 +3038,50 @@
             {
                 "bom": false,
                 "candidates": [
+                    "gml:100"
+                ],
+                "columns": 0,
+                "container": "",
+                "delimiter": "\u0000",
+                "delimiter_certain": false,
+                "encoding": "UTF-8",
+                "expected": "gml",
+                "file": "Watts_Strogatz_CElegans_Neural_Network.gml",
+                "kind": "network",
+                "labels": false,
+                "line_ending": "LF",
+                "name": "",
+                "notes": "",
+                "ok": true,
+                "rows": 200,
+                "sample_cut": true,
+                "weak": false
+            },
+            {
+                "bom": false,
+                "candidates": [
+                    "gml:100"
+                ],
+                "columns": 0,
+                "container": "",
+                "delimiter": "\u0000",
+                "delimiter_certain": false,
+                "encoding": "UTF-8",
+                "expected": "gml",
+                "file": "Watts_Strogatz_Western_US_Power_Grid.gml",
+                "kind": "network",
+                "labels": false,
+                "line_ending": "LF",
+                "name": "",
+                "notes": "",
+                "ok": true,
+                "rows": 200,
+                "sample_cut": true,
+                "weak": false
+            },
+            {
+                "bom": false,
+                "candidates": [
                     "ucinet:100"
                 ],
                 "columns": 0,
@@ -2993,17 +3169,17 @@
             }
         ],
         "failures": 0,
-        "files": 88
+        "files": 96
     },
     "schema": 12,
     "sweep": {
         "kinds": {
-            "empty": 88,
-            "network": 17861,
+            "empty": 96,
+            "network": 23056,
             "not-text": 393,
             "unsupported": 94
         },
-        "prefixes": 17636,
+        "prefixes": 22839,
         "random_buffers": 800,
         "unstable": 0
     },
@@ -4830,47 +5006,47 @@
     "variants": {
         "by_variant": {
             "cr": {
-                "cases": 88,
+                "cases": 96,
                 "failures": 0
             },
             "crlf": {
-                "cases": 88,
+                "cases": 96,
                 "failures": 0
             },
             "extension": {
-                "cases": 396,
+                "cases": 428,
                 "failures": 0
             },
             "utf16be": {
-                "cases": 88,
+                "cases": 96,
                 "failures": 0
             },
             "utf16be_bom": {
-                "cases": 88,
+                "cases": 96,
                 "failures": 0
             },
             "utf16le": {
-                "cases": 88,
+                "cases": 96,
                 "failures": 0
             },
             "utf16le_bom": {
-                "cases": 88,
+                "cases": 96,
                 "failures": 0
             },
             "utf32be_bom": {
-                "cases": 88,
+                "cases": 96,
                 "failures": 0
             },
             "utf32le_bom": {
-                "cases": 88,
+                "cases": 96,
                 "failures": 0
             },
             "utf8_bom": {
-                "cases": 88,
+                "cases": 96,
                 "failures": 0
             }
         },
-        "cases": 1188,
+        "cases": 1292,
         "failures": 0
     }
 }

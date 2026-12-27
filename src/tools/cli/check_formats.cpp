@@ -1026,6 +1026,32 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat, const QStrin
         printKV("PREVIEW_CASES", 28);
     }
 
+    // The GML data sets of the Famous data sets list: node and tie counts, equal to the number of distinct
+    // source/target pairs counted in each file outside SocNetV (a repeated directed pair is one tie).
+    if (!dataDir.isEmpty())
+    {
+        struct GmlSet { const char *file; int nodes; int ties; bool directed; };
+        const QList<GmlSet> sets = {
+            {"Knuth_Les_Miserables_Coappearances.gml", 77, 254, false},
+            {"Lusseau_Dolphins_Doubtful_Sound.gml", 62, 159, false},
+            {"Krebs_Political_Books_Copurchasing.gml", 105, 441, false},
+            {"Girvan_Newman_American_College_Football.gml", 115, 613, false},
+            {"Newman_Adjectives_Nouns_David_Copperfield.gml", 112, 425, false},
+            {"Watts_Strogatz_CElegans_Neural_Network.gml", 297, 2345, true},
+            {"Newman_Network_Scientists_Coauthorship.gml", 1589, 2742, false},
+            {"Watts_Strogatz_Western_US_Power_Grid.gml", 4941, 6594, false},
+        };
+        for (const GmlSet &s : sets)
+        {
+            Graph g;
+            const HeadlessLoadResult r = loadGraphHeadless(g, QDir(dataDir).filePath(QString::fromLatin1(s.file)), "UTF-8", FileType::GML, QString(), 0, false);
+            check(r.ok && r.totalNodes == s.nodes && r.tiesGraph == s.ties && g.isDirected() == s.directed,
+                  QStringLiteral("data set %1: %2 nodes, %3 ties, directed %4 (expected %5, %6, %7)")
+                      .arg(QString::fromLatin1(s.file)).arg(r.totalNodes).arg(r.tiesGraph).arg(g.isDirected()).arg(s.nodes).arg(s.ties).arg(s.directed));
+        }
+        printKV("GML_DATA_SETS", int(sets.size()));
+    }
+
     // Open preview: every tabular file of the data set gives a clean preview.
     if (!dataDir.isEmpty())
     {

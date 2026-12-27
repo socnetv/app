@@ -51,7 +51,15 @@ DialogDataSetSelect::DialogDataSetSelect (QWidget *parent) :
             << "Wasserman and Faust: Countries Trade (basic manufactured goods), 24 actors"
             << "Borgatti (1992): Campnet dataset, 18 actors"
             << "Petersen graph: A non-planar, undirected graph with 10 vertices and 15 edges"
-            << "Herschel graph: The smallest nonhamiltonian polyhedral graph. 11 nodes, 18 edges";
+            << "Herschel graph: The smallest nonhamiltonian polyhedral graph. 11 nodes, 18 edges"
+            << "Knuth: Les Miserables, coappearances of characters (weighted), 77 characters"
+            << "Lusseau: Bottlenose dolphins of Doubtful Sound, 62 dolphins"
+            << "Krebs: Books about US politics (co-purchasing), 105 books"
+            << "Girvan and Newman: American college football, Fall 2000, 115 teams"
+            << "Newman: Adjectives and nouns in David Copperfield, 112 words"
+            << "Watts and Strogatz: C. elegans neural network (directed, weighted), 297 neurons"
+            << "Newman: Coauthorship network of network scientists (weighted), 1589 scientists"
+            << "Watts and Strogatz: Western States Power Grid, 4941 nodes";
 
     datasets_filenames
             << "Krackhardt_High-tech_managers.paj"
@@ -76,7 +84,15 @@ DialogDataSetSelect::DialogDataSetSelect (QWidget *parent) :
             << "Wasserman_Faust_Countries_Trade_Data_Basic_Manufactured_Goods.pajek"
             << "Campnet.paj"
             << "Petersen_Graph.paj"
-            << "Herschel_Graph.paj";
+            << "Herschel_Graph.paj"
+            << "Knuth_Les_Miserables_Coappearances.gml"
+            << "Lusseau_Dolphins_Doubtful_Sound.gml"
+            << "Krebs_Political_Books_Copurchasing.gml"
+            << "Girvan_Newman_American_College_Football.gml"
+            << "Newman_Adjectives_Nouns_David_Copperfield.gml"
+            << "Watts_Strogatz_CElegans_Neural_Network.gml"
+            << "Newman_Network_Scientists_Coauthorship.gml"
+            << "Watts_Strogatz_Western_US_Power_Grid.gml";
 
     (ui->selectBox)->insertItems( 1, datasets_list );
 }

@@ -6,6 +6,12 @@ All notable changes to this project are documented in this file.
 
 ### New Features
 
+  - **Eight more Famous data sets**, all in GML: Les Miserables coappearances (77 nodes, weighted),
+    the dolphins of Doubtful Sound (62), books about US politics (105), American college football
+    (115, conference as node value), adjectives and nouns of David Copperfield (112), the C. elegans
+    neural network (297, directed, weighted), the coauthorship network of network scientists (1,589,
+    weighted) and the Western States Power Grid (4,941). Each shows its description and the citation
+    its compilers ask for when it is loaded, and they are listed in the manual and its references.
   - **Text notes on the canvas** (#22): `Edit > Add Text Note...`, or right-click an empty spot and
     choose `Add Text Note Here...`, puts a piece of text of one or more lines on the canvas, e.g. a
     title or a remark about part of the network. Drag it to move it, double-click it to edit it in

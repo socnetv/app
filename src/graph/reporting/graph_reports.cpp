@@ -6315,6 +6315,90 @@ void Graph::writeDataSetToFile(const QString dir, const QString fileName)
         datasetDescription = tr("Wasserman & Faust's Countries Trade Data (manufactured goods)\n\n");
         qCDebug(lcReporting) << "		Wasserman_Faust_Countries_Trade_Data_Basic_Manufactured_Goods.pajek written... ";
     }
+    else if (fileName == "Knuth_Les_Miserables_Coappearances.gml")
+    {
+        datasetDescription = tr("Les Miserables: coappearances of characters\n\n"
+                                "The weighted network of coappearances of the 77 characters in Victor Hugo's novel "
+                                "\"Les Miserables\". Nodes are characters; two characters are connected if they appear in "
+                                "the same chapter of the book, and the value of a tie is the number of such chapters.\n\n"
+                                "Knuth D. E. (1993). The Stanford GraphBase: A Platform for Combinatorial Computing. "
+                                "Reading, MA: Addison-Wesley.");
+    }
+    else if (fileName == "Lusseau_Dolphins_Doubtful_Sound.gml")
+    {
+        datasetDescription = tr("Bottlenose dolphins of Doubtful Sound\n\n"
+                                "An undirected social network of frequent associations between 62 bottlenose dolphins "
+                                "living in a community off Doubtful Sound, New Zealand.\n\n"
+                                "Lusseau D., Schneider K., Boisseau O. J., Haase P., Slooten E. and Dawson S. M. (2003). "
+                                "The bottlenose dolphin community of Doubtful Sound features a large proportion of "
+                                "long-lasting associations. Behavioral Ecology and Sociobiology, 54, 396-405.");
+    }
+    else if (fileName == "Krebs_Political_Books_Copurchasing.gml")
+    {
+        datasetDescription = tr("Books about US politics\n\n"
+                                "Nodes are 105 books about US politics sold by the online bookseller Amazon.com. "
+                                "Edges connect books that were frequently co-purchased by the same buyers, as shown by "
+                                "the \"customers who bought this book also bought\" feature of the site. "
+                                "The node value is the political alignment of the book: l (liberal), n (neutral) or "
+                                "c (conservative), assigned by M. E. J. Newman from the descriptions and reviews on Amazon.\n\n"
+                                "Compiled by V. Krebs, unpublished, http://www.orgnet.com/");
+    }
+    else if (fileName == "Girvan_Newman_American_College_Football.gml")
+    {
+        datasetDescription = tr("American college football, Fall 2000\n\n"
+                                "The network of games between 115 Division IA colleges during the regular season of "
+                                "Fall 2000. Two teams are connected if they played each other. The node value is the "
+                                "conference of the team: 0 Atlantic Coast, 1 Big East, 2 Big Ten, 3 Big Twelve, "
+                                "4 Conference USA, 5 Independents, 6 Mid-American, 7 Mountain West, 8 Pacific Ten, "
+                                "9 Southeastern, 10 Sun Belt, 11 Western Athletic.\n\n"
+                                "Girvan M. and Newman M. E. J. (2002). Community structure in social and biological "
+                                "networks. Proceedings of the National Academy of Sciences USA, 99, 7821-7826.");
+    }
+    else if (fileName == "Newman_Adjectives_Nouns_David_Copperfield.gml")
+    {
+        datasetDescription = tr("Adjective and noun adjacencies in David Copperfield\n\n"
+                                "Nodes are the 112 most commonly occurring adjectives and nouns in the novel \"David "
+                                "Copperfield\" by Charles Dickens (node value 0 for an adjective, 1 for a noun). "
+                                "Two words are connected if they occur next to each other in the text.\n\n"
+                                "Newman M. E. J. (2006). Finding community structure in networks using the eigenvectors "
+                                "of matrices. Physical Review E, 74, 036104 (preprint physics/0605087).");
+    }
+    else if (fileName == "Watts_Strogatz_CElegans_Neural_Network.gml")
+    {
+        datasetDescription = tr("Neural network of the nematode C. elegans\n\n"
+                                "A directed, weighted network of the 297 neurons of C. elegans and their connections, "
+                                "compiled by D. Watts and S. Strogatz from the experimental data of White et al. "
+                                "The node labels are the neuron numbers of the original data; the weights are "
+                                "those of the original data. Where the original lists a connection more than once, "
+                                "one tie is kept.\n\n"
+                                "White J. G., Southgate E., Thompson J. N. and Brenner S. (1986). The structure of the "
+                                "nervous system of the nematode C. elegans. Philosophical Transactions of the Royal "
+                                "Society of London, 314, 1-340.\n"
+                                "Watts D. J. and Strogatz S. H. (1998). Collective dynamics of 'small-world' networks. "
+                                "Nature, 393, 440-442.");
+    }
+    else if (fileName == "Newman_Network_Scientists_Coauthorship.gml")
+    {
+        datasetDescription = tr("Coauthorship network of network scientists\n\n"
+                                "A weighted coauthorship network of 1589 scientists working on network theory and "
+                                "experiment, compiled by M. E. J. Newman in May 2006 from the bibliographies of two "
+                                "review articles on networks, with a few references added by hand. It holds all "
+                                "components of the network, not only the largest one (379 scientists). The weights "
+                                "are assigned as described in Newman (2001).\n\n"
+                                "Newman M. E. J. (2006). Finding community structure in networks using the eigenvectors "
+                                "of matrices. Physical Review E, 74, 036104 (preprint physics/0605087).\n"
+                                "Newman M. E. J. (2001). Scientific collaboration networks. II. Shortest paths, weighted "
+                                "networks, and centrality. Physical Review E, 64, 016132.");
+    }
+    else if (fileName == "Watts_Strogatz_Western_US_Power_Grid.gml")
+    {
+        datasetDescription = tr("Western States Power Grid\n\n"
+                                "An undirected, unweighted network of the topology of the power grid of the western "
+                                "United States: 4941 nodes (generators, transformers and substations) and 6594 "
+                                "transmission lines. Compiled by D. Watts and S. Strogatz.\n\n"
+                                "Watts D. J. and Strogatz S. H. (1998). Collective dynamics of 'small-world' networks. "
+                                "Nature, 393, 440-442.");
+    }
     else if (fileName == "Petersen_Graph.paj")
     {
         qCDebug(lcReporting) << "		Petersen_Graph.paj written... ";

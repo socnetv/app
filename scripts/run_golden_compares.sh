@@ -726,6 +726,11 @@ run_case_io "${DATA}/GML_Special_Labels.gml" 6 "${BASE_IO}/GML_Special_Labels__F
 # GML as graph editors and network data sets write it (#8): graphics, nested lists, other attributes
 run_case_io "${DATA}/GML_Graphics_Attributes.gml" 6 "${BASE_IO}/GML_Graphics_Attributes__FT6.json"
 run_case_io "${DATA}/GML_Newman_Style.gml" 6 "${BASE_IO}/GML_Newman_Style__FT6.json"
+# Famous data sets in GML (the larger ones are checked for their node and tie counts by --check-formats)
+for gml_set in Knuth_Les_Miserables_Coappearances Lusseau_Dolphins_Doubtful_Sound Krebs_Political_Books_Copurchasing \
+               Girvan_Newman_American_College_Football Newman_Adjectives_Nouns_David_Copperfield; do
+  run_case_io "${DATA}/${gml_set}.gml" 6 "${BASE_IO}/${gml_set}__FT6.json"
+done
 
 # Directed signed networks (WS18, #303): negative ties and ties in both directions must survive a write and a read
 run_case_io "${DATA}/Signed_Dir_N6_Semicycle_Unbalanced.paj" 2 "${BASE_IO}/Signed_Dir_N6_Semicycle_Unbalanced__FT2.json"
