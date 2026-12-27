@@ -16,6 +16,11 @@
 #include "mainwindow.h"
 #include "graph.h"
 #include "graphicswidget.h"
+#include "graphicsedgelabel.h"
+#include "graphicsedgeweight.h"
+#include "graphicsnodelabel.h"
+#include "graphicsnodenumber.h"
+#include "graphicsnote.h"
 #include "texteditor.h"
 #include "forms/dialogsettings.h"
 #include "graph/io/gdelt/gdelt_feed.h"
@@ -1346,6 +1351,34 @@ void MainWindow::processNextInteractiveCommand()
         graphicsWidget->viewport()->repaint();
         qInfo() << "BENCH render N=" << activeNodes() << "E=" << activeEdges()
                 << "elapsed_ms=" << timer.elapsed();
+        QTimer::singleShot(0, this, &MainWindow::processNextInteractiveCommand);
+    }
+    else if (line == "edge-labels on" || line == "edge-labels off")
+    {
+        // edge-labels on|off - Options > Edge Labels, as the menu does it
+        slotOptionsEdgeLabelsVisibility(line.endsWith(QLatin1String("on")));
+        QTimer::singleShot(0, this, &MainWindow::processNextInteractiveCommand);
+    }
+    else if (line == "canvas-stats")
+    {
+        // canvas-stats - logs what the canvas holds: scene items, and how many of each kind of text item exist
+        // and how many of those are visible (a visible text item is painted on every repaint).
+        int items = 0, edgeLabels = 0, edgeLabelsShown = 0, edgeWeights = 0, edgeWeightsShown = 0;
+        int nodeNumbers = 0, nodeNumbersShown = 0, nodeLabels = 0, nodeLabelsShown = 0, notes = 0;
+        const QList<QGraphicsItem *> all = graphicsWidget->scene()->items();
+        for (const QGraphicsItem *item : all)
+        {
+            ++items;
+            if (dynamic_cast<const GraphicsEdgeLabel *>(item)) { ++edgeLabels; edgeLabelsShown += item->isVisible(); }
+            else if (dynamic_cast<const GraphicsEdgeWeight *>(item)) { ++edgeWeights; edgeWeightsShown += item->isVisible(); }
+            else if (dynamic_cast<const GraphicsNodeNumber *>(item)) { ++nodeNumbers; nodeNumbersShown += item->isVisible(); }
+            else if (dynamic_cast<const GraphicsNodeLabel *>(item)) { ++nodeLabels; nodeLabelsShown += item->isVisible(); }
+            else if (dynamic_cast<const GraphicsNote *>(item)) ++notes;
+        }
+        qInfo().noquote() << QStringLiteral("BENCH canvas-stats N=%1 E=%2 items=%3 edgeLabels=%4/%5 edgeWeights=%6/%7 nodeNumbers=%8/%9 nodeLabels=%10/%11 notes=%12 (shown/total)")
+                                 .arg(activeNodes()).arg(activeEdges()).arg(items)
+                                 .arg(edgeLabelsShown).arg(edgeLabels).arg(edgeWeightsShown).arg(edgeWeights)
+                                 .arg(nodeNumbersShown).arg(nodeNumbers).arg(nodeLabelsShown).arg(nodeLabels).arg(notes);
         QTimer::singleShot(0, this, &MainWindow::processNextInteractiveCommand);
     }
     else if (line.startsWith("bulk-node-size "))

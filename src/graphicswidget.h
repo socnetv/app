@@ -306,6 +306,7 @@ private:
     bool hasDoubleClickedNode, clickedEdgeExists;
     bool m_nodeNumbersInside, m_nodeNumberVisibility, m_nodeLabelVisibility;
     bool m_edgeHighlighting;
+    bool m_edgeLabelsVisible = false; // edge labels are switched on: new edges get a label item only then
     bool m_edgesBezier;
     QTimer m_resizeTimer;
     QList<GraphicsGuide *> m_guides;

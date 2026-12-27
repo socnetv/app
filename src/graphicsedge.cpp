@@ -45,7 +45,8 @@ GraphicsEdge::GraphicsEdge(GraphicsWidget *gw,
                            const bool &bezier,
                            const bool &weightNumbers,
                            const bool &highlighting,
-                           const int &arrowSize) : graphicsWidget(gw)
+                           const int &arrowSize,
+                           const bool &labelsVisible) : graphicsWidget(gw)
 {
 
     graphicsWidget->scene()->addItem(this);  //add edge to scene to be displayed
@@ -86,7 +87,9 @@ GraphicsEdge::GraphicsEdge(GraphicsWidget *gw,
     m_Bezier = bezier;               // controls if it will appear as line or curve
 
     m_label = label;
-    m_drawLabel = !m_label.isEmpty();
+    m_drawLabel = false;                    // the label item is created below, only if labels are shown
+    edgeLabel = nullptr;
+    m_labelsShown = labelsVisible;
 
     m_drawWeightNumber = weightNumbers;     // controls if weight number will be shown
 
@@ -100,7 +103,9 @@ GraphicsEdge::GraphicsEdge(GraphicsWidget *gw,
     if (m_drawWeightNumber) {
         addWeightNumber();
     }
-    if (m_drawLabel)
+    // A label item is a text item with its own text document: on a large network, one per edge costs
+    // seconds to create and is painted on every repaint. It is created only if labels are shown.
+    if (m_labelsShown && !m_label.isEmpty())
         addLabel();
 
     m_hoverHighlighting = highlighting;
@@ -304,7 +309,8 @@ void GraphicsEdge::setWeightNumberVisibility (const bool &toggle) {
 /**
  * @brief Changes the edge label.
  *
- * Called from MW when user wants to change an edge's label
+ * Called from MW when user wants to change an edge's label. If labels are switched on and the edge
+ * has no label item yet, it is created.
  *
  * @param label
  */
@@ -313,6 +319,8 @@ void GraphicsEdge::setLabel(const QString &label) {
     m_label = label;
     if (m_drawLabel)
         edgeLabel->setPlainText (m_label);
+    else if (m_labelsShown && !m_label.isEmpty())
+        addLabel();
 }
 
 
@@ -327,8 +335,12 @@ QString GraphicsEdge::label() const {
 
 /**
  * @brief Adds a graphics edge label to this edge
+ *
+ * Does nothing if the label item exists or the label text is empty.
  */
 void GraphicsEdge::addLabel (){
+    if (m_drawLabel || m_label.isEmpty())
+        return;
     // create edge label item
     double x =  5+ ( source->x() + target->x() ) / 2.0;
     double y =  5+ ( source->y() + target->y() ) / 2.0;
@@ -340,9 +352,15 @@ void GraphicsEdge::addLabel (){
 
 /**
  * @brief Toggles the graphics edge label visibility
+ *
+ * The label item is created the first time labels are switched on for an edge that has label text;
+ * until then an edge has no label item. The choice is kept, so that setLabel() creates the item
+ * if labels are on.
+ *
  * @param toggle
  */
 void GraphicsEdge::setLabelVisibility (const bool &toggle) {
+    m_labelsShown = toggle;
     if (m_drawLabel) {
         if (toggle)
             edgeLabel->show();

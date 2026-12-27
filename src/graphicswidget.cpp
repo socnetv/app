@@ -337,7 +337,7 @@ void GraphicsWidget::drawNode( const QPointF &p,
  * @param sourceNum
  * @param targetNum
  * @param weight
- * @param label
+ * @param label       the edge label; an item for it is created only while edge labels are switched on
  * @param color
  * @param type
  * @param drawArrows
@@ -367,7 +367,8 @@ void GraphicsWidget::drawEdge(const int &sourceNum, const int &targetNum,
             (sourceNum == targetNum) ? true : (bezier || m_edgesBezier),
             weightNumbers,
             m_edgeHighlighting,
-            m_arrowSize);
+            m_arrowSize,
+            m_edgeLabelsVisible);
         edgesHash.insert(m_edgeKey, edge);
     }
     else
@@ -1111,9 +1112,14 @@ void GraphicsWidget::setEdgeWeightNumbersVisibility (const bool &toggle){
 
 /**
  * @brief Toggles all edge labels visibility
+ *
+ * Also sets whether edges drawn from now on get a label item: an edge has none while labels are off, so a
+ * large network loads without creating one text item per edge.
+ *
  * @param toggle
  */
 void GraphicsWidget::setEdgeLabelsVisibility (const bool &toggle){
+    m_edgeLabelsVisible = toggle;   // edges drawn from now on follow it
     viewport()->setUpdatesEnabled(false);
     foreach ( GraphicsEdge *m_edge, edgesHash) {
         m_edge->setLabelVisibility(toggle);

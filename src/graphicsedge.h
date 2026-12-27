@@ -59,7 +59,8 @@ public:
          const int&type, const bool & drawArrows, const bool &bezier,
          const bool &weightNumbers=false,
          const bool &highlighting=true,
-         const int &arrowSize=6);
+         const int &arrowSize=6,
+         const bool &labelsVisible=false);
     ~GraphicsEdge();
 
     enum { Type = UserType + 2 };
@@ -177,7 +178,9 @@ private:
     qreal angle, m_srcAngle, line_length, line_dx, line_dy;
 
     bool m_Bezier, m_drawArrows, m_drawWeightNumber;
-    bool m_drawLabel, m_hoverHighlighting;
+    bool m_drawLabel;        // the label item exists (it is created only when labels are shown and the label has text)
+    bool m_labelsShown;      // edge labels are switched on for this edge
+    bool m_hoverHighlighting;
     bool m_isClicked;
 
     void computeArrowPoints();

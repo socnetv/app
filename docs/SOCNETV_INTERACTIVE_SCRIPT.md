@@ -58,6 +58,8 @@ the next command starts.
 | `add-note <x> <y> <text>` | Add a text note at a canvas position (Edit → Add Text Note, without its dialog). In `<text>`, `\n` is a line break. A note is not a node: `N` and `E` do not change; the log line reports `notes=`. |
 | `edit-note <id> <text>` | Replace the text of a note. The first note added has id 1. |
 | `delete-note <id>` | Delete a note. |
+| `edge-labels on\|off` | Options → Edge Labels. |
+| `canvas-stats` | Log the number of scene items and, for edge labels, edge weights, node numbers and node labels, how many exist and how many are visible (a visible text item is painted on every repaint). |
 | `save path` | Save the current network as GraphML. |
 
 ## Filters

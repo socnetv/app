@@ -597,6 +597,8 @@ void MainWindow::initApp()
         (appSettings["initNodeNumbersVisibility"] == "true") ? true : false);
     graphicsWidget->setNodeLabelsVisibility(
         (appSettings["initNodeLabelsVisibility"] == "true") ? true : false);
+    graphicsWidget->setEdgeLabelsVisibility(
+        (appSettings["initEdgeLabelsVisibility"] == "true") ? true : false);
 
     graphicsWidget->setNumbersInsideNodes(
         (appSettings["initNodeNumbersInside"] == "true") ? true : false);

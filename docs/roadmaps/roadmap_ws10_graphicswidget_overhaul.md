@@ -90,6 +90,17 @@ confirmed 30s to over a minute on a 2000-node/40,000-edge network. Two distinct 
   full-canvas repaint via `statusMessage()` while the old (still fully rendered) network was still
   on screen. Fixed in `mainwindow.cpp`, not `graphicswidget.cpp` — see #260 for the full write-up.
 
+### Post-Phase-1 fix — edge label items created only when shown ✅ Complete
+`GraphicsEdge` created a `GraphicsEdgeLabel` (a `QGraphicsTextItem` with its own `QTextDocument`) for every edge
+with label text, visible, whatever the "edge labels" setting. The GML reader gives every unlabelled edge the
+label `source->target`, so every GML edge had one. Profile of a 40,421-node, 175,692-tie GML load (offscreen
+GUI, unoptimized build): 71% of edge creation in that constructor, then ~70% of main-thread time in
+`QGraphicsTextItem::paint`. Now `GraphicsWidget::m_edgeLabelsVisible` (set by `setEdgeLabelsVisibility()`, and
+from the saved setting in `initApp()`) is passed to the edge, which creates the item only when labels are on and
+the label has text; `setLabelVisibility(true)` creates the rest. Load 14.2 s -> 5.3 s; a repaint of that network
+is 2.3 s unoptimized, now dominated by the edge paths and nodes (the next cost, not addressed). Measured with the
+new script commands `canvas-stats` and `edge-labels on|off`.
+
 ### Rendering-performance regression coverage (WS6.6) ✅ Done (2026-07-31)
 
 The golden harness covered computation kernels (distance, prominence, clustering) but had zero

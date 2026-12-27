@@ -192,6 +192,12 @@ All notable changes to this project are documented in this file.
 
 ### Fixes
 
+  - Large networks with edge labels load and draw much faster: an edge label item (a text item with its
+    own text document) is created only while edge labels are switched on. Before, every edge that had
+    label text got a visible one at load whatever the setting, which cost most of the load time and made
+    every repaint slow: a 40,421-node, 175,692-tie GML network loaded in 14 s (unoptimized build) and
+    now loads in 5 s; a 1,589-node one repaints in 40-70 ms instead of 132 ms. Switching edge labels on
+    creates them then.
   - Fixed the "Error loading network file" box showing garbled text instead of the parser's message.
   - Fixed the GML reader cutting node labels to their last word (`"John Doe"` loaded as `Doe`) and
     keeping the quotes of edge labels. The whole label is read now, and the entities `&quot;`, `&amp;`,
