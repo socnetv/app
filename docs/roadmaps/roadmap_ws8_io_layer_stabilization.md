@@ -954,6 +954,10 @@ only `id` and `label`.
   the distinct `source`/`target` pairs in each file, counted outside SocNetV. Repeated directed pairs of one
   file (14 of 2,359 entries) become one tie. Labels with spaces and apostrophes and the `value` keys survive an
   export. The largest (13 MB) loads in 2.9 s in an unoptimized build.
+- **Famous data sets in GML.** Eight published networks (77 to 4,941 nodes) are in `data.qrc` and the Famous data
+  sets dialog, each with its description and citation in `Graph::writeDataSetToFile()`. Their node and tie counts
+  are asserted by `--check-formats` (counted outside SocNetV); the five smaller ones also have `io_roundtrip`
+  baselines. The round-trip baselines of the three larger ones (0.8 to 3.4 MB of JSON) are not kept.
 - **Not supported.** More than one `graph` list, nested graphs and groups, edge bends and line styles,
   non-numeric node ids.
 
