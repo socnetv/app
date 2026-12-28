@@ -19,6 +19,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QColor>
+#include <algorithm>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
@@ -339,6 +340,9 @@ void Graph::saveToFile(const QString &fileName,
  *    normalized coordinate space.
  *  - The active relation is restored before returning.
  *  - On success, updates the graph’s file name and file format metadata.
+ *  - A single relation is written from the ties of each node, so the time is proportional to the number
+ *    of ties; a network of 40,000 nodes and 175,000 ties used to take minutes, as every pair of nodes
+ *    was looked at. A multirelational network is written as one N x N matrix per relation, as before.
  *
  * The network name is the graph's name, and the canvas size is the current one. If the name is
  * "unnamed", it is derived from the file name without extension.
@@ -521,16 +525,32 @@ bool Graph::saveToPajekFormat(const QString &fileName, const ExportOptions &opti
     else
     {
         // Single relation: keep existing arcs/edges output to minimize behavior change.
+        // Visits the ties of the current relation, not every pair of nodes: the work is proportional to the
+        // number of ties. The neighbors of a node are put in the order of the vertex list, which is the
+        // order a scan of all pairs would give, so the file is the same.
+        const auto sortedOutNeighbors = [this](GraphVertex *v) {
+            QList<QPair<int, int>> out; // position in the vertex list, neighbor number
+            const QHash<int, qreal> enabled = v->outEdgesEnabledHash();
+            out.reserve(enabled.size());
+            for (auto e = enabled.cbegin(); e != enabled.cend(); ++e)
+                if (e.value() != 0)
+                    out.append({int(vpos.value(e.key())), e.key()});
+            std::sort(out.begin(), out.end());
+            return out;
+        };
+
         t << "*Arcs \n";
         for (VList::const_iterator it = m_graph.cbegin(); it != m_graph.cend(); ++it)
         {
-            for (VList::const_iterator jt = m_graph.begin(); jt != m_graph.end(); jt++)
+            const int i = (*it)->number();
+            for (const QPair<int, int> &n : sortedOutNeighbors(*it))
             {
-                if ((weight = edgeExists((*it)->number(), (*jt)->number())) != 0 &&
-                    (edgeExists((*jt)->number(), (*it)->number())) != weight)
+                const int j = n.second;
+                weight = edgeExists(i, j);
+                if (edgeExists(j, i) != weight)
                 {
-                    t << (*it)->number() << " " << (*jt)->number() << " " << weight;
-                    t << " c " << (*it)->outLinkColor((*jt)->number());
+                    t << i << " " << j << " " << weight;
+                    t << " c " << (*it)->outLinkColor(j);
                     t << "\n";
                 }
             }
@@ -539,14 +559,16 @@ bool Graph::saveToPajekFormat(const QString &fileName, const ExportOptions &opti
         t << "*Edges \n";
         for (VList::const_iterator it = m_graph.cbegin(); it != m_graph.cend(); ++it)
         {
-            for (VList::const_iterator jt = m_graph.begin(); jt != m_graph.end(); jt++)
+            const int i = (*it)->number();
+            for (const QPair<int, int> &n : sortedOutNeighbors(*it))
             {
-                if ((weight = edgeExists((*it)->number(), (*jt)->number(), true)) != 0)
+                const int j = n.second;
+                if (i > j)
+                    continue;
+                if ((weight = edgeExists(i, j, true)) != 0)
                 {
-                    if ((*it)->number() > (*jt)->number())
-                        continue;
-                    t << (*it)->number() << " " << (*jt)->number() << " " << weight;
-                    t << " c " << (*it)->outLinkColor((*jt)->number());
+                    t << i << " " << j << " " << weight;
+                    t << " c " << (*it)->outLinkColor(j);
                     t << "\n";
                 }
             }

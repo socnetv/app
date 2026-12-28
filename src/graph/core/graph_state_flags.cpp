@@ -30,7 +30,8 @@
  * When you need to know whether *any* relation is weighted, use
  * @see isAnyRelationWeighted() instead.
  *
- * Complexity: O(n²) on cache miss, O(1) on hit.
+ * Complexity: O(n + m) on cache miss (it reads the enabled ties of each node, not every pair of nodes),
+ * O(1) on hit.
  */
 bool Graph::isWeighted()
 {
@@ -47,17 +48,17 @@ bool Graph::isWeighted()
     m_graphIsWeighted = false;
 
     qreal m_weight = 0;
-    VList::const_iterator it, it1;
+    VList::const_iterator it;
 
     QString pMsg = tr("Checking if the graph edges are valued. \nPlease wait...");
     progressStatus(pMsg);
 
     for (it = m_graph.cbegin(); it != m_graph.cend(); ++it)
     {
-
-        for (it1 = m_graph.cbegin(); it1 != m_graph.cend(); ++it1)
+        const QHash<int, qreal> enabledOutEdges = (*it)->outEdgesEnabledHash();
+        for (auto e = enabledOutEdges.cbegin(); e != enabledOutEdges.cend(); ++e)
         {
-            m_weight = edgeExists((*it1)->number(), (*it)->number());
+            m_weight = e.value();
             if (m_weight != 1 && m_weight != 0)
             {
                 setWeighted(true);
@@ -89,7 +90,8 @@ bool Graph::isWeighted()
  * already-built Matrix in hand (e.g. AM), with no caching and thus no invalidation to get right -
  * prefer that one when a Matrix is already available; prefer this one when it isn't.
  *
- * Complexity: O(n²) on cache miss, O(1) on hit.
+ * Complexity: O(n + m) on cache miss (it reads the enabled ties of each node, not every pair of nodes),
+ * O(1) on hit.
  */
 bool Graph::hasNegativeWeight()
 {
@@ -103,16 +105,17 @@ bool Graph::hasNegativeWeight()
     m_graphHasNegativeWeight = false;
 
     qreal m_weight = 0;
-    VList::const_iterator it, it1;
+    VList::const_iterator it;
 
     QString pMsg = tr("Checking if the graph has negative edge weights. \nPlease wait...");
     progressStatus(pMsg);
 
     for (it = m_graph.cbegin(); it != m_graph.cend(); ++it)
     {
-        for (it1 = m_graph.cbegin(); it1 != m_graph.cend(); ++it1)
+        const QHash<int, qreal> enabledOutEdges = (*it)->outEdgesEnabledHash();
+        for (auto e = enabledOutEdges.cbegin(); e != enabledOutEdges.cend(); ++e)
         {
-            m_weight = edgeExists((*it1)->number(), (*it)->number());
+            m_weight = e.value();
             if (m_weight < 0)
             {
                 m_graphHasNegativeWeight = true;
