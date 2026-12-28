@@ -198,6 +198,10 @@ All notable changes to this project are documented in this file.
 
 ### Fixes
 
+  - Saving a large network as Pajek, and the first check after a change of whether a network is valued
+    or has negative weights, looked at every pair of nodes: the time grew with the square of the number of
+    nodes. A 40,421-node, 175,692-tie network took over 5 minutes to save; it takes seconds now, and the
+    file is the same. They now read the ties of each node.
   - Large networks with edge labels load and draw much faster: an edge label item (a text item with its
     own text document) is created only while edge labels are switched on. Before, every edge that had
     label text got a visible one at load whatever the setting, which cost most of the load time and made
