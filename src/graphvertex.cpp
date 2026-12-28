@@ -504,13 +504,19 @@ qreal GraphVertex::hasEdgeTo(const int &v2, const bool &allRelations){
  * @brief Removes the out-edge to `v2` in the current relation.
  *
  * Only the entry of the current relation is erased; entries to the same neighbor in other relations stay.
- * Does nothing if there is no such edge. The color, label and custom attributes stored for `v2` are not
- * cleared (they are per target vertex), so a later edge to `v2` finds them again.
+ * With `allRelations` the entries of every relation are erased. Does nothing if there is no such edge. The
+ * color, label and custom attributes stored for `v2` are not cleared (they are per target vertex), so a
+ * later edge to `v2` finds them again; forgetNeighbor() clears them when `v2` itself is gone.
  *
- * @param v2 Target vertex number.
+ * @param v2           Target vertex number.
+ * @param allRelations Erase the edges to `v2` of every relation, not only of the current one.
  */
-void GraphVertex::removeOutEdge (const int v2) {
+void GraphVertex::removeOutEdge (const int v2, const bool &allRelations) {
 
+    if (allRelations) {
+        m_outEdges.remove(v2);
+        return;
+    }
 
     if (outEdgesCount() == 0) {
         return;
@@ -707,13 +713,35 @@ qreal GraphVertex::hasEdgeFrom(const int &v2, const bool &allRelations){
 
 
 /**
+ * @brief Forgets what this vertex keeps per neighbor `v`: the color, label and custom attributes of its
+ *        out-edge to `v`.
+ *
+ * Called when vertex `v` is removed from the network, so that a new vertex that gets the same number does not
+ * inherit them. The edges themselves are erased by removeOutEdge() and removeInEdge().
+ *
+ * @param v Number of the vertex that is gone.
+ */
+void GraphVertex::forgetNeighbor(const int &v) {
+    m_outLinkColors.remove(v);
+    m_outEdgeLabels.remove(v);
+    m_outEdgeCustomAttributes.remove(v);
+}
+
+/**
  * @brief Removes the in-edge from `v2` in the current relation.
  *
- * Does nothing if there is no such edge; entries of other relations stay.
+ * Does nothing if there is no such edge; entries of other relations stay, unless `allRelations` is set,
+ * which erases the in-edges from `v2` of every relation.
  *
- * @param v2 Source vertex number.
+ * @param v2           Source vertex number.
+ * @param allRelations Erase the edges from `v2` of every relation, not only of the current one.
  */
-void GraphVertex::removeInEdge(const int v2){
+void GraphVertex::removeInEdge(const int v2, const bool &allRelations){
+
+    if (allRelations) {
+        m_inEdges.remove(v2);
+        return;
+    }
 
     if (inEdgesCount()==0) {
         return;

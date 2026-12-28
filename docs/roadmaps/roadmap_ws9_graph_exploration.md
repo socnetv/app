@@ -50,6 +50,9 @@ Core delivered (v3.5–v3.6): all three feature tracks below shipped. Debt backl
   what's missing.
 - **Attribute inspector panel / persistent filter panel** as real docked widgets (currently
   dialog-driven) — deferred until WS7's MainWindow decomposition is underway.
-- **Node removal in multirelational networks** (#57) — the app currently refuses to remove a node
-  when multiple relations are present. Needs a decision: remove the node from all relations, or
-  allow relations to have different node sets. Data-model limitation, not a Feature 1/2/3 gap.
+- **Node removal in multirelational networks** (#57) — done (3.9). All relations share one vertex set, so a
+  node is removed from every relation: `Graph::vertexRemove()` erases its ties in all relations
+  (`GraphVertex::removeOutEdge/removeInEdge(..., allRelations)`) and what the other vertices keep about it
+  (`forgetNeighbor()`), and drops its `vpos` entry (it used to keep pointing at the vertex that took its slot,
+  so `vertexExists()` still found a removed node). Edit > Remove Node asks for a confirmation when there is
+  more than one relation. Checked by `--check-formats` and by script `remove-node` on a 3-relation network.

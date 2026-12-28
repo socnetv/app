@@ -192,8 +192,9 @@ void Graph::vertexCreateAtPosRandomWithLabel(const int &i,
 
 /**
  * @brief Removes the vertex v1 from the graph
- * First, it removes all edges to doomed from other vertices
- * Then it changes the vpos of all subsequent vertices inside m_graph
+ * First, it removes all edges to and from doomed, in every relation, and what the other vertices
+ * keep about it (edge color, label and custom attributes)
+ * Then it changes the vpos of all subsequent vertices inside m_graph and drops the vertex's own vpos entry
  * Finally, it removes the vertex.
  * @param int v1
  */
@@ -205,22 +206,14 @@ void Graph::vertexRemove(const int &v1)
              << "Removing all inbound and outbound edges ";
     int doomedPos = vpos[v1];
 
-    // Remove links to v1 from each other vertex
+    // Remove every tie to and from v1 in every relation, and what each vertex keeps about v1 (a tie of
+    // another relation, or of weight 0, would otherwise be left pointing at a vertex that is gone)
     VList::const_iterator it;
     for (it = m_graph.cbegin(); it != m_graph.cend(); ++it)
     {
-        if (qAbs((*it)->hasEdgeTo(v1)) > 0)
-        {
-            qCDebug(lcStorage) << "another vertex" << (*it)->number()
-                     << " has outbound Edge to " << v1 << ". Removing it.";
-            (*it)->removeOutEdge(v1);
-        }
-        if (qAbs((*it)->hasEdgeFrom(v1)) > 0)
-        {
-            qCDebug(lcStorage) << "another vertex" << (*it)->number()
-                     << " has inbound Edge from " << v1 << ". Removing it.";
-            (*it)->removeInEdge(v1);
-        }
+        (*it)->removeOutEdge(v1, true);
+        (*it)->removeInEdge(v1, true);
+        (*it)->forgetNeighbor(v1);
     }
 
     qCDebug(lcStorage) << "Finished with vertices. "
@@ -250,6 +243,10 @@ void Graph::vertexRemove(const int &v1)
         }
         ++it1;
     }
+
+    // The doomed vertex's own entry in vpos still points at its old slot, which the next vertex now fills:
+    // drop it, so that vertexExists() and vertexIndexByNumber() no longer find a vertex that is gone.
+    vpos.remove(v1);
 
     // Now remove vertex Doomed from m_graph
     qCDebug(lcStorage) << "graph vertices=size=" << vertices() << "="

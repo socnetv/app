@@ -52,6 +52,7 @@ the next command starts.
 | `relation N` | Switch to relation N. |
 | `add-relation name` | Add a new relation and switch to it. |
 | `add-node` | Add a node at a random position. |
+| `remove-node n` | Remove node `n` (in a multirelational network, from every relation, with its ties). |
 | `add-edge source target [weight]` | Add a directed edge (default weight 1). |
 | `erdos N p directed\|undirected` | Generate an Erdős–Rényi `G(n,p)` network. |
 | `move <node> <x> <y>` | Set an absolute canvas position. |

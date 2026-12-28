@@ -144,7 +144,7 @@ public:
 
     void addOutEdge (const int &v2, const qreal &weight, const QString &color=QString(), const QString &label=QString());
     qreal hasEdgeTo(const int &v, const bool &allRelations=false);
-    void removeOutEdge (const int target);
+    void removeOutEdge (const int target, const bool &allRelations=false);
     void setOutEdgeWeight (const int &target, const qreal &weight);
     void setOutEdgeEnabled (const int &target, bool);
     void setOutLinkColor(const int &v2, const QString &color);
@@ -156,7 +156,8 @@ public:
 
     void addInEdge(const int &v1, const qreal &weight);
     qreal hasEdgeFrom (const int &v, const bool &allRelations=false);
-    void removeInEdge(const int source);
+    void removeInEdge(const int source, const bool &allRelations=false);
+    void forgetNeighbor(const int &v);
     void setInEdgeWeight (const int &source, const qreal &weight);
     void setInEdgeEnabled (const int &source, bool);
 

@@ -6,6 +6,10 @@ All notable changes to this project are documented in this file.
 
 ### New Features
 
+  - **Nodes can be removed in multirelational networks** (#57): `Edit > Remove Node` removes the node
+    from every relation, with its ties in each, after asking you to confirm. Before, it refused. Removing
+    a node also leaves no stale entry behind that made a removed node still count as existing, and a tie
+    of weight 0 to it is removed too. New interactive-script command `remove-node`.
   - **Eight more Famous data sets**, all in GML: Les Miserables coappearances (77 nodes, weighted),
     the dolphins of Doubtful Sound (62), books about US politics (105), American college football
     (115, conference as node value), adjectives and nouns of David Copperfield (112), the C. elegans

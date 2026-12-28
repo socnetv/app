@@ -69,7 +69,7 @@ void MainWindow::runInteractiveScript(const QString &scriptPath)
  *   direct, blocking call on this (GUI) thread, no cross-thread queuing involved - genuinely done
  *   by the time the call returns, so advancing immediately afterward is correct as-is.
  * - **Single-step dispatch** (`relation`, `erdos`, `erdos-m`, `save`, `add-node`, `add-edge`,
- *   `add-relation`, `click-node`, `move`, `add-note`, `edit-note`, `delete-note`): the work is handed over via
+ *   `add-relation`, `click-node`, `move`, `add-note`, `edit-note`, `delete-note`, `remove-node`): the work is handed over via
  *   `QMetaObject::invokeMethod(activeGraph, lambda, Qt::QueuedConnection)` - "queue this lambda to
  *   run on activeGraph's thread, whenever that thread is free." `invokeMethod()` only *queues* the
  *   job and returns immediately - it does not wait for the lambda to finish. `BENCH` logging AND
@@ -1352,6 +1352,27 @@ void MainWindow::processNextInteractiveCommand()
         qInfo() << "BENCH render N=" << activeNodes() << "E=" << activeEdges()
                 << "elapsed_ms=" << timer.elapsed();
         QTimer::singleShot(0, this, &MainWindow::processNextInteractiveCommand);
+    }
+    else if (line.startsWith("remove-node "))
+    {
+        // remove-node <n> - removes node n, as Edit > Remove Node does after its confirmation: in a multirelational
+        // network the node and its ties go from every relation
+        bool ok = false;
+        const int node = line.mid(12).trimmed().toInt(&ok);
+        if (!ok || activeGraph->vertexIndexByNumber(node) < 0)
+        {
+            qWarning() << "Malformed 'remove-node' command or no such node, skipping:" << line;
+            processNextInteractiveCommand();
+            return;
+        }
+        QMetaObject::invokeMethod(activeGraph, [this, node]() {
+            QElapsedTimer timer;
+            timer.start();
+            activeGraph->vertexRemove(node);
+            qInfo() << "BENCH remove-node N=" << activeNodes() << "E=" << activeEdges()
+                    << "relations=" << activeGraph->relations() << "elapsed_ms=" << timer.elapsed();
+            QMetaObject::invokeMethod(this, &MainWindow::processNextInteractiveCommand, Qt::QueuedConnection);
+        }, Qt::QueuedConnection);
     }
     else if (line == "edge-labels on" || line == "edge-labels off")
     {

@@ -194,6 +194,9 @@ void MainWindow::slotEditNodeFind(const QStringList &nodeList,
  *
  * If the user has clicked on a node, it deletes it
  * Else it asks for a nodeNumber to remove.
+ *
+ * A node belongs to every relation of the network, so in a multirelational network it is removed from all of
+ * them, with its ties in each. The user is asked to confirm that first.
  */
 void MainWindow::slotEditNodeRemove()
 {
@@ -203,23 +206,32 @@ void MainWindow::slotEditNodeRemove()
         slotHelpMessageToUser(USER_MSG_CRITICAL_NO_NETWORK);
         return;
     }
-    if (activeGraph->relations() > 1)
-    {
-        slotHelpMessageToUser(USER_MSG_CRITICAL,
-                              tr("Error. Cannot remove node!"),
-                              tr("Error. Cannot remove this node!"),
-                              tr("This a network with more than 1 relations. If you remove "
-                                 "a node from the active relation, and then ask me to go "
-                                 "to the previous or the next relation, then I would crash "
-                                 "because I would try to display edges from a deleted node."
-                                 "You cannot remove nodes in multirelational networks."));
-        return;
-    }
+    // In a multirelational network the nodes are shared by all relations: removing one removes its ties in each.
+    const auto confirmRemoval = [this](const int &count, const int &nodeNumber) {
+        const int relations = activeGraph->relations();
+        if (relations <= 1)
+            return true;
+        const QString what = count > 1 ? tr("These %1 nodes belong").arg(count) : tr("Node %1 belongs").arg(nodeNumber);
+        const QMessageBox::StandardButton answer = QMessageBox::question(
+            this, tr("Remove from all relations?"),
+            tr("%1 to all %2 relations of this network. Removing %3 removes %4 ties in every relation, "
+               "not only in the active one.\n\nRemove %3 from the network?")
+                .arg(what).arg(relations)
+                .arg(count > 1 ? tr("them") : tr("it"))
+                .arg(count > 1 ? tr("their") : tr("its")),
+            QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+        return answer == QMessageBox::Yes;
+    };
 
     // if there are already multiple nodes selected, erase them
     int nodesSelected = activeGraph->getSelectedVerticesCount();
     if (nodesSelected > 0)
     {
+        if (!confirmRemoval(nodesSelected, 0))
+        {
+            statusMessage(tr("Remove node operation cancelled."));
+            return;
+        }
         QApplication::setOverrideCursor(QCursor(Qt::WaitCursor));
         qCDebug(lcMainWindow) << "multiple nodes selected to be removed";
         foreach (int nodeNumber, activeGraph->getSelectedVertices())
@@ -256,6 +268,11 @@ void MainWindow::slotEditNodeRemove()
                 statusMessage("Remove node operation cancelled.");
                 return;
             }
+        }
+        if (!confirmRemoval(1, nodeNumber))
+        {
+            statusMessage(tr("Remove node operation cancelled."));
+            return;
         }
         qCDebug(lcMainWindow, "removing vertex with number %i from Graph", nodeNumber);
         activeGraph->vertexRemove(nodeNumber);

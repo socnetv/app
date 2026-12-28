@@ -760,6 +760,40 @@ int runCheckFormats(const QString &sampleNetwork, int sampleFormat, const QStrin
             check(!load(bad, writeGml(QStringLiteral("open.gml"), "graph [ node [ id 1 ]")).ok, QStringLiteral("GML: an open list is refused"));
         }
 
+        // Removing a node in a multirelational network (#57): its ties go from every relation, none is left
+        // pointing at it, and the network saves and loads again.
+        if (!dataDir.isEmpty())
+        {
+            Graph g;
+            const HeadlessLoadResult r = loadGraphHeadless(g, QDir(dataDir).filePath(QStringLiteral("TinyDir_N3_REL2.graphml")), "UTF-8", FileType::GRAPHML, QString(), 0, false);
+            check(r.ok && g.relations() == 2 && g.vertices() == 3, QStringLiteral("remove node: fixture loads with 2 relations and 3 nodes"));
+            if (r.ok)
+            {
+                // relation 1: 1->2, 2->3. relation 2: 1->2, 3->1. Node 2 is in all four ties but 3->1.
+                g.vertexRemove(2);
+                check(g.vertices() == 2 && g.vertexIndexByNumber(2) < 0, QStringLiteral("remove node: the node is gone"));
+                bool dangling = false;
+                for (int i = 0; i < g.vertices(); ++i)
+                {
+                    const GraphVertex *v = g.vertexAtIndex(i);
+                    dangling = dangling || v->m_outEdges.contains(2) || v->m_inEdges.contains(2);
+                }
+                check(!dangling, QStringLiteral("remove node: no tie of any relation points at the removed node"));
+                g.relationSet(0);
+                const int ties1 = g.edgesEnabled();
+                g.relationSet(1);
+                const int ties2 = g.edgesEnabled();
+                check(ties1 == 0 && ties2 == 1 && g.edgeExists(3, 1) != 0, QStringLiteral("remove node: ties left are %1 and %2 (expected 0 and 1)").arg(ties1).arg(ties2));
+
+                QTemporaryDir removeDir;
+                const QString path = removeDir.path() + QStringLiteral("/after.graphml");
+                g.saveToFile(path, FileType::GRAPHML, true, false);
+                Graph g2;
+                const HeadlessLoadResult r2 = loadGraphHeadless(g2, path, "UTF-8", FileType::GRAPHML, QString(), 0, false);
+                check(r2.ok && r2.totalNodes == 2 && g2.relations() == 2, QStringLiteral("remove node: the network saves and loads again: %1").arg(r2.message));
+            }
+        }
+
         // Text notes (#22): kept in the Graph apart from the nodes, saved in GraphML, and never counted as nodes or ties.
         {
             QTemporaryDir noteDir;
