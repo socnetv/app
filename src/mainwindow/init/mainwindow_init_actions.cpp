@@ -1847,7 +1847,7 @@ void MainWindow::initActions()
             this, &MainWindow::slotLayoutNodeColorByComponent);
 
     layoutNodeColorByCommunityAct = new QAction(tr("Node Color by Community"), this);
-    layoutNodeColorByCommunityAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_L, Qt::CTRL | Qt::Key_C, Qt::CTRL | Qt::Key_9));
+    layoutNodeColorByCommunityAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_L, Qt::CTRL | Qt::Key_C, Qt::CTRL | Qt::Key_M));
     layoutNodeColorByCommunityAct->setStatusTip(
         tr("Find the communities of the network (Louvain) and color the nodes by community."));
     layoutNodeColorByCommunityAct->setWhatsThis(
