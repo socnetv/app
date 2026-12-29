@@ -57,24 +57,28 @@ DialogCommunityDetection::DialogCommunityDetection(QWidget *parent, const bool &
     m_resolution->setDecimals(2);
     m_resolution->setValue(1.0);
     m_resolution->setToolTip(
-        tr("The resolution of the modularity. 1 is the usual modularity. Above 1 gives more, smaller "
-           "communities; below 1 fewer, larger ones."));
+        tr("<p><b>Resolution</b></p>"
+           "<p>Tunes the size of the communities. 1 is the usual modularity. Above 1 gives more, "
+           "smaller communities; below 1 fewer, larger ones.</p>"
+           "<p>Modularity Q is the share of the ties that fall inside communities minus the share "
+           "expected if the same actors, with the same degrees, were tied at random. "
+           "Q is below 1; about 0.3 to 0.7 means a clear community structure.</p>"));
     form->addRow(tr("Resolution:"), m_resolution);
 
     m_weights = new QCheckBox(tr("Use the tie weights"));
     m_weights->setChecked(valued);
     m_weights->setEnabled(valued);
-    m_weights->setToolTip(valued ? tr("Stronger ties pull their actors into the same community. "
-                                      "Without it every tie counts 1.")
-                                 : tr("All the ties of this network have the same weight."));
+    m_weights->setToolTip(valued ? tr("<p>Stronger ties pull their actors into the same community. "
+                                      "Without it every tie counts 1.</p>")
+                                 : tr("<p>All the ties of this network have the same weight.</p>"));
     form->addRow(QString(), m_weights);
 
     m_attribute = new QCheckBox(tr("Store each actor's community as the attribute \"community\""));
     m_attribute->setChecked(false);
     m_attribute->setToolTip(
-        tr("Adds the attribute \"community\" (the community number) to every actor, replacing an attribute "
-           "of that name. It is saved with the network in GraphML and GML files and can be used by the "
-           "filters."));
+        tr("<p>Adds the attribute \"community\" (the community number) to every actor, replacing an "
+           "attribute of that name. It is saved with the network in GraphML and GML files and can be "
+           "used by the filters.</p>"));
     form->addRow(QString(), m_attribute);
 
     layout->addLayout(form);
