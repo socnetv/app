@@ -34,7 +34,7 @@ field data from a file in a supported format (GraphML, GraphViz, EdgeList, GML, 
 - Matrix routines: Adjacency, Laplacian, Degree, Cocitation, and more.
 - Advanced centrality and prestige indices: eigenvector, closeness, betweenness, information, power, Katz, Bonacich power centrality, PageRank prestige, and more.
 - Signed network support: negative edge weights, negative-weight-safe shortest paths, and signed-specific centrality measures (Signed Degree Centrality, PN Centrality).
-- Community detection algorithms: triad census, clique census, and more.
+- Community detection algorithms: Louvain modularity communities (with node coloring), triad census, clique census, and more.
 - Structural equivalence analysis using hierarchical clustering, actor similarities, and Pearson coefficients.
 - Multiple layout algorithms: prominence-based (circular, nodal sizes by centrality), force-directed (Kamada-Kawai, Fruchterman-Reingold), and ego-centered radial layout. Node colors can also be assigned by connected component, making disconnected sub-networks immediately visible.
 - Non-destructive graph exploration filters: focus on selection, ego network, centrality threshold, attribute-based filtering (with `=`, `≠`, `>`, `<`, `≥`, `≤`, `contains` operators), and edge weight threshold. All filters are reversible and stack non-destructively. Active filters shown in a persistent filter bar.

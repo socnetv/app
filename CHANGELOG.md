@@ -6,6 +6,15 @@ All notable changes to this project are documented in this file.
 
 ### New Features
 
+  - **Community detection** (#258): `Analyze > Communities and Subgroups > Community Detection (Louvain)`
+    finds the communities of the network by optimizing modularity and reports the number of communities,
+    the modularity of the division and the members of each. A dialog sets the resolution (above 1 gives
+    smaller communities), whether to use the tie weights, and whether to store each actor's community as
+    the attribute `community` (off by default; saved in GraphML and GML files). `Layout > Node Color by
+    Community` gives each community a color. Directed networks are read as undirected, the weights of both
+    directions added; networks with negative ties are refused. The result is the same on every run.
+    Command line: `socnetv-cli --kernel community` with `--resolution`. Interactive-script commands
+    `report-communities` and `layout-community-color`.
   - **Nodes can be removed in multirelational networks** (#57): `Edit > Remove Node` removes the node
     from every relation, with its ties in each, after asking you to confirm. Before, it refused. Removing
     a node also leaves no stale entry behind that made a removed node still count as existing, and a tie

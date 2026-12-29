@@ -41,8 +41,9 @@ Core delivered (v3.5–v3.6): all three feature tracks below shipped. Debt backl
   derived views without reloading. Blocked on the tab UI, a significant infrastructure investment;
   not started.
 - **Query Builder OR logic** and a **text-based query DSL** — `GraphQuery` is AND-only today.
-- **Community-based node coloring** (#258) and **edge bundling** (#259) — deferred, each its own
-  algorithmic/rendering effort independent of WS9.
+- **Community-based node coloring** (#258) — shipped in 3.9 as Layout > Node Color by Community, on the
+  Louvain engine of WS11 (see `roadmap_ws11_algorithm_additions.md`). **Edge bundling** (#259) — deferred,
+  its own rendering effort independent of WS9.
 - **In-app derived fields / normalization / type coercion** — deferred; the CSV/JSON roundtrip
   workflow already covers this via external spreadsheet tools.
 - **Temporal data** (#222, general case #25) — `FilterCondition`'s `Lte`/`Gte` operators already

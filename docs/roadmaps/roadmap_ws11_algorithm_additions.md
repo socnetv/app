@@ -115,6 +115,25 @@ Three follow-on visualizations surfaced by this work are noted below under What 
   landing after the Prestige entries there — inconsistent with the menu. No enum value is
   persisted anywhere, so this was safe to renumber mid-series.
 
+- **#258 — Community detection by modularity (Louvain), and node coloring by community.** New
+  `src/graph/clustering/graph_community_louvain.cpp`: `Graph::graphCommunitiesLouvain(considerWeights,
+  resolution)` and `Graph::graphModularity(partition, considerWeights, resolution)`. Directed networks
+  are read as undirected with the weights of both directions added; a negative weight is refused.
+  Actors are visited in vertex order and ties in gain are broken by the lowest community id, so a run
+  is deterministic; a community that is not connected is split at the end. Surfaces: Analyze >
+  Communities and Subgroups > Community Detection (Louvain) (dialog with the resolution, tie weights and
+  an opt-in `community` node attribute; `Graph::writeCommunities()`, HTML and CSV), Layout > Node Color
+  by Community (`Graph::layoutCommunityColors()`), script commands `report-communities` and
+  `layout-community-color`, and the `community` kernel of `socnetv-cli` (schema 13, 17 baselines under
+  `src/tools/baselines/community/`). Expected values were checked outside SocNetV: the modularity of
+  every case against an independent modularity computation to 1e-9; the quality within the range of
+  repeated runs of another Louvain implementation; the optimum by exhaustive enumeration on networks of
+  10 actors or fewer; and the exact partition against a from-scratch implementation of the same
+  published procedure on 22 cases. Modularity of the shipped data sets: football 0.6046, dolphins
+  0.5233, books about US politics 0.5205, Les Miserables 0.5555 (0.5654 weighted), network scientists
+  0.9597, power grid 0.9357. Not done: other methods (Leiden, Girvan-Newman, Clauset-Newman-Moore,
+  see #5), overlapping communities, and a signed-network modularity.
+
 ## What Remains Open
 
 ### Centrality — `src/graph/centrality/`
@@ -208,10 +227,9 @@ Three follow-on visualizations surfaced by this work are noted below under What 
 
 - **#5 — More clustering/community-detection algorithms**: Girvan-Newman, Clauset-Newman-Moore,
   Wakita-Tsurumi. SocNetV currently only has HCA (Hierarchical Clustering Analysis). **Cross-reference:**
-  #258 ("[Future] Color nodes by detected community — Louvain/modularity", tracked as WS9 debt) is
-  the same underlying capability (community detection) from the layout/coloring-integration angle
-  rather than the analysis-output angle — worth scoping together rather than landing two independent
-  community-detection implementations.
+  #258 (Louvain and node coloring by community) has shipped and holds the shared engine
+  (`graphCommunitiesLouvain()`); new methods should reuse its `community` result members, the
+  report and the coloring rather than add a parallel path.
 - **(not yet filed) Weighted local Clustering Coefficient.** Found as a documentation gap during
   WS6.8's independent-verification pass (2026-09-23): `clusteringCoefficientLocal()` is, by design,
   the classic unweighted Watts-Strogatz measure (and its directed union-neighborhood extension) —
