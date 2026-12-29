@@ -123,10 +123,13 @@ report-triad-census [csv]
 report-structural-balance [csv]
 report-clusterizability [csv]
 report-frustration [csv]
+report-communities [weights] [attribute] [csv] [resolution=<g>]
 ```
 
 `report-clustering-coefficient` and `report-triad-census` have no `weights` token (both fix
 `considerWeights = true`).
+
+`report-communities` finds the communities by modularity (Louvain) and writes the report. `weights` uses the tie weights, `attribute` also stores each actor's community as its attribute `community`, and `resolution=<g>` sets the resolution (default 1). A network with a negative tie gives `success=false`.
 
 ## GDELT import
 
@@ -148,6 +151,7 @@ The environment variable `SOCNETV_GDELT_BASE_URL` replaces `https://data.gdeltpr
 | `bulk-edge-color <name>` | Set all edge colors. |
 | `layout-faction` | Layout → Layout by faction: the two sides of a best split of a signed network on two circles. |
 | `layout-faction-color` | Layout → Color by faction: the two sides blue and orange. |
+| `layout-community-color [weights] [attribute] [resolution=<g>]` | Layout → Node Color by Community: finds the communities and gives each one a color. |
 
 ---
 
