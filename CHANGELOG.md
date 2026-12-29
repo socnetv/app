@@ -202,6 +202,19 @@ All notable changes to this project are documented in this file.
 
 ### Fixes
 
+  - Hierarchical clustering of the Distances matrix (#297) no longer fails, or treats "unreachable" as
+    a distance, when some actors cannot reach each other. Euclidean, Manhattan and Chebyshev refused
+    such a matrix with only a status-bar message, and Jaccard and Hamming took the unreachable marker
+    for an ordinary value. The distance between actors with no path is infinite, and no finite number
+    can stand in for it, so the actors are now split into groups that can reach each other (strongly
+    connected components; connected components in an undirected network), and each group is clustered
+    on its own, with its own table of merges and dendrogram. No cluster joins actors of different
+    groups. The report and the dialog's tooltip say so. Networks with no unreachable pairs, and the
+    Adjacency matrix, give the same results as before.
+  - Hierarchical clustering with isolated actors dropped (the Analyze menu always drops them) listed the
+    wrong actors in the clusters when an isolate sat between other actors: the rows of the matrix were
+    matched to the wrong vertex numbers. The rows now follow the vertices the matrix was built from.
+    The same fix applies to the clique census's clustering of actors.
   - Saving a large network as Pajek, and the first check after a change of whether a network is valued
     or has negative weights, looked at every pair of nodes: the time grew with the square of the number of
     nodes. A 40,421-node, 175,692-tie network took over 5 minutes to save; it takes seconds now, and the

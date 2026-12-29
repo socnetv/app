@@ -1077,6 +1077,13 @@ Not applicable / required:
 Notes:
 
 * v6 verifies clustering coefficient outputs, triad census, and maximal clique counts by size.
+* The `hierarchical` block holds the merge sequence of `--clustering-method` on `--clustering-input`
+  with the metric of `--dissimilarity-measure`. With `--clustering-input distances` and unreachable
+  pairs, each strongly connected group is clustered on its own (#297): the merges of the groups follow
+  each other, numbered continuously, and a `groups` list gives each group's `members` and the
+  `first_seq`..`last_seq` range of merges it owns (both 0 for an actor alone in its group). The list is
+  written only when there is more than one group, so connected networks dump as before. The run prints
+  `CLUSTERING_GROUPS=<n>`. With `-k 1`, the matrix is built without isolates for both inputs.
 
 ### `--kernel connectivity` (schema v7)
 
