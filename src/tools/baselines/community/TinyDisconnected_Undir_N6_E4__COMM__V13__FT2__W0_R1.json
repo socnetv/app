@@ -1,0 +1,50 @@
+{
+    "community": {
+        "communities": [
+            [
+                1,
+                2,
+                3
+            ],
+            [
+                4,
+                5
+            ],
+            [
+                6
+            ]
+        ],
+        "computed": true,
+        "count": 3,
+        "modularity": "0.44444444444444442",
+        "refused_reason": ""
+    },
+    "counts": {
+        "links_sna": 6,
+        "nodes": 6,
+        "ties_graph": 3
+    },
+    "dataset": {
+        "filetype": 2,
+        "name": "TinyDisconnected_Undir_N6_E4.paj",
+        "path": "src/data/TinyDisconnected_Undir_N6_E4.paj"
+    },
+    "graph": {
+        "directed": false,
+        "symmetric": true,
+        "weighted": false
+    },
+    "kernel": "community",
+    "load_report": {
+        "fileType_signal": 2,
+        "load_ms": 0,
+        "load_msg": "",
+        "net_name": "TinyDisconnected_Undir_N6_E4.paj",
+        "ok": true
+    },
+    "run": {
+        "considerWeights": false,
+        "resolution": "1"
+    },
+    "schema_version": 13
+}

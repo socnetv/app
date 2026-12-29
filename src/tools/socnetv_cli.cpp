@@ -29,6 +29,7 @@
 #include "tools/cli/kernels/kernel_vertex_connectivity_v9.h"
 #include "tools/cli/kernels/kernel_matrix_v8.h"
 #include "tools/cli/kernels/kernel_signed_v10.h"
+#include "tools/cli/kernels/kernel_community_v13.h"
 #include "tools/cli/kernels/kernel_gdelt_v11.h"
 #include "tools/cli/kernels/kernel_format_detect_v12.h"
 
@@ -118,7 +119,7 @@ int main(int argc, char *argv[])
                                 "N", "0");
 
     QCommandLineOption kernelOpt(QStringList() << "kernel",
-                                 "Kernel: distance|reachability|walks_matrix|prominence|io_roundtrip|clustering|connectivity|matrix|vertex_connectivity|signed",
+                                 "Kernel: distance|reachability|walks_matrix|prominence|io_roundtrip|clustering|connectivity|matrix|vertex_connectivity|signed|community",
                                  "name", "distance");
 
     QCommandLineOption walksLenOpt(QStringList() << "walks-length",
@@ -245,6 +246,11 @@ int main(int argc, char *argv[])
                                            "distances); 'upgma' weights by each old cluster's size.",
                                            "method", "average");
 
+    QCommandLineOption communityResolutionOpt(QStringList() << "resolution",
+                                              "Resolution of --kernel community (Louvain): above 0, default 1. "
+                                              "Above 1 gives more, smaller communities; below 1 fewer, larger ones.",
+                                              "gamma", "1");
+
     QCommandLineOption clusteringInputOpt(QStringList() << "clustering-input",
                                           "Input matrix for --kernel clustering's hierarchical "
                                           "clustering category: adjacency|distances.",
@@ -297,6 +303,7 @@ int main(int argc, char *argv[])
     cli.addOption(similarityMeasureOpt);
     cli.addOption(similarityInputOpt);
     cli.addOption(dissimilarityMeasureOpt);
+    cli.addOption(communityResolutionOpt);
     cli.addOption(clusteringMethodOpt);
     cli.addOption(clusteringInputOpt);
 
@@ -394,6 +401,15 @@ int main(int argc, char *argv[])
     cfg.clusteringMethod = cli.value(clusteringMethodOpt).trimmed().toLower();
     cfg.clusteringInput = cli.value(clusteringInputOpt).trimmed().toLower();
     cfg.pnMode = cli.value(pnModeOpt).trimmed().toLower();
+    {
+        bool resolutionOk = false;
+        cfg.communityResolution = cli.value(communityResolutionOpt).toDouble(&resolutionOk);
+        if (!resolutionOk || !(cfg.communityResolution > 0))
+        {
+            QTextStream(stderr) << "ERROR: --resolution must be a number above 0\n";
+            return 2;
+        }
+    }
 
     if (cli.isSet(checkFormatsOpt))
         return cli::runCheckFormats(cfg.inputPath, cfg.fileFormat, cfg.detectDataDir);
@@ -621,6 +637,9 @@ int main(int argc, char *argv[])
 
     if (cfg.kernel == "gdelt")
         return cli::runKernelGdeltV11(cfg, load, g);
+
+    if (cfg.kernel == "community")
+        return cli::runKernelCommunityV13(cfg, load, g);
 
     QTextStream(stderr) << "ERROR: unsupported --kernel: " << cfg.kernel << "\n";
     return 2;

@@ -1,0 +1,52 @@
+{
+    "community": {
+        "communities": [
+            [
+                1,
+                2,
+                3
+            ],
+            [
+                4,
+                5,
+                6,
+                7
+            ],
+            [
+                8
+            ]
+        ],
+        "computed": true,
+        "count": 3,
+        "modularity": "0.36419753086419748",
+        "refused_reason": ""
+    },
+    "counts": {
+        "links_sna": 9,
+        "nodes": 8,
+        "ties_graph": 9
+    },
+    "dataset": {
+        "filetype": 2,
+        "name": "TinyDisconnected_DirScc_N8_E9.paj",
+        "path": "src/data/TinyDisconnected_DirScc_N8_E9.paj"
+    },
+    "graph": {
+        "directed": true,
+        "symmetric": false,
+        "weighted": false
+    },
+    "kernel": "community",
+    "load_report": {
+        "fileType_signal": 2,
+        "load_ms": 0,
+        "load_msg": "",
+        "net_name": "TinyDisconnected_DirScc_N8_E9.paj",
+        "ok": true
+    },
+    "run": {
+        "considerWeights": false,
+        "resolution": "1"
+    },
+    "schema_version": 13
+}

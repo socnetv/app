@@ -240,6 +240,7 @@ SOURCES += src/main.cpp \
     src/graph/clustering/signed_semigraph.cpp \
     src/graph/clustering/signed_frustration.cpp \
     src/graph/clustering/graph_frustration.cpp \
+    src/graph/clustering/graph_community_louvain.cpp \
     src/graph/clustering/graph_clustering_coefficients.cpp \
     src/graph/clustering/graph_clustering_hierarchical.cpp \
     src/graph/similarity/graph_similarity_matrices.cpp \

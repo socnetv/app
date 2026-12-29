@@ -171,6 +171,9 @@ void Graph::resetDistanceCentralityCacheFlags()
     m_graphStronglyConnectedComponents = 0;
     m_vertexComponentId.clear();
     m_vertexStrongComponentId.clear();
+    m_vertexCommunity.clear();
+    m_communityCount = 0;
+    m_graphModularity = 0;
 }
 
 void Graph::setSymmetricCached(bool v) { m_graphIsSymmetric = v; }

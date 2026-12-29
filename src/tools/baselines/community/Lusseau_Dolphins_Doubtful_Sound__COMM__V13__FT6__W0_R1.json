@@ -1,0 +1,110 @@
+{
+    "community": {
+        "communities": [
+            [
+                0,
+                2,
+                7,
+                10,
+                19,
+                28,
+                30,
+                42,
+                47
+            ],
+            [
+                1,
+                5,
+                6,
+                9,
+                13,
+                17,
+                22,
+                25,
+                26,
+                27,
+                31,
+                32,
+                41,
+                48,
+                54,
+                56,
+                57,
+                60
+            ],
+            [
+                3,
+                8,
+                36,
+                39,
+                59
+            ],
+            [
+                4,
+                11,
+                15,
+                18,
+                21,
+                23,
+                24,
+                29,
+                35,
+                45,
+                51,
+                55
+            ],
+            [
+                12,
+                14,
+                16,
+                20,
+                33,
+                34,
+                37,
+                38,
+                40,
+                43,
+                44,
+                46,
+                49,
+                50,
+                52,
+                53,
+                58,
+                61
+            ]
+        ],
+        "computed": true,
+        "count": 5,
+        "modularity": "0.5233376844270401",
+        "refused_reason": ""
+    },
+    "counts": {
+        "links_sna": 318,
+        "nodes": 62,
+        "ties_graph": 159
+    },
+    "dataset": {
+        "filetype": 6,
+        "name": "Lusseau_Dolphins_Doubtful_Sound.gml",
+        "path": "src/data/Lusseau_Dolphins_Doubtful_Sound.gml"
+    },
+    "graph": {
+        "directed": false,
+        "symmetric": true,
+        "weighted": false
+    },
+    "kernel": "community",
+    "load_report": {
+        "fileType_signal": 6,
+        "load_ms": 1,
+        "load_msg": "",
+        "net_name": "Lusseau_Dolphins_Doubtful_Sound.gml",
+        "ok": true
+    },
+    "run": {
+        "considerWeights": false,
+        "resolution": "1"
+    },
+    "schema_version": 13
+}

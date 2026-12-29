@@ -1,0 +1,173 @@
+{
+    "community": {
+        "communities": [
+            [
+                0,
+                4,
+                9,
+                11,
+                16,
+                23,
+                24,
+                28,
+                41,
+                50,
+                69,
+                90,
+                93,
+                104
+            ],
+            [
+                1,
+                25,
+                33,
+                37,
+                45,
+                89,
+                103,
+                105,
+                109
+            ],
+            [
+                2,
+                6,
+                13,
+                15,
+                32,
+                39,
+                47,
+                60,
+                64,
+                100,
+                106
+            ],
+            [
+                3,
+                5,
+                10,
+                40,
+                52,
+                72,
+                74,
+                81,
+                84,
+                98,
+                102,
+                107
+            ],
+            [
+                7,
+                8,
+                21,
+                22,
+                51,
+                68,
+                77,
+                78,
+                108,
+                111
+            ],
+            [
+                12,
+                14,
+                18,
+                26,
+                31,
+                34,
+                36,
+                38,
+                42,
+                43,
+                54,
+                61,
+                71,
+                85,
+                99
+            ],
+            [
+                17,
+                20,
+                27,
+                56,
+                58,
+                59,
+                62,
+                63,
+                65,
+                70,
+                76,
+                87,
+                95,
+                96,
+                97,
+                113
+            ],
+            [
+                19,
+                29,
+                30,
+                35,
+                55,
+                79,
+                80,
+                82,
+                94,
+                101
+            ],
+            [
+                44,
+                48,
+                57,
+                66,
+                75,
+                86,
+                91,
+                92,
+                112
+            ],
+            [
+                46,
+                49,
+                53,
+                67,
+                73,
+                83,
+                88,
+                110,
+                114
+            ]
+        ],
+        "computed": true,
+        "count": 10,
+        "modularity": "0.60456956268345707",
+        "refused_reason": ""
+    },
+    "counts": {
+        "links_sna": 1226,
+        "nodes": 115,
+        "ties_graph": 613
+    },
+    "dataset": {
+        "filetype": 6,
+        "name": "Girvan_Newman_American_College_Football.gml",
+        "path": "src/data/Girvan_Newman_American_College_Football.gml"
+    },
+    "graph": {
+        "directed": false,
+        "symmetric": true,
+        "weighted": false
+    },
+    "kernel": "community",
+    "load_report": {
+        "fileType_signal": 6,
+        "load_ms": 4,
+        "load_msg": "",
+        "net_name": "Girvan_Newman_American_College_Football.gml",
+        "ok": true
+    },
+    "run": {
+        "considerWeights": false,
+        "resolution": "1"
+    },
+    "schema_version": 13
+}

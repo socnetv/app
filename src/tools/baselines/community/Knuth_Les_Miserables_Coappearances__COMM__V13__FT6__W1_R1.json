@@ -1,0 +1,127 @@
+{
+    "community": {
+        "communities": [
+            [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9
+            ],
+            [
+                10,
+                11,
+                13,
+                14,
+                15,
+                26,
+                27,
+                28,
+                30,
+                31,
+                32,
+                33,
+                39,
+                43,
+                44,
+                45,
+                49,
+                50,
+                51,
+                52,
+                53,
+                54,
+                55,
+                56,
+                72
+            ],
+            [
+                12,
+                16,
+                17,
+                18,
+                19,
+                20,
+                21,
+                22,
+                23
+            ],
+            [
+                24,
+                25,
+                40,
+                41,
+                42,
+                68,
+                69,
+                70,
+                71,
+                75
+            ],
+            [
+                29,
+                34,
+                35,
+                36,
+                37,
+                38
+            ],
+            [
+                46,
+                47,
+                48,
+                57,
+                58,
+                59,
+                60,
+                61,
+                62,
+                63,
+                64,
+                65,
+                66,
+                67,
+                73,
+                74,
+                76
+            ]
+        ],
+        "computed": true,
+        "count": 6,
+        "modularity": "0.56541567519333735",
+        "refused_reason": ""
+    },
+    "counts": {
+        "links_sna": 508,
+        "nodes": 77,
+        "ties_graph": 254
+    },
+    "dataset": {
+        "filetype": 6,
+        "name": "Knuth_Les_Miserables_Coappearances.gml",
+        "path": "src/data/Knuth_Les_Miserables_Coappearances.gml"
+    },
+    "graph": {
+        "directed": false,
+        "symmetric": true,
+        "weighted": true
+    },
+    "kernel": "community",
+    "load_report": {
+        "fileType_signal": 6,
+        "load_ms": 2,
+        "load_msg": "",
+        "net_name": "Knuth_Les_Miserables_Coappearances.gml",
+        "ok": true
+    },
+    "run": {
+        "considerWeights": true,
+        "resolution": "1"
+    },
+    "schema_version": 13
+}

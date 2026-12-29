@@ -1409,6 +1409,21 @@ public:
     const QMap<int, V_int> &graphClustersPerSequence() const { return m_clustersPerSequence; }
     const QList<qreal> &graphClusteringLevels() const { return m_clusteringLevel; }
 
+    // --- Community detection (Louvain), graph_community_louvain.cpp ---
+    bool graphCommunitiesLouvain(const bool &considerWeights = true,
+                                 const qreal &resolution = 1.0);
+
+    qreal graphModularity(const QHash<int, int> &partition,
+                          const bool &considerWeights = true,
+                          const qreal &resolution = 1.0);
+
+    // Result of the last graphCommunitiesLouvain(): community id (1-based) per vertex number,
+    // the number of communities and the modularity of the partition. Empty/0 until it has run,
+    // and cleared when the network changes.
+    const QHash<int, int> &vertexCommunity() const { return m_vertexCommunity; }
+    int graphCommunityCount() const { return m_communityCount; }
+    qreal graphCommunitiesModularity() const { return m_graphModularity; }
+
     // One entry per group of actors that graphClusteringHierarchical() clustered together.
     // A connected network gives one group holding every actor. When the input is a distances
     // matrix with unreachable pairs, each strongly connected group is clustered on its own
@@ -1899,6 +1914,9 @@ private:
     int m_graphStronglyConnectedComponents;
     QHash<int,int> m_vertexComponentId;
     QHash<int,int> m_vertexStrongComponentId;
+    QHash<int,int> m_vertexCommunity;
+    int m_communityCount;
+    qreal m_graphModularity;
 
     QString m_fileName, m_graphName, initEdgeColor, initEdgeColorZero,
         initVertexColor, initVertexNumberColor, initVertexLabelColor;

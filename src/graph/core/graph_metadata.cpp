@@ -184,6 +184,9 @@ void Graph::setModStatus(const int &graphNewStatus, const bool &signalMW)
         m_graphStronglyConnectedComponents = 0;
         m_vertexComponentId.clear();
         m_vertexStrongComponentId.clear();
+        m_vertexCommunity.clear();
+        m_communityCount = 0;
+        m_graphModularity = 0;
         calculatedDP = false;
         calculatedDC = false;
         calculatedSignedDegree = false;

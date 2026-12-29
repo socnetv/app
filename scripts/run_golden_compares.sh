@@ -24,6 +24,8 @@
 #                        vertex connectivity
 #   v11 gdelt         — GDELT GKG co-mention network (-f 10), build statistics, and the outcome
 #                        of the GDELT zip reader on the fixtures in src/data/gdelt_zip/
+#   v13 community    — Louvain communities (the members of each, and the modularity), by tie weights
+#                        or not and at a given resolution; a network with negative weights is refused
 #   v12 format_detect — what the file format detection finds in the 85 files of src/data/, in byte and
 #                        text cases built in memory, in run-time variants of every file (byte order
 #                        marks, UTF-16/32, line endings, swapped extensions) and on every prefix of
@@ -41,6 +43,7 @@
 #   src/tools/baselines/vertex_connectivity/ (v9)
 #   src/tools/baselines/gdelt/        (v11)
 #   src/tools/baselines/format_detect/ (v12)
+#   src/tools/baselines/community/    (v13)
 #
 # To add a new case:
 #   1. Run socnetv-cli --kernel <k> ... --dump-json <baseline.json>
@@ -100,6 +103,7 @@ BASE_MATRIX="${ROOT_DIR}/src/tools/baselines/matrix"
 BASE_VCONN="${ROOT_DIR}/src/tools/baselines/vertex_connectivity"
 BASE_SIGNED="${ROOT_DIR}/src/tools/baselines/signed"
 BASE_GDELT="${ROOT_DIR}/src/tools/baselines/gdelt"
+BASE_COMM="${ROOT_DIR}/src/tools/baselines/community"
 DATA="${ROOT_DIR}/src/data"
 
 # --update dumps fresh JSON whose dataset.path field records whatever -i path was passed in
@@ -252,6 +256,23 @@ run_case_vertex_connectivity() {
     return
   fi
   if ! "$CLI" --kernel vertex_connectivity -i "$input" -f "$ftype" "${flags[@]}" --compare-json "$baseline"; then
+    echo "[FAIL] $(basename "$baseline")"
+    FAILS=$((FAILS+1))
+  fi
+}
+
+run_case_community() {
+  local input="$1"
+  local ftype="$2"
+  local flags=("${@:3:${#}-3}")
+  local baseline="${!#}"
+
+  echo "==> $(basename "$baseline")"
+  if (( UPDATE )); then
+    "$CLI" --kernel community -i "$input" -f "$ftype" "${flags[@]}" --dump-json "$baseline"
+    return
+  fi
+  if ! "$CLI" --kernel community -i "$input" -f "$ftype" "${flags[@]}" --compare-json "$baseline"; then
     echo "[FAIL] $(basename "$baseline")"
     FAILS=$((FAILS+1))
   fi
@@ -1411,6 +1432,116 @@ if (( ! UPDATE )); then
     FAILS=$((FAILS+1))
   fi
 fi
+
+# COMMUNITY (schema v13) - Louvain communities and their modularity (#258). The method visits the
+# actors in vertex order and settles ties by the lowest community number, so the partition is exact.
+# Independently verified on every case below, and on 6 more, outside SocNetV: the modularity of
+# the partition agrees with an independent computation to 1e-9, every community is connected, the
+# modularity is within the range of 200 runs of another Louvain implementation, the optimum found
+# by trying every partition is reached on the 6 networks of up to 10 actors, and the exact partition
+# agrees with a separate from-scratch implementation of the same rules. The signed network is
+# refused (computed false). The directed networks are read as undirected, adding the two directions.
+run_case_community \
+  "${DATA}/TinyCommunities_Undir_N6_E7.paj" \
+  2 \
+  -w 0 --resolution 1 \
+  "${BASE_COMM}/TinyCommunities_Undir_N6_E7__COMM__V13__FT2__W0_R1.json"
+
+run_case_community \
+  "${DATA}/TinyCommunitiesWeightedLoop_Undir_N5_E6.paj" \
+  2 \
+  -w 0 --resolution 1 \
+  "${BASE_COMM}/TinyCommunitiesWeightedLoop_Undir_N5_E6__COMM__V13__FT2__W0_R1.json"
+
+run_case_community \
+  "${DATA}/TinyCommunitiesWeightedLoop_Undir_N5_E6.paj" \
+  2 \
+  -w 1 --resolution 1 \
+  "${BASE_COMM}/TinyCommunitiesWeightedLoop_Undir_N5_E6__COMM__V13__FT2__W1_R1.json"
+
+run_case_community \
+  "${DATA}/TinyCommunitiesWeightedLoop_Undir_N5_E6.paj" \
+  2 \
+  -w 1 --resolution 0.5 \
+  "${BASE_COMM}/TinyCommunitiesWeightedLoop_Undir_N5_E6__COMM__V13__FT2__W1_R0p5.json"
+
+run_case_community \
+  "${DATA}/TinyDisconnected_Undir_N6_E4.paj" \
+  2 \
+  -w 0 --resolution 1 \
+  "${BASE_COMM}/TinyDisconnected_Undir_N6_E4__COMM__V13__FT2__W0_R1.json"
+
+run_case_community \
+  "${DATA}/TinyDisconnected_DirScc_N8_E9.paj" \
+  2 \
+  -w 0 --resolution 1 \
+  "${BASE_COMM}/TinyDisconnected_DirScc_N8_E9__COMM__V13__FT2__W0_R1.json"
+
+run_case_community \
+  "${DATA}/Signed_Undir_N4_Cycle_NotClusterizable.paj" \
+  2 \
+  -w 1 --resolution 1 \
+  "${BASE_COMM}/Signed_Undir_N4_Cycle_NotClusterizable__COMM__V13__FT2__W1_R1.json"
+
+run_case_community \
+  "${DATA}/Krackhardt_Kite_N10.paj" \
+  2 \
+  -w 0 --resolution 1 \
+  "${BASE_COMM}/Krackhardt_Kite_N10__COMM__V13__FT2__W0_R1.json"
+
+run_case_community \
+  "${DATA}/Krackhardt_Kite_N10.paj" \
+  2 \
+  -w 0 --resolution 2 \
+  "${BASE_COMM}/Krackhardt_Kite_N10__COMM__V13__FT2__W0_R2.json"
+
+run_case_community \
+  "${DATA}/Girvan_Newman_American_College_Football.gml" \
+  6 \
+  -w 0 --resolution 1 \
+  "${BASE_COMM}/Girvan_Newman_American_College_Football__COMM__V13__FT6__W0_R1.json"
+
+run_case_community \
+  "${DATA}/Girvan_Newman_American_College_Football.gml" \
+  6 \
+  -w 0 --resolution 0.5 \
+  "${BASE_COMM}/Girvan_Newman_American_College_Football__COMM__V13__FT6__W0_R0p5.json"
+
+run_case_community \
+  "${DATA}/Girvan_Newman_American_College_Football.gml" \
+  6 \
+  -w 0 --resolution 2 \
+  "${BASE_COMM}/Girvan_Newman_American_College_Football__COMM__V13__FT6__W0_R2.json"
+
+run_case_community \
+  "${DATA}/Lusseau_Dolphins_Doubtful_Sound.gml" \
+  6 \
+  -w 0 --resolution 1 \
+  "${BASE_COMM}/Lusseau_Dolphins_Doubtful_Sound__COMM__V13__FT6__W0_R1.json"
+
+run_case_community \
+  "${DATA}/Krebs_Political_Books_Copurchasing.gml" \
+  6 \
+  -w 0 --resolution 1 \
+  "${BASE_COMM}/Krebs_Political_Books_Copurchasing__COMM__V13__FT6__W0_R1.json"
+
+run_case_community \
+  "${DATA}/Knuth_Les_Miserables_Coappearances.gml" \
+  6 \
+  -w 1 --resolution 1 \
+  "${BASE_COMM}/Knuth_Les_Miserables_Coappearances__COMM__V13__FT6__W1_R1.json"
+
+run_case_community \
+  "${DATA}/Watts_Strogatz_CElegans_Neural_Network.gml" \
+  6 \
+  -w 1 --resolution 1 \
+  "${BASE_COMM}/Watts_Strogatz_CElegans_Neural_Network__COMM__V13__FT6__W1_R1.json"
+
+run_case_community \
+  "${DATA}/Newman_Network_Scientists_Coauthorship.gml" \
+  6 \
+  -w 1 --resolution 1 \
+  "${BASE_COMM}/Newman_Network_Scientists_Coauthorship__COMM__V13__FT6__W1_R1.json"
 
 # Format detection (schema v12, WS8 W8.7). The kernel reads the manifest of known formats, not a
 # network. The labels in the manifest are themselves checked by loading every file with every -f.

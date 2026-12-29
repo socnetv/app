@@ -58,6 +58,8 @@ TinyAdj_Undir_N3.adj	adjacency	edgelist_simple,edgelist_weighted,twomode
 TinyAdj_Weighted_Dir_N3.adj	adjacency	edgelist_simple,edgelist_weighted,twomode
 TinyAdj_Weighted_Dir_N3_Tab.adj	adjacency	edgelist_simple,edgelist_weighted,twomode
 TinyArc_Dir_N2_E1.paj	pajek	
+TinyCommunitiesWeightedLoop_Undir_N5_E6.paj	pajek	
+TinyCommunities_Undir_N6_E7.paj	pajek	
 TinyComplete_Undir_N4_E6.paj	pajek	
 TinyDL_TwoMode_3x3_labeled.dl	ucinet	
 TinyDL_TwoMode_3x3_nolabels.dl	ucinet	

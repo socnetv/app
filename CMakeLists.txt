@@ -163,6 +163,7 @@ set(GRAPH_SOURCES
     src/graph/clustering/signed_semigraph.cpp
     src/graph/clustering/signed_frustration.cpp
     src/graph/clustering/graph_frustration.cpp
+    src/graph/clustering/graph_community_louvain.cpp
     src/graph/clustering/graph_clustering_coefficients.cpp
     src/graph/clustering/graph_clustering_hierarchical.cpp
     src/graph/similarity/graph_similarity_matrices.cpp
@@ -236,6 +237,7 @@ set(CLI_SOURCES
     src/tools/cli/kernels/kernel_matrix_v8.cpp
     src/tools/cli/kernels/kernel_vertex_connectivity_v9.cpp
     src/tools/cli/kernels/kernel_signed_v10.cpp
+    src/tools/cli/kernels/kernel_community_v13.cpp
     src/tools/cli/kernels/kernel_gdelt_v11.cpp
     src/tools/cli/kernels/kernel_format_detect_v12.cpp
 )

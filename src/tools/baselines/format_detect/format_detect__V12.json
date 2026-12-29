@@ -2360,6 +2360,50 @@
                 "delimiter_certain": false,
                 "encoding": "UTF-8",
                 "expected": "pajek",
+                "file": "TinyCommunitiesWeightedLoop_Undir_N5_E6.paj",
+                "kind": "network",
+                "labels": false,
+                "line_ending": "LF",
+                "name": "",
+                "notes": "",
+                "ok": true,
+                "rows": 13,
+                "sample_cut": false,
+                "weak": false
+            },
+            {
+                "bom": false,
+                "candidates": [
+                    "pajek:100"
+                ],
+                "columns": 0,
+                "container": "",
+                "delimiter": "\u0000",
+                "delimiter_certain": false,
+                "encoding": "UTF-8",
+                "expected": "pajek",
+                "file": "TinyCommunities_Undir_N6_E7.paj",
+                "kind": "network",
+                "labels": false,
+                "line_ending": "LF",
+                "name": "",
+                "notes": "",
+                "ok": true,
+                "rows": 15,
+                "sample_cut": false,
+                "weak": false
+            },
+            {
+                "bom": false,
+                "candidates": [
+                    "pajek:100"
+                ],
+                "columns": 0,
+                "container": "",
+                "delimiter": "\u0000",
+                "delimiter_certain": false,
+                "encoding": "UTF-8",
+                "expected": "pajek",
                 "file": "TinyComplete_Undir_N4_E6.paj",
                 "kind": "network",
                 "labels": false,
@@ -3213,17 +3257,17 @@
             }
         ],
         "failures": 0,
-        "files": 98
+        "files": 100
     },
     "schema": 12,
     "sweep": {
         "kinds": {
-            "empty": 98,
-            "network": 23231,
+            "empty": 100,
+            "network": 23415,
             "not-text": 393,
             "unsupported": 94
         },
-        "prefixes": 23016,
+        "prefixes": 23202,
         "random_buffers": 800,
         "unstable": 0
     },
@@ -5050,47 +5094,47 @@
     "variants": {
         "by_variant": {
             "cr": {
-                "cases": 98,
+                "cases": 100,
                 "failures": 0
             },
             "crlf": {
-                "cases": 98,
+                "cases": 100,
                 "failures": 0
             },
             "extension": {
-                "cases": 436,
+                "cases": 444,
                 "failures": 0
             },
             "utf16be": {
-                "cases": 98,
+                "cases": 100,
                 "failures": 0
             },
             "utf16be_bom": {
-                "cases": 98,
+                "cases": 100,
                 "failures": 0
             },
             "utf16le": {
-                "cases": 98,
+                "cases": 100,
                 "failures": 0
             },
             "utf16le_bom": {
-                "cases": 98,
+                "cases": 100,
                 "failures": 0
             },
             "utf32be_bom": {
-                "cases": 98,
+                "cases": 100,
                 "failures": 0
             },
             "utf32le_bom": {
-                "cases": 98,
+                "cases": 100,
                 "failures": 0
             },
             "utf8_bom": {
-                "cases": 98,
+                "cases": 100,
                 "failures": 0
             }
         },
-        "cases": 1318,
+        "cases": 1344,
         "failures": 0
     }
 }

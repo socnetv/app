@@ -1,0 +1,49 @@
+{
+    "community": {
+        "communities": [
+            [
+                1,
+                2
+            ],
+            [
+                3,
+                4
+            ],
+            [
+                5
+            ]
+        ],
+        "computed": true,
+        "count": 3,
+        "modularity": "0.46480000000000005",
+        "refused_reason": ""
+    },
+    "counts": {
+        "links_sna": 12,
+        "nodes": 5,
+        "ties_graph": 6
+    },
+    "dataset": {
+        "filetype": 2,
+        "name": "TinyCommunitiesWeightedLoop_Undir_N5_E6.paj",
+        "path": "src/data/TinyCommunitiesWeightedLoop_Undir_N5_E6.paj"
+    },
+    "graph": {
+        "directed": false,
+        "symmetric": true,
+        "weighted": true
+    },
+    "kernel": "community",
+    "load_report": {
+        "fileType_signal": 2,
+        "load_ms": 0,
+        "load_msg": "",
+        "net_name": "TinyCommunitiesWeightedLoop_Undir_N5_E6.paj",
+        "ok": true
+    },
+    "run": {
+        "considerWeights": true,
+        "resolution": "1"
+    },
+    "schema_version": 13
+}

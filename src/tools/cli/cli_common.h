@@ -106,6 +106,10 @@ namespace cli
         // Selects the structural-equivalence input matrix fed into graphClusteringHierarchical()
         // (which then derives a dissimilarities matrix from it via dissimilarityMeasure).
         QString clusteringInput = "adjacency";
+
+        // The resolution of --kernel community (Graph::graphCommunitiesLouvain()); above 1 gives
+        // more, smaller communities, below 1 fewer, larger ones.
+        qreal communityResolution = 1.0;
     };
 
     // ---------------- printing ----------------

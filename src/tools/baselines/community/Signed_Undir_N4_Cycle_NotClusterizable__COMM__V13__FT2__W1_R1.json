@@ -1,0 +1,38 @@
+{
+    "community": {
+        "communities": [
+        ],
+        "computed": false,
+        "count": 0,
+        "modularity": "0",
+        "refused_reason": "negative weights"
+    },
+    "counts": {
+        "links_sna": 8,
+        "nodes": 4,
+        "ties_graph": 4
+    },
+    "dataset": {
+        "filetype": 2,
+        "name": "Signed_Undir_N4_Cycle_NotClusterizable.paj",
+        "path": "src/data/Signed_Undir_N4_Cycle_NotClusterizable.paj"
+    },
+    "graph": {
+        "directed": false,
+        "symmetric": true,
+        "weighted": true
+    },
+    "kernel": "community",
+    "load_report": {
+        "fileType_signal": 2,
+        "load_ms": 0,
+        "load_msg": "",
+        "net_name": "Signed_Undir_N4_Cycle_NotClusterizable.paj",
+        "ok": true
+    },
+    "run": {
+        "considerWeights": true,
+        "resolution": "1"
+    },
+    "schema_version": 13
+}
