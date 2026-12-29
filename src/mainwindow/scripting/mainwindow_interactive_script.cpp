@@ -511,6 +511,58 @@ void MainWindow::processNextInteractiveCommand()
                 QTimer::singleShot(0, this, &MainWindow::processNextInteractiveCommand);
             });
     }
+    else if (line.startsWith("report-clustering-hierarchical "))
+    {
+        // report-clustering-hierarchical <adjacency|distances> <rows|columns|both> <metric>
+        // <method> [diagonal] [dendrogram] - mirrors Analyze > Structural Equivalence >
+        // Hierarchical Clustering (slotAnalyzeStrEquivalenceClusteringHierarchical()): same
+        // writeClusteringHierarchical() call, same weights and isolates choices, same output
+        // file - without opening the report afterward. <metric> and <method> are matched the
+        // way the dialog's texts are (e.g. euclidean, jaccard, hamming, manhattan; single,
+        // complete, wpgma, upgma).
+        const QStringList tokens = line.mid(31).trimmed().split(' ', Qt::SkipEmptyParts);
+        if (tokens.size() < 4)
+        {
+            qWarning() << "Malformed 'report-clustering-hierarchical' command, skipping:" << line;
+            QTimer::singleShot(0, this, &MainWindow::processNextInteractiveCommand);
+            return;
+        }
+        auto capitalized = [](QString w) {
+            w = w.toLower();
+            if (!w.isEmpty())
+            {
+                w[0] = w[0].toUpper();
+            }
+            return w;
+        };
+        const QString matrix = capitalized(tokens.at(0));
+        const QString varLocation = capitalized(tokens.at(1));
+        const QString metric = tokens.at(2);
+        const QString method = tokens.at(3);
+        const bool diagonal = tokens.contains("diagonal");
+        const bool dendrogram = tokens.contains("dendrogram");
+
+        const QString dateTime = QDateTime::currentDateTime().toString(QString("yy-MM-dd-hhmmss"));
+        const QString fn = appSettings["dataDir"] + "socnetv-report-equivalence-hierarchical-clustering-" + dateTime + ".html";
+        const bool considerWeights = activeGraph->isWeighted();
+        auto success = std::make_shared<bool>(false);
+        auto timer = std::make_shared<QElapsedTimer>();
+        timer->start();
+
+        runGraphOperationAsync(
+            [this, fn, varLocation, matrix, metric, method, diagonal, dendrogram, considerWeights, success]() {
+                *success = activeGraph->writeClusteringHierarchical(fn, varLocation, matrix, metric, method,
+                                                                     diagonal, dendrogram, considerWeights,
+                                                                     false, true);
+            },
+            tr("Computing Hierarchical Cluster Analysis (script)..."),
+            [this, fn, success, timer]() {
+                qInfo() << "BENCH report-clustering-hierarchical success=" << *success
+                        << "N=" << activeNodes() << "E=" << activeEdges()
+                        << "elapsed_ms=" << timer->elapsed() << "file=" << fn;
+                QTimer::singleShot(0, this, &MainWindow::processNextInteractiveCommand);
+            });
+    }
     else if (line == "distances-bench" || line.startsWith("distances-bench "))
     {
         // distances-bench [weights] [inverse] [dropisolates] [centralities] - benchmarking-only

@@ -78,6 +78,7 @@ the next command starts.
 | Command | Effect |
 |---|---|
 | `distances [weights] [inverse] [dropisolates] [csv]` | Distances Matrix report — mirrors Cohesion → Distances Matrix. |
+| `report-clustering-hierarchical <adjacency\|distances> <rows\|columns\|both> <metric> <method> [diagonal] [dendrogram]` | Hierarchical clustering report — mirrors Analyze → Structural Equivalence → Hierarchical Clustering (isolates dropped, tie weights used if the network is valued), without opening the report. `<metric>`: `euclidean`, `manhattan`, `jaccard`, `hamming`, `chebyshev`; `<method>`: `single`, `complete`, `wpgma`, `upgma`. The log line gives the report's `file=`. Reports written in the same second share a file name. |
 | `distances-bench [weights] [inverse] [dropisolates] [centralities]` | Same computation, no disk write; benchmarking only. |
 
 ## Centrality / prestige reports
