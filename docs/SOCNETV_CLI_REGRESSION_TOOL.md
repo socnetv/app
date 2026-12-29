@@ -472,6 +472,34 @@ Notes:
 
 ---
 
+## Community Detection Kernel
+
+* Kernel: `community`
+* JSON schema: `schema_version = 13`
+
+Protects `Graph::graphCommunitiesLouvain()` (Louvain modularity optimization, see
+`src/graph/clustering/graph_community_louvain.cpp`). The method visits the actors in vertex order
+and settles ties by the lowest community number, so the partition is the same on every run and is
+compared exactly, member by member, besides the modularity. A community that is not connected is
+split into its connected parts. A directed network is read as undirected, adding the weights of the
+two directions. A network with a negative weight is refused: the `community` block has
+`computed` false and a `refused_reason`, with the same shape otherwise.
+
+The `community` block holds `computed`, `refused_reason`, `count`, `modularity` and `communities`
+(the sorted vertex numbers of each community, the communities in the order of their lowest
+vertex). `run` holds `considerWeights` and `resolution`. The run prints `COMMUNITY_COMPUTED`,
+`COMMUNITY_COUNT` and `COMMUNITY_MODULARITY`.
+
+How the baselines were checked outside SocNetV: the modularity of each partition agrees with an
+independent computation to 1e-9, every community is connected, the modularity lies within the range
+of 200 runs of another Louvain implementation (which shuffles the actors, so its partitions differ),
+the optimum found by trying every partition is reached on the networks of up to 10 actors, and the
+exact partition agrees with a separate from-scratch implementation of the same rules, at
+resolutions 0.5, 1 and 2. A tie that is listed twice in a directed file keeps the weight of its
+first listing, which is what the independent computation was given.
+
+---
+
 ## Signed-Network Kernel
 
 * Kernel: `signed`
@@ -809,6 +837,7 @@ Supported kernels:
 * `signed` — schema v10
 * `gdelt` — schema v11
 * `format_detect` — schema v12 (reads a manifest, not a network; see below)
+* `community` — schema v13
 
 Examples:
 
@@ -1201,6 +1230,20 @@ See "Format Detection Kernel" below.
 
 ---
 
+### `--kernel community` (schema v13)
+
+Allowed:
+
+* `-w` — use the tie weights; without it every tie counts 1
+* `--resolution <gamma>` — above 0, default 1; above 1 gives more, smaller communities, below 1 fewer, larger ones
+* `--dump-json`, `--compare-json`
+
+Not applicable: `-c`, `-x`, `-k`, `--bench`.
+
+See "Community Detection Kernel" below.
+
+---
+
 ## Baseline naming convention (recommended)
 
 When you dump JSON, bake the run flags into the filename (as already used in this repo):
@@ -1209,6 +1252,7 @@ When you dump JSON, bake the run flags into the filename (as already used in thi
 * Prominence v4: `__W{0|1}_IW{0|1}_DI{0|1}`
 * Reachability v2 / Walks v3 / IO v5: include kernel + schema label and any required parameters (e.g. `__WALKS_K6__V3`, `__FT2__...`, etc.)
 * Clustering v6: `__CLUST__V6__FT{n}__W{0|1}_IW{0|1}_DI{0|1}`
+* Community v13: `__COMM__V13__FT{n}__W{0|1}_R{gamma}` (the resolution with `.` written as `p`, e.g. `R0p5`)
 * Connectivity v7: `__CONN__V7__FT{n}` (no flag suffixes — topology-only; add `__STRONG` for `--connectivity-type strong`)
 * Matrix v8: `__MATRIX__V8__FT{n}__W{0|1}_IW{0|1}_DI{0|1}`, plus a trailing `__{measure}` suffix
   (e.g. `__jaccard`, `__pearson`) whenever `--similarity-measure` is not the default
