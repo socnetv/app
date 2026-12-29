@@ -106,6 +106,7 @@ Graph::Graph(const int &reserveVerticesSize, const int &reserveEdgesPerVertexSiz
     m_graphWeaklyConnectedComponents = 0;
     m_graphStronglyConnectedComponents = 0;
     m_vertexComponentId.clear();
+    m_vertexStrongComponentId.clear();
 
     m_graphDensity = -1;
     m_fileName = "";
@@ -405,6 +406,7 @@ void Graph::clear(const QString &reason)
     m_graphWeaklyConnectedComponents = 0;
     m_graphStronglyConnectedComponents = 0;
     m_vertexComponentId.clear();
+    m_vertexStrongComponentId.clear();
 
     m_graphDensity = -1;
     m_graphDiameter = 0;

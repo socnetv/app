@@ -634,7 +634,10 @@ int Graph::graphWeaklyConnectedComponents()
  * after a simulated recursive call "returns" (its frame is popped).
  *
  * m_vertexComponentId (weak-component IDs, used by the colorize-by-component layout action) is
- * NOT touched here; strong components are not currently exposed per-vertex, only as a count.
+ * NOT touched here. The strong component of each vertex is recorded, 1-based and in the order
+ * the components are completed, in m_vertexStrongComponentId (see vertexStrongComponentId());
+ * graphClusteringHierarchical() uses it to split a distances matrix with unreachable pairs
+ * into groups whose distances are all finite.
  *
  * @return Number of strongly connected components.
  */
@@ -647,6 +650,7 @@ int Graph::graphStronglyConnectedComponents()
 
     qCDebug(lcDistances) << "Graph::graphStronglyConnectedComponents() - computing";
 
+    m_vertexStrongComponentId.clear();
     const int currentRelation = relationCurrent();
 
     struct Frame {
@@ -749,6 +753,7 @@ int Graph::graphStronglyConnectedComponents()
                     do {
                         w = tarjanStack.takeLast();
                         onStack[w] = false;
+                        m_vertexStrongComponentId[w] = componentCount;
                     } while (w != v);
                 }
                 callStack.removeLast();

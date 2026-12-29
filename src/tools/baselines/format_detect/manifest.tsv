@@ -67,6 +67,7 @@ TinyDir_N2_E1_Attributes.graphml	graphml
 TinyDir_N3_REL2.graphml	graphml	
 TinyDisconnectedWeighted_Dir_N5_E3.paj	pajek	
 TinyDisconnectedWeighted_Undir_N6_E4.paj	pajek	
+TinyDisconnected_DirScc_N8_E9.paj	pajek	
 TinyDisconnected_Dir_N5_E3.paj	pajek	
 TinyDisconnected_Undir_N6_E4.paj	pajek	
 TinyEdgeList_Simple_Dir_N3.lst	edgelist_simple	adjacency,twomode
@@ -80,6 +81,7 @@ TinyGraphML_Weighted_Dir_N3.graphml	graphml
 TinyGraphviz_Dir_N3.dot	graphviz	
 TinyGraphviz_Undir_N3.dot	graphviz	
 TinyGraphviz_Weighted_Dir_N3.dot	graphviz	
+TinyIsolateMiddle_Undir_N4_E2.paj	pajek	
 TinyIsolated_Dir_N2_E0.paj	pajek	
 TinyIsolated_Undir_N3_E0.paj	pajek	
 TinyPajek_Comma_Label_Quoted_N2.net	pajek	

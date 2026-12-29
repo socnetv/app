@@ -898,6 +898,10 @@ public:
 
     const QHash<int,int> &vertexComponentId() const { return m_vertexComponentId; }
 
+    // Strongly connected component id (1-based) per vertex number; filled by
+    // graphStronglyConnectedComponents().
+    const QHash<int,int> &vertexStrongComponentId() const { return m_vertexStrongComponentId; }
+
     // --------------------------------------------------------------------------
     // FACADE API (SUPPORTED): Vertex connectivity (Menger's theorem via max-flow, #7).
     // --------------------------------------------------------------------------
@@ -1175,6 +1179,10 @@ public:
                                                     const int N,
                                                     const bool &dendrogram = false);
 
+    void writeClusteringDendrogramSVG(QTextStream &outText,
+                                      const int firstSeq,
+                                      const int lastSeq);
+
     // HTML-only, permanently (WS16 Step 3): writeCliqueCensus() combines 4 heterogeneous
     // sub-tables (clique list, actor-by-clique matrix, actor-by-actor co-membership matrix,
     // and a full hierarchical-clustering dendrogram sub-report) that don't reduce to one
@@ -1400,6 +1408,19 @@ public:
     // which that merge happened.
     const QMap<int, V_int> &graphClustersPerSequence() const { return m_clustersPerSequence; }
     const QList<qreal> &graphClusteringLevels() const { return m_clusteringLevel; }
+
+    // One entry per group of actors that graphClusteringHierarchical() clustered together.
+    // A connected network gives one group holding every actor. When the input is a distances
+    // matrix with unreachable pairs, each strongly connected group is clustered on its own
+    // (distances between groups are infinite) and gets its own entry. firstSeq..lastSeq is the
+    // range of merge sequence numbers the group owns; both are 0 for a single-actor group.
+    struct ClusteringGroup
+    {
+        V_int members;
+        int firstSeq = 0;
+        int lastSeq = 0;
+    };
+    const QList<ClusteringGroup> &graphClusteringGroups() const { return m_clusteringGroups; }
 
     qreal clusteringCoefficientLocal(const int &v1, const bool &isSymmetric);
 
@@ -1721,6 +1742,7 @@ private:
 
     QMap<QString, V_int> m_clustersByName;
     QMap<int, V_str> m_clusterPairNamesPerSeq;
+    QList<ClusteringGroup> m_clusteringGroups;
 
     Matrix SIGMA, DM, invAM, AM, invM, WM;
     Matrix XM, XSM, XRM, CLQM;
@@ -1876,6 +1898,7 @@ private:
     int m_graphWeaklyConnectedComponents;
     int m_graphStronglyConnectedComponents;
     QHash<int,int> m_vertexComponentId;
+    QHash<int,int> m_vertexStrongComponentId;
 
     QString m_fileName, m_graphName, initEdgeColor, initEdgeColorZero,
         initVertexColor, initVertexNumberColor, initVertexLabelColor;

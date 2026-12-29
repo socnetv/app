@@ -183,6 +183,29 @@ namespace cli
         root["merges"] = merges;
         root["merge_count"] = merges.size();
 
+        // Several groups only when the input had unreachable pairs: each strongly connected
+        // group is clustered on its own. A single group (one tree) adds nothing here, so
+        // baselines of connected networks stay as they are.
+        const QList<Graph::ClusteringGroup> &groups = g.graphClusteringGroups();
+        if (groups.size() > 1)
+        {
+            QJsonArray groupsArr;
+            for (const Graph::ClusteringGroup &group : groups)
+            {
+                QJsonObject o;
+                QList<int> members = group.members;
+                std::sort(members.begin(), members.end());
+                QJsonArray membersArr;
+                for (int id : members)
+                    membersArr.append(id);
+                o["members"] = membersArr;
+                o["first_seq"] = group.firstSeq;
+                o["last_seq"] = group.lastSeq;
+                groupsArr.append(o);
+            }
+            root["groups"] = groupsArr;
+        }
+
         return root;
     }
 
@@ -419,6 +442,24 @@ namespace cli
                               QString("hierarchical.merges[seq=%1].members").arg(eseq));
         }
 
+        const QJsonArray eGroups = eObj.value("groups").toArray();
+        const QJsonArray aGroups = aObj.value("groups").toArray();
+        if (eGroups.size() != aGroups.size())
+        {
+            err << "MISMATCH hierarchical.groups.size expected=" << eGroups.size()
+                << " got=" << aGroups.size() << "\n";
+            return false;
+        }
+        for (int i = 0; i < eGroups.size(); ++i)
+        {
+            const QJsonObject e = eGroups.at(i).toObject();
+            const QJsonObject a = aGroups.at(i).toObject();
+            ok &= cmpInt(e, a, "first_seq", err);
+            ok &= cmpInt(e, a, "last_seq", err);
+            ok &= cmpIntArray(e.value("members").toArray(), a.value("members").toArray(), err,
+                              QString("hierarchical.groups[%1].members").arg(i));
+        }
+
         return ok;
     }
 
@@ -566,7 +607,7 @@ namespace cli
         }
         else
         {
-            g.createMatrixAdjacency();
+            g.createMatrixAdjacency(cfg.dropIsolates);
             STR_EQUIV = g.matrixAdjacency();
         }
 
@@ -591,6 +632,7 @@ namespace cli
 
         const qint64 computeMs = t.elapsed();
         printKV("COMPUTE_MS", computeMs);
+        printKV("CLUSTERING_GROUPS", static_cast<qint64>(g.graphClusteringGroups().size()));
 
         const QJsonObject actual =
             buildGoldenJsonV6(cfg.inputPath,

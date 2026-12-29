@@ -5038,7 +5038,7 @@ bool Graph::writeCliqueCensus(const QString &fileName,
                                      true,
                                      true,
                                      false,
-                                     true))
+                                     false))
     {
         file.close();
         progressStatus("Error completing HCA analysis");
@@ -5287,218 +5287,304 @@ bool Graph::writeClusteringHierarchical(const QString &fileName,
  * @brief Writes Hierarchical Clustering results to given output stream
  * Before running this method, the method Graph::graphClusteringHierarchical()
  * must execute and return true. Otherwise, the result is unpredictable...
- * @param outText
- * @param N
- * @param dendrogram
+ *
+ * Writes the merge table and, if requested, the SVG dendrogram of each group clustered by
+ * graphClusteringHierarchical() (see graphClusteringGroups()). A network clustered as one
+ * group is written as a single table and dendrogram. When the input distances had unreachable
+ * pairs, a note explains that each strongly connected group is clustered separately, each group
+ * gets its own table and dendrogram, and the actors alone in their group are listed at the end.
+ * @param outText Output stream.
+ * @param N Not used; kept for the callers.
+ * @param dendrogram If true, also write the SVG dendrograms.
  */
 void Graph::writeClusteringHierarchicalResultsToStream(QTextStream &outText,
                                                        const int N,
                                                        const bool &dendrogram)
 {
+    Q_UNUSED(N);
 
     qCDebug(lcReporting) << "Writing Hierarchical Clustering results to stream. "
-             << "N" << N
-             << "dendrogram" << dendrogram;
+                         << "groups" << m_clusteringGroups.size()
+                         << "dendrogram" << dendrogram;
 
-    QMap<int, V_int>::const_iterator it;
-    qreal level;
+    const int groupCount = m_clusteringGroups.size();
+    V_int aloneActors;
 
-    outText << "<pre>";
-    outText << "Seq" << "\t" << "Level" << "\t" << "Actors" << "\n";
+    // Each table ends with Qt::reset, which clears the number format of the report; every
+    // table is written in the format the stream had on entry.
+    const QTextStream::RealNumberNotation notation = outText.realNumberNotation();
+    const int precision = outText.realNumberPrecision();
 
-    for (it = m_clustersPerSequence.constBegin(); it != m_clustersPerSequence.constEnd(); ++it)
+    if (groupCount > 1)
     {
-        level = m_clusteringLevel.at(it.key() - 1);
-        outText << it.key() << "\t"
-                << level << "\t";
-
-        foreach (int item, it.value())
-        {
-            outText << item << " ";
-        }
-        outText << "\n";
-    }
-    outText << Qt::reset << "</pre>";
-
-    if (dendrogram)
-    {
-
-        qCDebug(lcReporting) << "Writing SVG dendrogram...";
-
         outText << "<p>"
-                << "<span class=\"info\">"
-                << tr("Clustering Dendrogram (SVG)")
-                << "</span>"
+                << tr("The distances matrix has unreachable pairs of actors, whose distance is infinite. "
+                      "No finite value can stand in for an infinite distance, so the actors are split into "
+                      "%1 groups of actors that can reach each other (strongly connected components; in an "
+                      "undirected network, connected components) and each group is clustered separately. "
+                      "No clusters are formed across groups.")
+                       .arg(groupCount)
                 << "</p>";
+    }
 
-        int diagramMaxWidth = 1000;
-        int diagramPaddingLeft = 30;
-        int diagramPaddingTop = 30;
-        int rowHeight = 15;
-        int rowPaddingLeft = 5;
-
-        int headerHeight = 10;
-        int headerTextSize = 9;
-        int actorTextSize = 12;
-        int legendTextSize = 7;
-
-        int maxSVGWidth = diagramMaxWidth + diagramPaddingLeft + rowPaddingLeft;
-        int maxSVGHeight = 2 * diagramPaddingTop + (rowHeight * N);
-
-        QMap<QString, QPoint> clusterEndPoint;
-        QPoint endPoint1, endPoint2, endPointLevel;
-
-        QMap<int, V_str>::const_iterator pit; // cluster names pair iterator
-
-        int actorNumber;
-
-        qreal maxLevelValue;
-        QString clusterName;
-        QList<qreal> legendLevelsDone;
-
-        it = m_clustersPerSequence.constEnd();
-        it--;
-
-        maxLevelValue = m_clusteringLevel.last();
-
-        qCDebug(lcReporting) << "m_clustersPerSequence" << m_clustersPerSequence
-                 << "\n"
-                 << "maxLevelValue" << maxLevelValue
-                 << "\n"
-                 << "m_clusterPairNamesPerSeq" << m_clusterPairNamesPerSeq << "\n"
-                 << "m_clustersByName" << m_clustersByName;
-
-        outText << "<div class=\"dendrogram\">";
-
-        outText << "<svg class=\"dendrosvg SocNetV-v" << VERSION
-                << "\" width=\"" << maxSVGWidth
-                << "\" height=\"" << maxSVGHeight
-                << "\" xmlns=\"http://www.w3.org/2000/svg\" version=\"1.1\">";
-
-        // print a legend on top
-        outText << "<text font-size=\"" << headerTextSize
-                << "\" class=\"header\" x=\"" << 0
-                << "\" y=\"" << headerHeight
-                << "\">" << "Actor"
-                << "</text>";
-        outText << "<text font-size=\"" << headerTextSize
-                << "\" class=\"header\" x=\"" << diagramMaxWidth / 2
-                << "\" y=\"" << headerHeight
-                << "\">" << "Clusterings"
-                << "</text>";
-
-        // print actor numbers
-        // and compute initial cluster end points for them.
-        for (int i = 0; i < it.value().size(); ++i)
+    int groupNumber = 0;
+    for (const ClusteringGroup &group : std::as_const(m_clusteringGroups))
+    {
+        if (group.lastSeq == 0)
         {
-
-            actorNumber = it.value().at(i);
-            clusterEndPoint[QString::number(actorNumber)] = QPoint(diagramPaddingLeft, diagramPaddingTop + rowHeight * (i));
-
-            outText << "<g class=\"row row-" << i << "\">";
-            outText << "<text class=\"actor\" font-size=\"" << actorTextSize
-                    << "\" x=\"" << rowPaddingLeft
-                    << "\" y=\"" << diagramPaddingTop + (rowHeight * (i)) + actorTextSize / 3
-                    << "\">" << actorNumber
-                    << "</text>";
-
-            outText << "</g>"; // end actor name
-
-        } // end for rows
-
-        // begin drawing clustering paths/lines
-        for (pit = m_clusterPairNamesPerSeq.constBegin(); pit != m_clusterPairNamesPerSeq.constEnd(); ++pit)
-        {
-            level = m_clusteringLevel.at(pit.key() - 1);
-            qCDebug(lcReporting) << "seq" << pit.key()
-                     << "level" << level
-                     << "cluster pair" << pit.value();
-
-            for (int i = 0; i < pit.value().size(); ++i)
+            if (groupCount > 1)
             {
-
-                clusterName = pit.value().at(i);
-                qCDebug(lcReporting) << "clusterName" << clusterName;
-
-                if (i == 0)
-                {
-                    endPoint1 = clusterEndPoint.value(clusterName, QPoint());
-                    qCDebug(lcReporting) << "endPoint1" << endPoint1;
-                }
-                else
-                {
-                    endPoint2 = clusterEndPoint.value(clusterName, QPoint());
-                    qCDebug(lcReporting) << "endPoint2" << endPoint2;
-                }
+                aloneActors << group.members;
             }
-
-            if (endPoint1.isNull() || endPoint2.isNull())
-            {
-                continue;
-            }
-
-            // compute and save new endPoint
-            endPointLevel = QPoint(ceil(diagramPaddingLeft + diagramMaxWidth * (level / maxLevelValue)),
-                                   ceil(endPoint1.y() + endPoint2.y()) / 2);
-
-            clusterEndPoint.insert("c" + QString::number(pit.key()), endPointLevel);
-
-            qCDebug(lcReporting) << "(pit.key() / maxLevelValue)" << (diagramPaddingLeft + level / maxLevelValue)
-                     << "endPointLevel" << endPointLevel;
-
-            // print path
-            outText << "<path d=\"M "
-                    << endPoint1.x()
-                    << " " << endPoint1.y()
-                    << " L "
-                    << endPointLevel.x()
-                    << " "
-                    << endPoint1.y()
-                    << " L "
-                    << endPointLevel.x()
-                    << " "
-                    << endPoint2.y()
-                    << " L "
-                    << endPoint2.x()
-                    << " "
-                    << endPoint2.y()
-                    << "\" stroke=\"red\" "
-                       "stroke-linecap=\"round\" stroke-width=\"1\" fill=\"none\"/>"; // stroke-dasharray=\"5,5\"
-
-            // print level vertical dashed line
-            outText << "<path d=\"M "
-                    << endPointLevel.x()
-                    << " "
-                    << diagramPaddingTop - 10
-                    << " L "
-                    << endPointLevel.x()
-                    << " "
-                    << diagramPaddingTop + rowHeight * (N)-10
-                    << "\" stroke=\"#999\" "
-                       "stroke-linecap=\"round\" stroke-dasharray=\"1,2\" stroke-width=\"0.4\" fill=\"none\"/>";
-
-            // print legend
-            if (!legendLevelsDone.contains(level))
-            {
-                outText << "<text class=\"legend\"  writing-mode=\"tb-rl\" "
-                           "glyph-orientation-vertical=\"90\" "
-                           "font-size=\""
-                        << legendTextSize
-                        << "\" x=\"" << diagramPaddingLeft + diagramMaxWidth * (level / maxLevelValue) - 5
-                        << "\" y=\""
-                        << diagramPaddingTop + rowHeight * (N)
-                        << "\" >" << Qt::fixed << level << "</text>";
-                legendLevelsDone.append(level);
-            }
+            continue;
         }
 
-        outText << "</svg>"; // end dendrogram svg
+        ++groupNumber;
 
-        outText << "</div>"; // end dendrogram div
+        if (groupCount > 1)
+        {
+            outText << "<p>"
+                    << "<span class=\"info\">"
+                    << tr("Group %1 (%2 actors)").arg(groupNumber).arg(group.members.size())
+                    << "</span>"
+                    << "</p>";
+        }
 
-    } // end if dendrogram
+        outText.setRealNumberNotation(notation);
+        outText.setRealNumberPrecision(precision);
+
+        outText << "<pre>";
+        outText << "Seq" << "\t" << "Level" << "\t" << "Actors" << "\n";
+
+        for (int seq = group.firstSeq; seq <= group.lastSeq; ++seq)
+        {
+            outText << seq << "\t"
+                    << m_clusteringLevel.at(seq - 1) << "\t";
+
+            foreach (int item, m_clustersPerSequence.value(seq))
+            {
+                outText << item << " ";
+            }
+            outText << "\n";
+        }
+        outText << Qt::reset << "</pre>";
+
+        if (dendrogram)
+        {
+            writeClusteringDendrogramSVG(outText, group.firstSeq, group.lastSeq);
+        }
+    }
+
+    if (!aloneActors.isEmpty())
+    {
+        QStringList names;
+        for (int actor : std::as_const(aloneActors))
+        {
+            names << QString::number(actor);
+        }
+        outText << "<p>"
+                << tr("Actors alone in their group (no merges): ")
+                << names.join(", ")
+                << "</p>";
+    }
 }
 
+/**
+ * @brief Writes the SVG dendrogram of one clustering tree to the given stream: the merges
+ * firstSeq..lastSeq of the last graphClusteringHierarchical() run. The last merge holds every
+ * actor of the tree, which sets the rows; its level sets the horizontal scale, so each tree
+ * of a clustering of several groups is scaled on its own. Needs the run to have been made with
+ * the diagram flag. Writes nothing if the tree has no merges.
+ * @param outText Output stream.
+ * @param firstSeq First merge sequence number of the tree.
+ * @param lastSeq Last merge sequence number of the tree.
+ */
+void Graph::writeClusteringDendrogramSVG(QTextStream &outText,
+                                         const int firstSeq,
+                                         const int lastSeq)
+{
+    if (lastSeq < firstSeq || firstSeq < 1 || !m_clustersPerSequence.contains(lastSeq))
+    {
+        return;
+    }
+
+    qCDebug(lcReporting) << "Writing SVG dendrogram for merges" << firstSeq << "to" << lastSeq;
+
+    outText << "<p>"
+            << "<span class=\"info\">"
+            << tr("Clustering Dendrogram (SVG)")
+            << "</span>"
+            << "</p>";
+
+    int diagramMaxWidth = 1000;
+    int diagramPaddingLeft = 30;
+    int diagramPaddingTop = 30;
+    int rowHeight = 15;
+    int rowPaddingLeft = 5;
+
+    int headerHeight = 10;
+    int headerTextSize = 9;
+    int actorTextSize = 12;
+    int legendTextSize = 7;
+
+    QMap<QString, QPoint> clusterEndPoint;
+    QPoint endPoint1, endPoint2, endPointLevel;
+
+    QMap<int, V_str>::const_iterator pit; // cluster names pair iterator
+
+    int actorNumber;
+
+    QString clusterName;
+    QList<qreal> legendLevelsDone;
+    qreal level;
+
+    // the last merge of the tree holds every actor of it, and is its highest level
+    const QMap<int, V_int>::const_iterator it = m_clustersPerSequence.constFind(lastSeq);
+    const int N = it.value().size();
+    qreal maxLevelValue = m_clusteringLevel.at(lastSeq - 1);
+    if (maxLevelValue <= 0)
+    {
+        maxLevelValue = 1; // all merges at distance 0: keep the scale finite
+    }
+
+    int maxSVGWidth = diagramMaxWidth + diagramPaddingLeft + rowPaddingLeft;
+    int maxSVGHeight = 2 * diagramPaddingTop + (rowHeight * N);
+
+    qCDebug(lcReporting) << "m_clustersPerSequence" << m_clustersPerSequence
+             << "\n"
+             << "maxLevelValue" << maxLevelValue
+             << "\n"
+             << "m_clusterPairNamesPerSeq" << m_clusterPairNamesPerSeq << "\n"
+             << "m_clustersByName" << m_clustersByName;
+
+    outText << "<div class=\"dendrogram\">";
+
+    outText << "<svg class=\"dendrosvg SocNetV-v" << VERSION
+            << "\" width=\"" << maxSVGWidth
+            << "\" height=\"" << maxSVGHeight
+            << "\" xmlns=\"http://www.w3.org/2000/svg\" version=\"1.1\">";
+
+    // print a legend on top
+    outText << "<text font-size=\"" << headerTextSize
+            << "\" class=\"header\" x=\"" << 0
+            << "\" y=\"" << headerHeight
+            << "\">" << "Actor"
+            << "</text>";
+    outText << "<text font-size=\"" << headerTextSize
+            << "\" class=\"header\" x=\"" << diagramMaxWidth / 2
+            << "\" y=\"" << headerHeight
+            << "\">" << "Clusterings"
+            << "</text>";
+
+    // print actor numbers
+    // and compute initial cluster end points for them.
+    for (int i = 0; i < it.value().size(); ++i)
+    {
+
+        actorNumber = it.value().at(i);
+        clusterEndPoint[QString::number(actorNumber)] = QPoint(diagramPaddingLeft, diagramPaddingTop + rowHeight * (i));
+
+        outText << "<g class=\"row row-" << i << "\">";
+        outText << "<text class=\"actor\" font-size=\"" << actorTextSize
+                << "\" x=\"" << rowPaddingLeft
+                << "\" y=\"" << diagramPaddingTop + (rowHeight * (i)) + actorTextSize / 3
+                << "\">" << actorNumber
+                << "</text>";
+
+        outText << "</g>"; // end actor name
+
+    } // end for rows
+
+    // begin drawing clustering paths/lines
+    for (pit = m_clusterPairNamesPerSeq.constFind(firstSeq); pit != m_clusterPairNamesPerSeq.constEnd() && pit.key() <= lastSeq; ++pit)
+    {
+        level = m_clusteringLevel.at(pit.key() - 1);
+        qCDebug(lcReporting) << "seq" << pit.key()
+                 << "level" << level
+                 << "cluster pair" << pit.value();
+
+        for (int i = 0; i < pit.value().size(); ++i)
+        {
+
+            clusterName = pit.value().at(i);
+            qCDebug(lcReporting) << "clusterName" << clusterName;
+
+            if (i == 0)
+            {
+                endPoint1 = clusterEndPoint.value(clusterName, QPoint());
+                qCDebug(lcReporting) << "endPoint1" << endPoint1;
+            }
+            else
+            {
+                endPoint2 = clusterEndPoint.value(clusterName, QPoint());
+                qCDebug(lcReporting) << "endPoint2" << endPoint2;
+            }
+        }
+
+        if (endPoint1.isNull() || endPoint2.isNull())
+        {
+            continue;
+        }
+
+        // compute and save new endPoint
+        endPointLevel = QPoint(ceil(diagramPaddingLeft + diagramMaxWidth * (level / maxLevelValue)),
+                               ceil(endPoint1.y() + endPoint2.y()) / 2);
+
+        clusterEndPoint.insert("c" + QString::number(pit.key()), endPointLevel);
+
+        qCDebug(lcReporting) << "(pit.key() / maxLevelValue)" << (diagramPaddingLeft + level / maxLevelValue)
+                 << "endPointLevel" << endPointLevel;
+
+        // print path
+        outText << "<path d=\"M "
+                << endPoint1.x()
+                << " " << endPoint1.y()
+                << " L "
+                << endPointLevel.x()
+                << " "
+                << endPoint1.y()
+                << " L "
+                << endPointLevel.x()
+                << " "
+                << endPoint2.y()
+                << " L "
+                << endPoint2.x()
+                << " "
+                << endPoint2.y()
+                << "\" stroke=\"red\" "
+                   "stroke-linecap=\"round\" stroke-width=\"1\" fill=\"none\"/>"; // stroke-dasharray=\"5,5\"
+
+        // print level vertical dashed line
+        outText << "<path d=\"M "
+                << endPointLevel.x()
+                << " "
+                << diagramPaddingTop - 10
+                << " L "
+                << endPointLevel.x()
+                << " "
+                << diagramPaddingTop + rowHeight * (N)-10
+                << "\" stroke=\"#999\" "
+                   "stroke-linecap=\"round\" stroke-dasharray=\"1,2\" stroke-width=\"0.4\" fill=\"none\"/>";
+
+        // print legend
+        if (!legendLevelsDone.contains(level))
+        {
+            outText << "<text class=\"legend\"  writing-mode=\"tb-rl\" "
+                       "glyph-orientation-vertical=\"90\" "
+                       "font-size=\""
+                    << legendTextSize
+                    << "\" x=\"" << diagramPaddingLeft + diagramMaxWidth * (level / maxLevelValue) - 5
+                    << "\" y=\""
+                    << diagramPaddingTop + rowHeight * (N)
+                    << "\" >" << Qt::fixed << level << "</text>";
+            legendLevelsDone.append(level);
+        }
+    }
+
+    outText << "</svg>"; // end dendrogram svg
+
+    outText << "</div>"; // end dendrogram div
+}
 
 /**
  * @brief Writes dissimilarity matrix based on a metric/measure to given html file

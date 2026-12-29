@@ -183,6 +183,7 @@ void Graph::setModStatus(const int &graphNewStatus, const bool &signalMW)
         m_graphWeaklyConnectedComponents = 0;
         m_graphStronglyConnectedComponents = 0;
         m_vertexComponentId.clear();
+        m_vertexStrongComponentId.clear();
         calculatedDP = false;
         calculatedDC = false;
         calculatedSignedDegree = false;

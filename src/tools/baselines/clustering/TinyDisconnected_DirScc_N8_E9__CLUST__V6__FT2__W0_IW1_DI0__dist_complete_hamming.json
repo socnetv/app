@@ -1,0 +1,194 @@
+{
+    "cliques": {
+        "by_size": {
+            "1": 6,
+            "2": 1
+        },
+        "max_clique_size": 2,
+        "total_cliques": 7
+    },
+    "counts": {
+        "links_sna": 9,
+        "nodes": 8,
+        "ties_graph": 9
+    },
+    "dataset": {
+        "filetype": 2,
+        "name": "TinyDisconnected_DirScc_N8_E9.paj",
+        "path": "src/data/TinyDisconnected_DirScc_N8_E9.paj"
+    },
+    "graph": {
+        "directed": true,
+        "symmetric": false,
+        "weighted": false
+    },
+    "hierarchical": {
+        "groups": [
+            {
+                "first_seq": 1,
+                "last_seq": 2,
+                "members": [
+                    1,
+                    2,
+                    3
+                ]
+            },
+            {
+                "first_seq": 3,
+                "last_seq": 5,
+                "members": [
+                    4,
+                    5,
+                    6,
+                    7
+                ]
+            },
+            {
+                "first_seq": 0,
+                "last_seq": 0,
+                "members": [
+                    8
+                ]
+            }
+        ],
+        "merge_count": 5,
+        "merges": [
+            {
+                "level": "1",
+                "members": [
+                    1,
+                    2
+                ],
+                "seq": 1
+            },
+            {
+                "level": "1",
+                "members": [
+                    1,
+                    2,
+                    3
+                ],
+                "seq": 2
+            },
+            {
+                "level": "1",
+                "members": [
+                    5,
+                    7
+                ],
+                "seq": 3
+            },
+            {
+                "level": "2",
+                "members": [
+                    4,
+                    5,
+                    7
+                ],
+                "seq": 4
+            },
+            {
+                "level": "2",
+                "members": [
+                    4,
+                    5,
+                    6,
+                    7
+                ],
+                "seq": 5
+            }
+        ]
+    },
+    "kernel": "clustering",
+    "load_report": {
+        "fileType_signal": 2,
+        "load_ms": 0,
+        "load_msg": "",
+        "net_name": "TinyDisconnected_DirScc_N8_E9.paj",
+        "ok": true
+    },
+    "metrics": {
+        "averageCLC": "0.14583333333333334",
+        "nodesWithCLC": 8
+    },
+    "per_node": [
+        {
+            "CLC": "0.5",
+            "hasCLC": true,
+            "id": 1,
+            "label": "A"
+        },
+        {
+            "CLC": "0.5",
+            "hasCLC": true,
+            "id": 2,
+            "label": "B"
+        },
+        {
+            "CLC": "0.16666666666666666",
+            "hasCLC": true,
+            "id": 3,
+            "label": "C"
+        },
+        {
+            "CLC": "0",
+            "hasCLC": true,
+            "id": 4,
+            "label": "D"
+        },
+        {
+            "CLC": "0",
+            "hasCLC": true,
+            "id": 5,
+            "label": "E"
+        },
+        {
+            "CLC": "0",
+            "hasCLC": true,
+            "id": 6,
+            "label": "F"
+        },
+        {
+            "CLC": "0",
+            "hasCLC": true,
+            "id": 7,
+            "label": "G"
+        },
+        {
+            "CLC": "0",
+            "hasCLC": true,
+            "id": 8,
+            "label": "H"
+        }
+    ],
+    "run": {
+        "clusteringInput": "distances",
+        "clusteringMethod": "complete",
+        "considerWeights": false,
+        "dissimilarityMeasure": "hamming",
+        "dropIsolates": false,
+        "inverseWeights": true
+    },
+    "schema_version": 6,
+    "triad_census": {
+        "classes": {
+            "003": 18,
+            "012": 26,
+            "021C": 3,
+            "021D": 1,
+            "021U": 1,
+            "030C": 1,
+            "030T": 0,
+            "102": 3,
+            "111D": 2,
+            "111U": 1,
+            "120C": 0,
+            "120D": 0,
+            "120U": 0,
+            "201": 0,
+            "210": 0,
+            "300": 0
+        },
+        "total_triads": 56
+    }
+}

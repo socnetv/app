@@ -783,6 +783,85 @@ run_case_clustering \
   -w 0 -x 1 -k 0 \
   "${BASE_CLUST}/TinyDisconnected_Dir_N5_E3__CLUST__V6__FT2__W0_IW1_DI0.json"
 
+# #297: geodesic-distances input with unreachable pairs. Each strongly connected group is
+# clustered on its own, so the dump has one tree per group plus a "groups" list. Independently
+# verified: for 40 combinations (2 fixtures x single/complete/WPGMA/UPGMA x 5 measures) the
+# strongly connected groups, the dissimilarities and the per-group merge levels and members
+# were recomputed outside SocNetV and agree. TinyDisconnected_DirScc_N8_E9 has two
+# strongly connected groups joined by a one-way arc, plus an isolate. The last case drops an
+# isolate that sits between other actors (-k 1), so rows and vertex numbers differ.
+run_case_clustering \
+  "${DATA}/TinyDisconnected_Undir_N6_E4.paj" \
+  2 \
+  -w 0 -x 1 -k 0 --clustering-input distances --clustering-method single --dissimilarity-measure euclidean \
+  "${BASE_CLUST}/TinyDisconnected_Undir_N6_E4__CLUST__V6__FT2__W0_IW1_DI0__dist_single_euclidean.json"
+
+run_case_clustering \
+  "${DATA}/TinyDisconnected_Undir_N6_E4.paj" \
+  2 \
+  -w 0 -x 1 -k 0 --clustering-input distances --clustering-method complete --dissimilarity-measure euclidean \
+  "${BASE_CLUST}/TinyDisconnected_Undir_N6_E4__CLUST__V6__FT2__W0_IW1_DI0__dist_complete_euclidean.json"
+
+run_case_clustering \
+  "${DATA}/TinyDisconnected_Undir_N6_E4.paj" \
+  2 \
+  -w 0 -x 1 -k 0 --clustering-input distances --clustering-method average --dissimilarity-measure euclidean \
+  "${BASE_CLUST}/TinyDisconnected_Undir_N6_E4__CLUST__V6__FT2__W0_IW1_DI0__dist_average_euclidean.json"
+
+run_case_clustering \
+  "${DATA}/TinyDisconnected_Undir_N6_E4.paj" \
+  2 \
+  -w 0 -x 1 -k 0 --clustering-input distances --clustering-method upgma --dissimilarity-measure euclidean \
+  "${BASE_CLUST}/TinyDisconnected_Undir_N6_E4__CLUST__V6__FT2__W0_IW1_DI0__dist_upgma_euclidean.json"
+
+run_case_clustering \
+  "${DATA}/TinyDisconnected_Undir_N6_E4.paj" \
+  2 \
+  -w 0 -x 1 -k 0 --clustering-input distances --clustering-method upgma --dissimilarity-measure jaccard \
+  "${BASE_CLUST}/TinyDisconnected_Undir_N6_E4__CLUST__V6__FT2__W0_IW1_DI0__dist_upgma_jaccard.json"
+
+run_case_clustering \
+  "${DATA}/TinyDisconnected_DirScc_N8_E9.paj" \
+  2 \
+  -w 0 -x 1 -k 0 --clustering-input distances --clustering-method single --dissimilarity-measure euclidean \
+  "${BASE_CLUST}/TinyDisconnected_DirScc_N8_E9__CLUST__V6__FT2__W0_IW1_DI0__dist_single_euclidean.json"
+
+run_case_clustering \
+  "${DATA}/TinyDisconnected_DirScc_N8_E9.paj" \
+  2 \
+  -w 0 -x 1 -k 0 --clustering-input distances --clustering-method complete --dissimilarity-measure euclidean \
+  "${BASE_CLUST}/TinyDisconnected_DirScc_N8_E9__CLUST__V6__FT2__W0_IW1_DI0__dist_complete_euclidean.json"
+
+run_case_clustering \
+  "${DATA}/TinyDisconnected_DirScc_N8_E9.paj" \
+  2 \
+  -w 0 -x 1 -k 0 --clustering-input distances --clustering-method average --dissimilarity-measure manhattan \
+  "${BASE_CLUST}/TinyDisconnected_DirScc_N8_E9__CLUST__V6__FT2__W0_IW1_DI0__dist_average_manhattan.json"
+
+run_case_clustering \
+  "${DATA}/TinyDisconnected_DirScc_N8_E9.paj" \
+  2 \
+  -w 0 -x 1 -k 0 --clustering-input distances --clustering-method upgma --dissimilarity-measure euclidean \
+  "${BASE_CLUST}/TinyDisconnected_DirScc_N8_E9__CLUST__V6__FT2__W0_IW1_DI0__dist_upgma_euclidean.json"
+
+run_case_clustering \
+  "${DATA}/TinyDisconnected_DirScc_N8_E9.paj" \
+  2 \
+  -w 0 -x 1 -k 0 --clustering-input distances --clustering-method upgma --dissimilarity-measure chebyshev \
+  "${BASE_CLUST}/TinyDisconnected_DirScc_N8_E9__CLUST__V6__FT2__W0_IW1_DI0__dist_upgma_chebyshev.json"
+
+run_case_clustering \
+  "${DATA}/TinyDisconnected_DirScc_N8_E9.paj" \
+  2 \
+  -w 0 -x 1 -k 0 --clustering-input distances --clustering-method complete --dissimilarity-measure hamming \
+  "${BASE_CLUST}/TinyDisconnected_DirScc_N8_E9__CLUST__V6__FT2__W0_IW1_DI0__dist_complete_hamming.json"
+
+run_case_clustering \
+  "${DATA}/TinyIsolateMiddle_Undir_N4_E2.paj" \
+  2 \
+  -w 0 -x 1 -k 1 --clustering-input distances --clustering-method single --dissimilarity-measure euclidean \
+  "${BASE_CLUST}/TinyIsolateMiddle_Undir_N4_E2__CLUST__V6__FT2__W0_IW1_DI1__dist_single_euclidean.json"
+
 run_case_clustering \
   "${DATA}/TinyPath_N3_E2.paj" \
   2 \
