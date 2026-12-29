@@ -305,6 +305,31 @@ bool Graph::graphCommunitiesLouvain(const bool &considerWeights, const qreal &re
 }
 
 /**
+ * @brief Stores the community of each actor, from the last graphCommunitiesLouvain(), as the
+ * custom attribute key (default "community") of the actor: the community number as text. An
+ * attribute of that name is replaced. The attributes are saved with the network (GraphML, GML)
+ * and can be used by the filters. Does nothing if no communities have been found.
+ *
+ * @param key The attribute name.
+ */
+void Graph::graphCommunitiesToAttribute(const QString &key)
+{
+    if (m_vertexCommunity.isEmpty())
+        return;
+
+    for (auto it = m_vertexCommunity.constBegin(); it != m_vertexCommunity.constEnd(); ++it)
+    {
+        GraphVertex *v = vertexPtr(it.key());
+        if (!v)
+            continue;
+        QHash<QString, QString> attributes = v->customAttributes();
+        attributes.insert(key, QString::number(it.value()));
+        v->setCustomAttributes(attributes);
+    }
+    setModStatus(ModStatus::VertexMetadata);
+}
+
+/**
  * @brief Modularity of a given partition of the actors, with the measure and the reading of the
  * ties that graphCommunitiesLouvain() uses (see there). Use it to score a grouping you have, such
  * as an attribute of the actors, or to compare it with the detected communities.

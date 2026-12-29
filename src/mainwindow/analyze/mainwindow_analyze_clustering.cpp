@@ -23,6 +23,7 @@
 #include "forms/dialogsimilaritymatches.h"
 #include "forms/dialogdissimilarities.h"
 #include "forms/dialogclusteringhierarchical.h"
+#include "forms/dialogcommunitydetection.h"
 
 #include <QtWidgets>
 #include <QtCharts>
@@ -162,6 +163,83 @@ void MainWindow::slotAnalyzeCommunitiesTriadCensus()
                 m_textEditors << ed;
             }
             statusMessage(tr("Triad Census saved as: ") + QDir::toNativeSeparators(fn));
+        });
+}
+
+/**
+ * @brief Menu / toolbox entry of the community detection: shows DialogCommunityDetection for the
+ * resolution, the use of the tie weights and the optional "community" attribute; the dialog's
+ * choices go to slotAnalyzeCommunitiesLouvainRun().
+ *
+ * A network with a negative tie is refused here with a message, because the modularity is
+ * defined for non-negative weights; the user is pointed to the faction coloring.
+ */
+void MainWindow::slotAnalyzeCommunitiesLouvain()
+{
+    if (!activeNodes())
+    {
+        slotHelpMessageToUser(USER_MSG_CRITICAL_NO_NETWORK);
+        return;
+    }
+
+    if (activeGraph->hasNegativeWeight())
+    {
+        slotHelpMessageToUserError(
+            tr("Community detection by modularity needs ties with non-negative weights. "
+               "This network has negative ties. For a signed network, see Layout > Color by Faction."));
+        return;
+    }
+
+    DialogCommunityDetection *dialog = new DialogCommunityDetection(this, activeGraph->isWeighted(), false);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    connect(dialog, &DialogCommunityDetection::userChoices,
+            this, &MainWindow::slotAnalyzeCommunitiesLouvainRun);
+    dialog->exec();
+}
+
+/**
+ * @brief Finds the communities and shows the report: called with the choices of
+ * DialogCommunityDetection. Runs Graph::writeCommunities() in the background and displays the
+ * file as the other reports do.
+ *
+ * Report format (HTML or CSV) follows the Settings > Reports > Output format preference.
+ *
+ * @param considerWeights Use the tie weights.
+ * @param resolution The resolution of the method.
+ * @param storeAttribute Also store each actor's community as the attribute "community".
+ */
+void MainWindow::slotAnalyzeCommunitiesLouvainRun(const bool &considerWeights,
+                                                  const qreal &resolution,
+                                                  const bool &storeAttribute)
+{
+    const int reportFormat = appSettings["initReportsOutputFormat"].toInt();
+    const QString ext = (reportFormat == ReportFormat::Csv) ? ".csv" : ".html";
+    QString dateTime = QDateTime::currentDateTime().toString(QString("yy-MM-dd-hhmmss"));
+    QString fn = appSettings["dataDir"] + "socnetv-report-communities-" + dateTime + ext;
+
+    auto success = std::make_shared<bool>(false);
+
+    runGraphOperationAsync(
+        [this, fn, considerWeights, resolution, storeAttribute, reportFormat, success]() {
+            *success = activeGraph->writeCommunities(fn, considerWeights, resolution, storeAttribute, reportFormat);
+        },
+        tr("Finding communities. Please wait..."),
+        [this, fn, reportFormat, success]() {
+            if (!*success)
+            {
+                return;
+            }
+            if (reportFormat == ReportFormat::Csv || appSettings["viewReportsInSystemBrowser"] == "true")
+            {
+                QDesktopServices::openUrl(QUrl::fromLocalFile(fn));
+            }
+            else
+            {
+                TextEditor *ed = new TextEditor(fn, this, true);
+                ed->show();
+                m_textEditors << ed;
+            }
+            statusMessage(tr("Communities saved as: ") + QDir::toNativeSeparators(fn));
         });
 }
 

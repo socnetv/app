@@ -1198,6 +1198,12 @@ public:
 
     bool writeStructuralBalance(const QString, const int &format = ReportFormat::Html);
 
+    bool writeCommunities(const QString fileName,
+                          const bool &considerWeights = true,
+                          const qreal &resolution = 1.0,
+                          const bool &storeAttribute = false,
+                          const int &format = ReportFormat::Html);
+
     bool writeClusterizability(const QString, const int &format = ReportFormat::Html);
     bool writeFrustration(const QString, const int &format = ReportFormat::Html);
 
@@ -1413,6 +1419,8 @@ public:
     bool graphCommunitiesLouvain(const bool &considerWeights = true,
                                  const qreal &resolution = 1.0);
 
+    void graphCommunitiesToAttribute(const QString &key = QStringLiteral("community"));
+
     qreal graphModularity(const QHash<int, int> &partition,
                           const bool &considerWeights = true,
                           const qreal &resolution = 1.0);
@@ -1516,6 +1524,9 @@ public:
     // changing nothing, if the network has no negative tie or the run was canceled.
     bool layoutFactionPositions();
     bool layoutFactionColors();
+    bool layoutCommunityColors(const bool &considerWeights = true,
+                               const qreal &resolution = 1.0,
+                               const bool &storeAttribute = false);
 
     void layoutCircular(const double &x0,
                         const double &y0,

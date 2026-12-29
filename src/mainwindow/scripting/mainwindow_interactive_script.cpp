@@ -1230,6 +1230,73 @@ void MainWindow::processNextInteractiveCommand()
                 QTimer::singleShot(0, this, &MainWindow::processNextInteractiveCommand);
             });
     }
+    else if (line == "report-communities" || line.startsWith("report-communities "))
+    {
+        // report-communities [weights] [attribute] [csv] [resolution=<g>] - mirrors the slot's report call; the slot's
+        // dialog and its negative-weight message are skipped (the report call refuses a negative tie itself, and
+        // BENCH shows success=false).
+        const QStringList tokens = line.mid(18).trimmed().split(' ', Qt::SkipEmptyParts);
+        const int reportFormat = tokens.contains("csv") ? ReportFormat::Csv : ReportFormat::Html;
+        const bool considerWeights = tokens.contains("weights");
+        const bool storeAttribute = tokens.contains("attribute");
+        qreal resolution = 1.0;
+        for (const QString &t : tokens)
+            if (t.startsWith("resolution="))
+                resolution = t.mid(11).toDouble();
+
+        const QString dateTime = QDateTime::currentDateTime().toString(QString("yy-MM-dd-hhmmss"));
+        const QString ext = (reportFormat == ReportFormat::Csv) ? ".csv" : ".html";
+        const QString fn = appSettings["dataDir"] + "socnetv-report-communities-" + dateTime + ext;
+        auto success = std::make_shared<bool>(false);
+        auto timer = std::make_shared<QElapsedTimer>();
+        timer->start();
+
+        runGraphOperationAsync(
+            [this, fn, considerWeights, resolution, storeAttribute, reportFormat, success]() {
+                *success = activeGraph->writeCommunities(fn, considerWeights, resolution, storeAttribute, reportFormat);
+            },
+            tr("Finding communities (script). Please wait..."),
+            [this, fn, success, timer]() {
+                qInfo() << "BENCH report-communities"
+                        << "success=" << *success
+                        << "file=" << fn
+                        << "communities=" << activeGraph->graphCommunityCount()
+                        << "modularity=" << activeGraph->graphCommunitiesModularity()
+                        << "N=" << activeNodes() << "E=" << activeEdges()
+                        << "elapsed_ms=" << timer->elapsed();
+                QTimer::singleShot(0, this, &MainWindow::processNextInteractiveCommand);
+            });
+    }
+    else if (line == "layout-community-color" || line.startsWith("layout-community-color "))
+    {
+        // layout-community-color [weights] [attribute] [resolution=<g>] - mirrors the slot's call, without its dialog.
+        const QStringList tokens = line.mid(22).trimmed().split(' ', Qt::SkipEmptyParts);
+        const bool considerWeights = tokens.contains("weights");
+        const bool storeAttribute = tokens.contains("attribute");
+        qreal resolution = 1.0;
+        for (const QString &t : tokens)
+            if (t.startsWith("resolution="))
+                resolution = t.mid(11).toDouble();
+
+        auto success = std::make_shared<bool>(false);
+        auto timer = std::make_shared<QElapsedTimer>();
+        timer->start();
+
+        runGraphOperationAsync(
+            [this, considerWeights, resolution, storeAttribute, success]() {
+                *success = activeGraph->layoutCommunityColors(considerWeights, resolution, storeAttribute);
+            },
+            tr("Coloring by community (script). Please wait..."),
+            [this, success, timer]() {
+                qInfo() << "BENCH layout-community-color"
+                        << "success=" << *success
+                        << "communities=" << activeGraph->graphCommunityCount()
+                        << "modularity=" << activeGraph->graphCommunitiesModularity()
+                        << "N=" << activeNodes() << "E=" << activeEdges()
+                        << "elapsed_ms=" << timer->elapsed();
+                QTimer::singleShot(0, this, &MainWindow::processNextInteractiveCommand);
+            });
+    }
     else if (line == "report-clusterizability" || line.startsWith("report-clusterizability "))
     {
         // report-clusterizability [csv] - mirrors the slot's report call; the slot's own hasNegativeWeight()

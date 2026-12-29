@@ -448,6 +448,8 @@ public slots:
     void slotLayoutNodeColorByProminenceIndex();
     void slotLayoutNodeColorByProminenceIndex(QString prominenceIndexName);
     void slotLayoutNodeColorByComponent();
+    void slotLayoutNodeColorByCommunity();
+    void slotLayoutNodeColorByCommunityRun(const bool &considerWeights, const qreal &resolution, const bool &storeAttribute);
 
     void slotLayoutSpringEmbedder();
     void slotLayoutFruchterman();
@@ -514,6 +516,8 @@ public slots:
 
     void slotAnalyzeCommunitiesCliqueCensus();
     void slotAnalyzeCommunitiesTriadCensus();
+    void slotAnalyzeCommunitiesLouvain();
+    void slotAnalyzeCommunitiesLouvainRun(const bool &considerWeights, const qreal &resolution, const bool &storeAttribute);
     void slotAnalyzeCommunitiesStructuralBalance();
     void slotAnalyzeCommunitiesClusterizability();
     void slotAnalyzeCommunitiesFrustration();
@@ -828,6 +832,7 @@ private:
     QAction *analyzeGraphWalksAct,*analyzeGraphWalksTotalAct, *analyzeMatrixReachabilityAct, *analyzeGraphConnectednessAct;
     QAction *analyzeNodeConnectivityAct, *analyzeConnectivityAct;
     QAction *analyzeCommunitiesCliquesAct, *clusteringCoefAct, *analyzeCommunitiesTriadCensusAct;
+    QAction *analyzeCommunitiesLouvainAct;
     QAction *analyzeCommunitiesStructuralBalanceAct;
     QAction *analyzeCommunitiesClusterizabilityAct;
     QAction *analyzeCommunitiesFrustrationAct;
@@ -867,6 +872,7 @@ private:
     *layoutNodeColorProminence_CLC_Act, *layoutNodeColorProminence_KATZ_Act,
     *layoutNodeColorProminence_BPC_Act;
     QAction *layoutNodeColorByComponentAct;
+    QAction *layoutNodeColorByCommunityAct;
 
     QAction *strongColorationAct, *regularColorationAct;
     QAction *layoutFDP_Eades_Act, *layoutFDP_FR_Act;

@@ -320,6 +320,7 @@ set(SOURCES
     src/forms/dialogsimilaritymatches.cpp  
     src/forms/dialogdissimilarities.cpp 
     src/forms/dialogclusteringhierarchical.cpp  
+    src/forms/dialogcommunitydetection.cpp
     src/forms/dialograndlattice.cpp 
     src/forms/dialognodefind.cpp 
     src/forms/dialogexportpdf.cpp 

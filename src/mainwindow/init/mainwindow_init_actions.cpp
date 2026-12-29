@@ -1846,6 +1846,20 @@ void MainWindow::initActions()
     connect(layoutNodeColorByComponentAct, &QAction::triggered,
             this, &MainWindow::slotLayoutNodeColorByComponent);
 
+    layoutNodeColorByCommunityAct = new QAction(tr("Node Color by Community"), this);
+    layoutNodeColorByCommunityAct->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_L, Qt::CTRL | Qt::Key_C, Qt::CTRL | Qt::Key_9));
+    layoutNodeColorByCommunityAct->setStatusTip(
+        tr("Find the communities of the network (Louvain) and color the nodes by community."));
+    layoutNodeColorByCommunityAct->setWhatsThis(
+        tr("Node Color by Community\n\n"
+           "Finds the communities of the network with the Louvain method (see "
+           "Analyze > Communities and Subgroups > Community Detection) and gives "
+           "the actors of each community the same color. Optionally, the community "
+           "of each actor is also stored as its attribute \"community\".\n\n"
+           "Not available for networks with negative ties."));
+    connect(layoutNodeColorByCommunityAct, &QAction::triggered,
+            this, &MainWindow::slotLayoutNodeColorByCommunity);
+
     layoutFDP_Eades_Act = new QAction(tr("Spring Embedder (Eades)"), this);
     layoutFDP_Eades_Act->setShortcut(
         QKeySequence(Qt::CTRL | Qt::Key_L, Qt::CTRL | Qt::Key_E));
@@ -2213,6 +2227,24 @@ void MainWindow::initActions()
                                                       "within a network and codes them according to their number of mutual, "
                                                       "asymmetric and non-existent dyads using the M-A-N labeling scheme. \n"));
     connect(analyzeCommunitiesTriadCensusAct, SIGNAL(triggered()), this, SLOT(slotAnalyzeCommunitiesTriadCensus()));
+
+    analyzeCommunitiesLouvainAct = new QAction(QIcon(":/images/communities_48px.svg"), tr("Community Detection (Louvain)..."), this);
+    analyzeCommunitiesLouvainAct->setShortcut(
+        QKeySequence(Qt::CTRL | Qt::Key_U, Qt::CTRL | Qt::Key_D));
+    analyzeCommunitiesLouvainAct->setStatusTip(tr("Find the communities of the network by modularity optimization and report them."));
+    analyzeCommunitiesLouvainAct->setWhatsThis(tr("Community Detection (Louvain)\n\n"
+                                                  "Finds groups of actors with more ties inside the group than would be "
+                                                  "expected if the ties were placed at random, by optimizing modularity "
+                                                  "with the Louvain method. Every actor is placed in exactly one "
+                                                  "community. The report gives the number of communities, the modularity "
+                                                  "of the partition and the members of each community.\n\n"
+                                                  "The resolution tunes the size of the communities: above 1 gives more, "
+                                                  "smaller communities; below 1 fewer, larger ones.\n\n"
+                                                  "Directed networks: the direction of the ties is ignored; the weights "
+                                                  "of the ties in the two directions between a pair of actors are added.\n\n"
+                                                  "Not available for networks with negative ties; see the faction "
+                                                  "coloring for signed networks.\n"));
+    connect(analyzeCommunitiesLouvainAct, SIGNAL(triggered()), this, SLOT(slotAnalyzeCommunitiesLouvain()));
 
     analyzeCommunitiesStructuralBalanceAct = new QAction(QIcon(":/images/triad.png"), tr("Structural Balance (Heider/Cartwright-Harary)"), this);
     analyzeCommunitiesStructuralBalanceAct->setShortcut(

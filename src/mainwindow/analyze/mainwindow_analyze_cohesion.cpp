@@ -110,15 +110,18 @@ void MainWindow::toolBoxAnalysisCommunitiesSelectChanged(const int &selectedInde
         slotAnalyzeCommunitiesCliqueCensus();
         break;
     case 2:
-        slotAnalyzeCommunitiesTriadCensus();
+        slotAnalyzeCommunitiesLouvain();
         break;
     case 3:
-        slotAnalyzeCommunitiesStructuralBalance();
+        slotAnalyzeCommunitiesTriadCensus();
         break;
     case 4:
-        slotAnalyzeCommunitiesClusterizability();
+        slotAnalyzeCommunitiesStructuralBalance();
         break;
     case 5:
+        slotAnalyzeCommunitiesClusterizability();
+        break;
+    case 6:
         slotAnalyzeCommunitiesFrustration();
         break;
     };

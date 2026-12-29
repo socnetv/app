@@ -133,6 +133,7 @@ HEADERS += src/mainwindow.h \
     src/forms/dialogsimilaritymatches.h \
     src/forms/dialogdissimilarities.h \
     src/forms/dialogclusteringhierarchical.h \
+    src/forms/dialogcommunitydetection.h \
     src/forms/dialograndlattice.h \
     src/forms/dialognodefind.h \
     src/forms/dialogexportpdf.h \
@@ -295,6 +296,7 @@ SOURCES += src/main.cpp \
     src/forms/dialogsimilaritymatches.cpp \
     src/forms/dialogdissimilarities.cpp \
     src/forms/dialogclusteringhierarchical.cpp \
+    src/forms/dialogcommunitydetection.cpp \
     src/forms/dialograndlattice.cpp \
     src/forms/dialognodefind.cpp \
     src/forms/dialogexportpdf.cpp \

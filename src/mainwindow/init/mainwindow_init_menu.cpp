@@ -315,6 +315,7 @@ void MainWindow::initMenuBar()
     communitiesMenu->setIcon(QIcon(":/images/communities_48px.svg"));
     analysisMenu->addMenu(communitiesMenu);
     communitiesMenu->addAction(analyzeCommunitiesCliquesAct);
+    communitiesMenu->addAction(analyzeCommunitiesLouvainAct);
     communitiesMenu->addSeparator();
     communitiesMenu->addAction(analyzeCommunitiesTriadCensusAct);
     communitiesMenu->addAction(analyzeCommunitiesStructuralBalanceAct);
@@ -428,6 +429,7 @@ void MainWindow::initMenuBar()
 
     layoutMenu->addSeparator();
     layoutMenu->addAction(layoutNodeColorByComponentAct);
+    layoutMenu->addAction(layoutNodeColorByCommunityAct);
 
     layoutMenu->addSeparator();
 

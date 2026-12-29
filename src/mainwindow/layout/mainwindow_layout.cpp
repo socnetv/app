@@ -18,6 +18,7 @@
 #include "graphicswidget.h"
 #include "texteditor.h"
 #include "forms/dialogsettings.h"
+#include "forms/dialogcommunitydetection.h"
 
 #include <QtWidgets>
 
@@ -926,6 +927,58 @@ void MainWindow::slotLayoutNodeColorByComponent()
     }
 
     statusMessage(tr("Nodes colored by component: %1 components found.").arg(components));
+}
+
+/**
+ * @brief Menu entry Layout > Node Color by Community: shows DialogCommunityDetection; its
+ * choices go to slotLayoutNodeColorByCommunityRun(). Refuses a network with a negative tie.
+ */
+void MainWindow::slotLayoutNodeColorByCommunity()
+{
+    qCDebug(lcMainWindow) << "MW::slotLayoutNodeColorByCommunity()";
+    if (!activeNodes())
+    {
+        slotHelpMessageToUser(USER_MSG_CRITICAL_NO_NETWORK);
+        return;
+    }
+    if (activeGraph->hasNegativeWeight())
+    {
+        slotHelpMessageToUserError(
+            tr("Community detection by modularity needs ties with non-negative weights. "
+               "This network has negative ties. For a signed network, see Layout > Color by Faction."));
+        return;
+    }
+    DialogCommunityDetection *dialog = new DialogCommunityDetection(this, activeGraph->isWeighted(), true);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    connect(dialog, &DialogCommunityDetection::userChoices,
+            this, &MainWindow::slotLayoutNodeColorByCommunityRun);
+    dialog->exec();
+}
+
+/**
+ * @brief Colors the nodes by community: called with the choices of DialogCommunityDetection.
+ * Runs Graph::layoutCommunityColors() in the background.
+ *
+ * @param considerWeights Use the tie weights.
+ * @param resolution The resolution of the method.
+ * @param storeAttribute Also store each actor's community as the attribute "community".
+ */
+void MainWindow::slotLayoutNodeColorByCommunityRun(const bool &considerWeights,
+                                                   const qreal &resolution,
+                                                   const bool &storeAttribute)
+{
+    auto success = std::make_shared<bool>(false);
+    runGraphOperationAsync(
+        [this, considerWeights, resolution, storeAttribute, success]() {
+            *success = activeGraph->layoutCommunityColors(considerWeights, resolution, storeAttribute);
+        },
+        tr("Finding communities. Please wait..."),
+        [this, success]() {
+            if (*success)
+                statusMessage(tr("Nodes colored by community: %1 communities found, modularity %2.")
+                                  .arg(activeGraph->graphCommunityCount())
+                                  .arg(activeGraph->graphCommunitiesModularity(), 0, 'f', 4));
+        });
 }
 
 /**

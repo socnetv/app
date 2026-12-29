@@ -4372,6 +4372,180 @@ bool Graph::writeStructuralBalance(const QString fileName, const int &format)
 }
 
 /**
+ * @brief Finds the communities of the network (Louvain, see graphCommunitiesLouvain()) and writes
+ * them to a file: the number of communities, the modularity of the partition, and each community
+ * with its size and members, the largest first. The CSV form has one row per actor: its number,
+ * label, community and the size of that community.
+ *
+ * Always recomputes: a result of an earlier run is stale as soon as a tie changes. Optionally also
+ * stores each actor's community as its custom attribute "community" (see
+ * graphCommunitiesToAttribute()).
+ *
+ * The bool return does not tell a refusal from a write failure; callers that need a precise
+ * reason should pre-check hasNegativeWeight() (see MainWindow::slotAnalyzeCommunitiesLouvain()).
+ *
+ * @param fileName The file to write.
+ * @param considerWeights Use the tie weights; false counts every tie as 1.
+ * @param resolution The resolution of the method, above 0 (1 is the usual modularity).
+ * @param storeAttribute Also store the community of each actor as an attribute.
+ * @param format ReportFormat::Html or ReportFormat::Csv.
+ * @return true if the communities were found and the file was written
+ */
+bool Graph::writeCommunities(const QString fileName,
+                             const bool &considerWeights,
+                             const qreal &resolution,
+                             const bool &storeAttribute,
+                             const int &format)
+{
+    qCDebug(lcReporting) << "Graph::writeCommunities()";
+
+    QElapsedTimer computationTimer;
+    computationTimer.start();
+
+    QFile file(fileName);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text))
+    {
+        qCDebug(lcReporting) << "Could not open file for writing. Abort.";
+        progressStatus(tr("Error. Could not write to ") + fileName);
+        return false;
+    }
+
+    QTextStream outText(&file);
+
+    progressStatus(tr("Finding communities. Please wait...."));
+
+    if (!graphCommunitiesLouvain(considerWeights, resolution))
+    {
+        qCDebug(lcReporting) << "graphCommunitiesLouvain() failed: a negative weight, no actors or the run canceled.";
+        file.close();
+        return false;
+    }
+    if (progressCanceled())
+    {
+        file.close();
+        progressStatus(tr("Computation canceled."));
+        return false;
+    }
+
+    if (storeAttribute)
+        graphCommunitiesToAttribute();
+
+    // the members of each community, in vertex order
+    QMap<int, V_int> members;
+    for (VList::const_iterator it = m_graph.cbegin(); it != m_graph.cend(); ++it)
+    {
+        if (!(*it)->isEnabled())
+            continue;
+        members[m_vertexCommunity.value((*it)->number())].append((*it)->number());
+    }
+    // the communities, the largest first (the lower number first among equals)
+    QList<int> order = members.keys();
+    std::stable_sort(order.begin(), order.end(), [&members](int a, int b)
+                     { return members.value(a).size() > members.value(b).size(); });
+
+    if (format == ReportFormat::Csv)
+    {
+        outText << tr("Node") << "," << tr("Label") << "," << tr("Community") << "," << tr("Community size") << "\n";
+        for (VList::const_iterator it = m_graph.cbegin(); it != m_graph.cend(); ++it)
+        {
+            if (!(*it)->isEnabled())
+                continue;
+            const int c = m_vertexCommunity.value((*it)->number());
+            outText << (*it)->number() << ","
+                    << TableExport::csvQuote((*it)->label().simplified()) << ","
+                    << c << ","
+                    << members.value(c).size() << "\n";
+        }
+        file.close();
+        return true;
+    }
+
+    progressStatus(tr("Writing the communities to file. \nPlease wait..."));
+
+    outText << htmlHead;
+    outText.setRealNumberPrecision(m_reportsRealPrecision);
+
+    outText << "<h1>" << tr("COMMUNITY DETECTION (LOUVAIN)") << "</h1>";
+
+    outText << "<p>"
+            << "<span class=\"info\">" << tr("Network name: ") << "</span>" << getName()
+            << "<br />"
+            << "<span class=\"info\">" << tr("Actors: ") << "</span>" << m_vertexCommunity.size()
+            << "<br />"
+            << "<span class=\"info\">" << tr("Tie weights: ") << "</span>"
+            << (considerWeights ? tr("used") : tr("not used (every tie counts 1)"))
+            << "<br />"
+            << "<span class=\"info\">" << tr("Resolution: ") << "</span>" << resolution
+            << "</p>";
+
+    outText << "<p class=\"description\">"
+            << tr("Finds groups of actors with more ties inside the group than would be expected "
+                  "if the ties were placed at random, by optimizing modularity with the Louvain "
+                  "method (Blondel, Guillaume, Lambiotte and Lefebvre, 2008). Every actor is in "
+                  "exactly one community. The modularity Q of the partition is the fraction of "
+                  "the ties that fall inside communities minus the fraction expected by chance "
+                  "for the same actor degrees. It is below 1; values from about 0.3 to 0.7 are "
+                  "usual for networks with a clear community structure. A resolution above 1 "
+                  "gives more, smaller communities, and one below 1 fewer, larger ones. The "
+                  "actors are visited in the order of their numbers, so the same network gives "
+                  "the same communities every time; another order can give other communities of "
+                  "a similar modularity.")
+            << "</p>";
+
+    if (isDirected())
+    {
+        outText << "<p class=\"description\">"
+                << tr("<b>Directed network.</b> The direction of the ties is ignored: the weights "
+                      "of the ties in the two directions between a pair of actors are added.")
+                << "</p>";
+    }
+
+    outText << "<p>"
+            << "<span class=\"info\">" << tr("Communities: ") << "</span>" << m_communityCount
+            << "<br />"
+            << "<span class=\"info\">" << tr("Modularity Q: ") << "</span>" << m_graphModularity
+            << "</p>";
+
+    outText << "<table class=\"stripes\">"
+            << "<thead><tr><th>" << tr("Community") << "</th><th>" << tr("Size") << "</th><th>"
+            << tr("Actors") << "</th></tr></thead><tbody>";
+    int rowCount = 0;
+    for (int c : std::as_const(order))
+    {
+        ++rowCount;
+        QStringList names;
+        for (int v : members.value(c))
+            names << QString::number(v);
+        outText << "<tr class=" << ((rowCount % 2 == 0) ? "even" : "odd") << ">"
+                << "<td>" << c << "</td><td>" << members.value(c).size() << "</td><td>"
+                << names.join(", ") << "</td></tr>";
+    }
+    outText << "</tbody></table>";
+
+    if (storeAttribute)
+    {
+        outText << "<p>"
+                << tr("The community of each actor was stored as its attribute \"community\".")
+                << "</p>";
+    }
+
+    outText << "<p>&nbsp;</p>";
+    outText << "<p class=\"small\">";
+    outText << tr("Community Detection report, <br />");
+    outText << tr("Created by <a href=\"https://socnetv.org\" target=\"_blank\">Social Network Visualizer</a> v%1: %2")
+                   .arg(VERSION)
+                   .arg(actualDateTime.currentDateTime().toString(QString("ddd, dd.MMM.yyyy hh:mm:ss")));
+    outText << "<br />";
+    outText << tr("Computation time: %1 msecs").arg(computationTimer.elapsed());
+    outText << "</p>";
+
+    outText << htmlEnd;
+
+    file.close();
+    return true;
+}
+
+/**
  * @brief Writes structural balance's clusterizability / two-faction test (Cartwright-Harary
  * strong theorem, WS18 #304) to a file.
  *

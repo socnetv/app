@@ -830,6 +830,61 @@ bool Graph::layoutFactionPositions()
 }
 
 /**
+ * @brief The color of community number id (1 and up) as "#rrggbb". The first 15 communities get
+ * a palette of distinct colors; further ones get hues spaced by the golden angle, so that
+ * neighbors in the numbering stay distinct however many there are.
+ */
+static QString communityColor(const int id)
+{
+    static const QStringList palette = {
+        "#e74c3c", "#3498db", "#2ecc71", "#f39c12", "#9b59b6",
+        "#1abc9c", "#e67e22", "#34495e", "#e91e63", "#00bcd4",
+        "#8bc34a", "#ff5722", "#673ab7", "#009688", "#ffc107"};
+    if (id >= 1 && id <= palette.size())
+        return palette.at(id - 1);
+    const int hue = int(std::fmod(id * 137.508, 360.0));
+    return QColor::fromHsv(hue, 170, 225).name();
+}
+
+/**
+ * @brief Colors the actors by their community (see graphCommunitiesLouvain()): the actors of a
+ * community share a color. Replaces the node colors. Optionally also stores each actor's
+ * community as its custom attribute "community" (see graphCommunitiesToAttribute()).
+ *
+ * @param considerWeights Use the tie weights when finding the communities.
+ * @param resolution The resolution of the community detection.
+ * @param storeAttribute Also store the community of each actor as an attribute.
+ * @return false, with nothing changed, if the communities could not be found (a negative weight,
+ * an empty network, or a cancel); true otherwise
+ */
+bool Graph::layoutCommunityColors(const bool &considerWeights, const qreal &resolution,
+                                  const bool &storeAttribute)
+{
+    qCDebug(lcLayouts) << "Graph::layoutCommunityColors()";
+
+    if (!graphCommunitiesLouvain(considerWeights, resolution))
+        return false;
+
+    progressStatus(tr("Coloring the actors by community. \nPlease wait..."));
+
+    for (VList::const_iterator it = m_graph.cbegin(); it != m_graph.cend(); ++it)
+    {
+        if (!(*it)->isEnabled())
+            continue;
+        const QString c = communityColor(m_vertexCommunity.value((*it)->number(), 1));
+        (*it)->setColor(c);
+        emit setNodeColor((*it)->number(), c);
+    }
+
+    if (storeAttribute)
+        graphCommunitiesToAttribute();
+
+    setModStatus(ModStatus::VertexMetadata);
+    emit signalLayoutFinished();
+    return true;
+}
+
+/**
  * @brief Colors the actors of a signed network by the side of a best split (see
  * graphFrustration(), and layoutFactionPositions() for what the split is): side 0 blue, side 1
  * orange - a pair that stays distinct for most color vision deficiencies. Replaces the node colors.
